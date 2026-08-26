@@ -1,0 +1,414 @@
+@import 'tailwindcss';
+
+/* ==========================================================================
+   NMIXX DESIGN SYSTEM
+   --------------------------------------------------------------------------
+   Two-layer token architecture:
+
+     Layer 1  Raw values on :root / [data-theme="dark"]  -> swap at runtime
+     Layer 2  @theme inline maps them to Tailwind utilities
+
+   `inline` matters: a plain @theme block snapshots values at build time, so
+   utilities would NOT follow the runtime theme swap. `@theme inline` emits
+   `var(--token)` at the use site instead, which is what lets a single
+   `data-theme` attribute on <html> re-skin the entire app with zero React
+   re-renders.
+
+   Add a color here, get `bg-*` / `text-*` / `border-*` utilities for free.
+   Never hardcode a hex value in a component.
+   ========================================================================== */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* --------------------------------------------------------------------------
+   Layer 1a — Brand constants (identical in both themes)
+   -------------------------------------------------------------------------- */
+:root {
+  --brand: #435bb4;
+  --brand-mid: #768ad6;
+  --brand-light: #b4c3f9;
+
+  /* Brand channel triplet, so alpha variants stay in one place. */
+  --brand-rgb: 67 91 180;
+}
+
+/* --------------------------------------------------------------------------
+   Layer 1b — Light theme (default)
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --surface-page: #f4f6ff;
+  --surface-alt: #eef1ff;
+  --surface-card: #dce8ff;
+  --surface-card-alt: #d5e2ff;
+  --surface-card-deep: #cfd9ff;
+  --surface-nav: rgb(244 246 255 / 0.96);
+  --surface-media: rgb(224 234 255 / 0.85);
+
+  /* Translucent overlays, strong -> faint */
+  --overlay-strong: rgb(244 246 255 / 0.94);
+  --overlay: rgb(255 255 255 / 0.78);
+  --overlay-soft: rgb(255 255 255 / 0.72);
+  --overlay-faint: rgb(255 255 255 / 0.6);
+
+  /* Text, brightest -> dimmest */
+  --ink: #080f28;
+  --ink-muted: #2d3d70;
+  --ink-label: #435bb4;
+  --ink-dim: rgb(var(--brand-rgb) / 0.5);
+  --ink-faint: #6070a0;
+  --ink-ghost: rgb(var(--brand-rgb) / 0.35);
+
+  /* Borders, strongest -> faintest */
+  --line-nav: rgb(var(--brand-rgb) / 0.28);
+  --line: rgb(var(--brand-rgb) / 0.22);
+  --line-soft: rgb(var(--brand-rgb) / 0.18);
+  --line-muted: rgb(var(--brand-rgb) / 0.14);
+  --line-faint: rgb(var(--brand-rgb) / 0.09);
+
+  /* Decorative */
+  --section-num: rgb(var(--brand-rgb) / 0.07);
+  --grid-1: rgb(var(--brand-rgb) / 0.07);
+  --grid-2: rgb(var(--brand-rgb) / 0.045);
+  --grid-3: rgb(var(--brand-rgb) / 0.09);
+  --tab-active-bg: rgb(var(--brand-rgb) / 0.12);
+  --chip-bg: rgb(var(--brand-rgb) / 0.06);
+
+  /* Effects */
+  --glow-title: 0 0 40px rgb(var(--brand-rgb) / 0.18);
+  --glow-mark: 0 0 40px rgb(var(--brand-rgb) / 0.2);
+  --lift-shadow: 0 8px 30px rgb(var(--brand-rgb) / 0.12);
+
+  /* Decorative opacities — dialled back in light mode for contrast */
+  --deco-ring: 0.15;
+  --deco-ring-soft: 0.1;
+  --deco-diamond: 0.08;
+  --deco-diamond-soft: 0.05;
+  --deco-crosshair: 0.07;
+
+  /* Layout */
+  --nav-h: 60px;
+  --sectionbar-h: 48px;
+  --chrome-h: 108px; /* --nav-h + --sectionbar-h */
+}
+
+/* --------------------------------------------------------------------------
+   Layer 1c — Dark theme
+   -------------------------------------------------------------------------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface-page: #050a14;
+  --surface-alt: #060c1c;
+  --surface-card: #0c1630;
+  --surface-card-alt: #090f25;
+  --surface-card-deep: #07101f;
+  --surface-nav: rgb(5 10 20 / 0.92);
+  --surface-media: rgb(5 10 20 / 0.8);
+
+  --overlay-strong: rgb(8 15 30 / 0.85);
+  --overlay: rgb(8 15 30 / 0.7);
+  --overlay-soft: rgb(8 15 30 / 0.6);
+  --overlay-faint: rgb(8 15 30 / 0.5);
+
+  --ink: #e8eeff;
+  --ink-muted: #a0b0d8;
+  --ink-label: #768ad6;
+  --ink-dim: rgb(var(--brand-rgb) / 0.4);
+  --ink-faint: #4a5a80;
+  --ink-ghost: #2e3d66;
+
+  --line-nav: rgb(var(--brand-rgb) / 0.35);
+  --line: rgb(var(--brand-rgb) / 0.3);
+  --line-soft: rgb(var(--brand-rgb) / 0.25);
+  --line-muted: rgb(var(--brand-rgb) / 0.2);
+  --line-faint: rgb(var(--brand-rgb) / 0.15);
+
+  --section-num: rgb(var(--brand-rgb) / 0.12);
+  --grid-1: rgb(var(--brand-rgb) / 0.1);
+  --grid-2: rgb(var(--brand-rgb) / 0.06);
+  --grid-3: rgb(var(--brand-rgb) / 0.12);
+  --tab-active-bg: rgb(var(--brand-rgb) / 0.3);
+  --chip-bg: rgb(var(--brand-rgb) / 0.08);
+
+  --glow-title: 0 0 60px rgb(var(--brand-rgb) / 0.5), 0 0 120px rgb(var(--brand-rgb) / 0.2);
+  --glow-mark: 0 0 40px rgb(var(--brand-rgb) / 0.5);
+  --lift-shadow: 0 8px 30px rgb(var(--brand-rgb) / 0.12);
+
+  --deco-ring: 0.2;
+  --deco-ring-soft: 0.15;
+  --deco-diamond: 0.1;
+  --deco-diamond-soft: 0.07;
+  --deco-crosshair: 0.1;
+}
+
+/* --------------------------------------------------------------------------
+   Layer 2 — Tailwind token registration
+   -------------------------------------------------------------------------- */
+@theme inline {
+  /* Colors -> bg-*, text-*, border-*, ring-*, from-*, ... */
+  --color-brand: var(--brand);
+  --color-brand-mid: var(--brand-mid);
+  --color-brand-light: var(--brand-light);
+
+  --color-page: var(--surface-page);
+  --color-alt: var(--surface-alt);
+  --color-card: var(--surface-card);
+  --color-card-alt: var(--surface-card-alt);
+  --color-card-deep: var(--surface-card-deep);
+  --color-nav: var(--surface-nav);
+  --color-media: var(--surface-media);
+
+  --color-overlay-strong: var(--overlay-strong);
+  --color-overlay: var(--overlay);
+  --color-overlay-soft: var(--overlay-soft);
+  --color-overlay-faint: var(--overlay-faint);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-label: var(--ink-label);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-ghost: var(--ink-ghost);
+
+  --color-line: var(--line);
+  --color-line-nav: var(--line-nav);
+  --color-line-soft: var(--line-soft);
+  --color-line-muted: var(--line-muted);
+  --color-line-faint: var(--line-faint);
+
+  --color-section-num: var(--section-num);
+  --color-tab-active: var(--tab-active-bg);
+  --color-chip: var(--chip-bg);
+
+  /* Typography -> font-title, font-body */
+  --font-title: 'Pixelify Sans', ui-monospace, monospace;
+  --font-body: 'Orbitron', ui-monospace, monospace;
+
+  /* Tracking -> tracking-label, tracking-wordmark, ... */
+  --tracking-label: 0.15em;
+  --tracking-tag: 0.3em;
+  --tracking-badge: 0.4em;
+  --tracking-wordmark: 0.5em;
+  --tracking-tagline: 0.6em;
+
+  /* Shadows -> shadow-lift */
+  --shadow-lift: var(--lift-shadow);
+
+  /* Animations -> animate-* */
+  --animate-scanline: scanline 4s linear infinite;
+  --animate-blink: blink 1s step-end infinite;
+  --animate-glitch: glitch 6s ease-in-out infinite;
+  --animate-rotate-slow: rotateSlow 20s linear infinite;
+  --animate-rotate-reverse: rotateSlow 30s linear infinite reverse;
+  --animate-rotate-inner: rotateSlow 15s linear infinite reverse;
+  --animate-horz-scan: horzScan 3s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Keyframes
+   -------------------------------------------------------------------------- */
+@keyframes scanline {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(100vh);
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes glitch {
+  0%,
+  94%,
+  100% {
+    transform: translateX(0) skewX(0);
+  }
+  95% {
+    transform: translateX(-4px) skewX(-1deg);
+  }
+  97% {
+    transform: translateX(4px) skewX(1deg);
+  }
+  98% {
+    transform: translateX(-2px);
+  }
+  99% {
+    transform: translateX(2px);
+  }
+}
+@keyframes horzScan {
+  0% {
+    left: -100%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+@keyframes rotateSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--surface-page);
+  color: var(--ink);
+  overflow-x: hidden;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+/* Visible keyboard focus — the design has no default outlines otherwise. */
+:focus-visible {
+  outline: 2px solid var(--brand-mid);
+  outline-offset: 2px;
+}
+
+/* Honour reduced-motion: kill the infinite decorative loops, keep the app usable. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Custom utilities
+   -------------------------------------------------------------------------- */
+
+/* Blueprint grid backgrounds, three densities. */
+@utility grid-bg {
+  background-image:
+    linear-gradient(var(--grid-1) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-1) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+@utility grid-bg-dense {
+  background-image:
+    linear-gradient(var(--grid-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-2) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+@utility grid-bg-coarse {
+  background-image:
+    linear-gradient(var(--grid-3) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-3) 1px, transparent 1px);
+  background-size: 80px 80px;
+}
+
+/*
+ * Four corner brackets drawn as eight background gradients on ONE pseudo
+ * element. Replaces four absolutely-positioned <div>s per box.
+ * Tune with --wire-color / --wire-size / --wire-weight.
+ */
+@utility wire-corners {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    --wc: var(--wire-color, var(--ink-label));
+    --ws: var(--wire-size, 10px);
+    --ww: var(--wire-weight, 1px);
+    background-image:
+      linear-gradient(var(--wc), var(--wc)), linear-gradient(var(--wc), var(--wc)),
+      linear-gradient(var(--wc), var(--wc)), linear-gradient(var(--wc), var(--wc)),
+      linear-gradient(var(--wc), var(--wc)), linear-gradient(var(--wc), var(--wc)),
+      linear-gradient(var(--wc), var(--wc)), linear-gradient(var(--wc), var(--wc));
+    background-repeat: no-repeat;
+    background-position:
+      0 0,
+      0 0,
+      100% 0,
+      100% 0,
+      0 100%,
+      0 100%,
+      100% 100%,
+      100% 100%;
+    background-size:
+      var(--ws) var(--ww),
+      var(--ww) var(--ws),
+      var(--ws) var(--ww),
+      var(--ww) var(--ws),
+      var(--ws) var(--ww),
+      var(--ww) var(--ws),
+      var(--ws) var(--ww),
+      var(--ww) var(--ws);
+  }
+}
+
+/* Full-viewport-minus-chrome section height. */
+@utility min-h-section {
+  min-height: calc(100vh - var(--chrome-h));
+}
+
+/* Offset smooth-scroll targets so the fixed chrome doesn't cover headings. */
+@utility section-anchor {
+  scroll-margin-top: var(--chrome-h);
+}
+
+/* Underline that grows from the left on hover / when active. */
+@utility nav-link {
+  position: relative;
+  transition: color 0.2s;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 1px;
+    background: var(--brand-light);
+    transition: width 0.2s;
+  }
+  &:hover::after,
+  &[aria-current='page']::after {
+    width: 100%;
+  }
+}

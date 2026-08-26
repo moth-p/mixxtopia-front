@@ -1,0 +1,10 @@
+{
+  "description": "Showcases the KPOP group NMIXX with member info, concept details, and videos while offering an integrated online shop for fans to explore and purchase merchandise.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

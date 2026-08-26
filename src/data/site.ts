@@ -1,0 +1,60 @@
+import type { Page, SectionTab } from '@/types'
+
+export const SITE = {
+  wordmark: 'NMIXX',
+  tagline: 'NOW · NEW · NEXT · UNKNOWN NUMBER',
+  meta: 'JYP · 2022 · MIXX POP',
+  debutLine: 'JYP ENTERTAINMENT · DEBUT 2022.02.22',
+  badge: 'MIXX POP ■ NSWER',
+  copyright: '© 2022 JYP Entertainment. All rights reserved.',
+  credit: 'NMIXX :: JYP ENTERTAINMENT :: ALL RIGHTS RESERVED',
+  footerNote: 'NSWER FOREVER',
+} as const
+
+export const PAGES: Page[] = ['home', 'shop', 'cart']
+
+export const SECTION_TABS: SectionTab[] = [
+  { key: 'animation', label: 'VISUAL', num: '01' },
+  { key: 'concept', label: 'CONCEPT', num: '02' },
+  { key: 'members', label: 'MEMBERS', num: '03' },
+  { key: 'youtube', label: 'MEDIA', num: '04' },
+]
+
+export const BOOT_LINES = [
+  '> SYSTEM BOOT — NMIXX OS v2.0.22',
+  '> LOADING MIXX ENGINE .................. OK',
+  '> CONNECTING JYP NETWORK .............. OK',
+  '> INITIALIZING MEMBER UNITS [6/6] ..... OK',
+  '> GENRE MATRIX LOADED ................. OK',
+  '> ** MIXX POP PROTOCOL ACTIVE **',
+] as const
+
+export const STATS = [
+  { label: 'DEBUT', value: '2022.02.22' },
+  { label: 'AGENCY', value: 'JYP ENT.' },
+  { label: 'MEMBERS', value: '6' },
+  { label: 'FANDOM', value: 'NSWER' },
+  { label: 'GENRE', value: 'MIXX POP' },
+  { label: 'COLOR', value: 'MIXX BLUE' },
+] as const
+
+export const FEATURED_VIDEO = {
+  id: 'x3QYXVN3Jnk',
+  title: 'DICE',
+  artist: 'NMIXX',
+  channel: 'JYP Entertainment',
+  barLabel: 'NMIXX OFFICIAL MV :: DICE',
+} as const
+
+export const VIDEO_META = [
+  { label: 'TITLE', value: FEATURED_VIDEO.title },
+  { label: 'ARTIST', value: FEATURED_VIDEO.artist },
+  { label: 'CHANNEL', value: FEATURED_VIDEO.channel },
+] as const
+
+export const HUD_LABELS = {
+  topLeft: 'X: 0000 · Y: 0000',
+  topRight: 'NMIXX :: UNIT 06',
+  bottomLeft: 'SECTOR: VISUAL',
+  bottomRight: 'STATUS: ACTIVE',
+} as const

@@ -1,0 +1,146 @@
+@AGENTS.md
+
+# CLAUDE.md — NMIXX Branding Site
+
+Project memory. Read this before making changes.
+Companion docs: **`project-scope.md`** (what exists / what doesn't) and
+**`tech-stack.md`** (design system + conventions, the detailed reference).
+
+---
+
+## What this is
+
+A single-page NMIXX brand site running inside **Figma Make**: React 19 + TypeScript +
+Tailwind CSS v4 + Vite 8. Blueprint / terminal-HUD aesthetic. Light and dark themes.
+
+Home has four scroll-linked sections (VISUAL, CONCEPT, MEMBERS, MEDIA).
+**Shop and Cart are placeholders** — scoped, not built. See `project-scope.md` §5.
+
+---
+
+## The one rule that matters most
+
+> **Never put a colour value in a `.tsx` file.**
+
+All colour, spacing-chrome, typography, and motion values are CSS tokens in
+**`src/index.css`**. Components use Tailwind utilities generated from those tokens
+(`bg-page`, `text-ink`, `border-line`, `font-title`, `animate-glitch`, …).
+
+This project was refactored *out of* ~120 inline `style={{}}` props driven by two 33-key
+JavaScript colour objects. Do not reintroduce that pattern. If you need a new colour, add a
+token to `index.css` — both themes — and use the generated utility.
+
+`grep -rn "#[0-9a-fA-F]\{3,6\}" src/` should match **only `index.css`**.
+
+---
+
+## Design system essentials
+
+Two layers, both in `src/index.css`:
+
+```css
+:root                { --surface-page: #f4f6ff; }   /* Layer 1: raw, light  */
+[data-theme='dark']  { --surface-page: #050a14; }   /* Layer 1: raw, dark   */
+
+@theme inline {                                      /* Layer 2: registration */
+  --color-page: var(--surface-page);                 /* -> bg-page, text-page */
+}
+```
+
+### ⚠️ `@theme inline` is load-bearing
+
+Plain `@theme` **snapshots values at build time**. A themed colour declared that way
+compiles to a fixed hex and will **silently stop responding to dark mode**. Always use
+`@theme inline` for anything that must follow the theme.
+
+### How theming switches
+
+`ThemeProvider` writes `data-theme` on `<html>`. That's it — CSS does the rest, and
+**a theme switch re-renders nothing**. No component reads a colour in JS.
+
+Theme resolution order: `localStorage['nmixx-theme']` → OS `prefers-color-scheme` → light.
+An inline script in `index.html` applies it **before first paint** (no flash). While no
+explicit choice is stored, the app keeps following live OS changes.
+
+### Brand accents are slots, not strings
+
+`Accent = 'brand' | 'brand-mid' | 'brand-light'`. `data/` stores the slot;
+`accentVar()` (`theme/accent.ts`) resolves it to `var(--brand-*)`. Keeps content free of
+presentation values.
+
+### `wire-corners`
+
+The signature corner brackets. Eight background gradients on **one** `::before` — not four
+`<div>`s. Tune with `--wire-color`, `--wire-size`, `--wire-weight`. Use via `<WireBox>`.
+
+---
+
+## Layout
+
+```
+src/
+  App.tsx          ThemeProvider + Shell (page state, nav, main, footer)
+  index.css        ★ the entire design system
+  types.ts         shared types
+  theme/           ThemeProvider.tsx, accent.ts
+  data/            ★ all copy — site.ts, members.ts
+  hooks/           useActiveSection.ts (scroll-spy)
+  components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot
+  components/layout/  Nav, SectionBar, Footer, ThemeToggle
+  sections/        AnimationSection, ConceptSection, MembersSection, YouTubeSection
+  pages/           HomePage, PlaceholderPage
+```
+
+Layering: `pages → sections → components → {data, theme, hooks, types}`. Never upward.
+
+---
+
+## Conventions
+
+- Named exports everywhere **except `App.tsx`** (default export — Figma Make expects it).
+- Import via the **`@/` alias**, never `../../`.
+- **Copy lives in `data/`**, not JSX. (Exception: `ConceptSection`'s panels contain markup.)
+- **Pure-visual state belongs in CSS**, not React. Use `group` / `group-hover:`.
+- **Apostrophes**: double-quote the string (`"We're here"`) or escape it — an unescaped
+  apostrophe in a single-quoted string breaks the build.
+- Every effect cleans up; dependency arrays are honest (hoist constant arrays to module
+  scope rather than passing `[]` and hoping).
+- **Do not create `tailwind.config.js`.** Tailwind v4 is configured in CSS only.
+
+---
+
+## Gotchas
+
+- **Utility collisions.** A component default (`size-2`) and a caller override (`size-1.5`)
+  are resolved by CSS source order, *not* prop order. Expose a prop instead — this bit us
+  once already with `Dot`.
+- **Figma Make markers.** `index.html` has `<!-- figma:* -->` comments and `vite.config.ts`
+  has Figma plugins. Don't remove either. Custom `<head>` content goes *after*
+  `<!-- figma:head-end -->`.
+- **The dev server is already running** on `$PORT` (default 8443), managed by the platform.
+  Don't start it.
+- **Navigation is `useState`, not a router.** No URLs, no deep links. Adding a router is a
+  real decision, not a drive-by change.
+- **Scrollbars are hidden globally** (`scrollbar-width: none`) — a deliberate design choice
+  with an accessibility cost. Keyboard focus rings were added to partly offset it.
+
+---
+
+## Verification
+
+```bash
+pnpm typecheck   # tsc --noEmit — must be clean
+pnpm build       # typechecks, then builds — must succeed
+```
+
+No test suite exists. Verify manually in the Figma Make preview. When touching theming,
+check **both themes** and a reload with `localStorage` cleared.
+
+---
+
+## Deliberately absent
+
+Router · backend/API/auth · state library · UI kit · icon package · tests · i18n ·
+real product data · cart logic · real member photography.
+
+Zero runtime dependencies beyond React. Keep it that way without a concrete reason.
