@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SubmarineCanvas } from '@/components/three/SubmarineCanvas'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { ScanLine } from '@/components/ui/ScanLine'
 import { WireBox } from '@/components/ui/WireBox'
@@ -8,6 +9,10 @@ import { BOOT_LINES, HUD_LABELS, SITE } from '@/data/site'
 const BOOT_STEP_MS = 700
 const BOOT_START_MS = 400
 const TOTAL_STEPS = BOOT_LINES.length
+
+/** Handoff cadence: the log fades out, the terminal sits empty, then the model arrives. */
+const LOG_FADE_MS = 400
+const HOLD_MS = 150
 
 /**
  * Drives the boot sequence with a single interval instead of a stack of
@@ -54,6 +59,25 @@ function useEllipsis(active: boolean) {
   return dots
 }
 
+/**
+ * Holds the submarine back until the boot log has faded out and the terminal
+ * has sat empty for a beat, so the two never overlap.
+ */
+function useTerminalHandoff(complete: boolean) {
+  const [modelVisible, setModelVisible] = useState(false)
+
+  useEffect(() => {
+    if (!complete) {
+      setModelVisible(false)
+      return
+    }
+    const id = setTimeout(() => setModelVisible(true), LOG_FADE_MS + HOLD_MS)
+    return () => clearTimeout(id)
+  }, [complete])
+
+  return modelVisible
+}
+
 function DecorativeField() {
   return (
     <div aria-hidden="true">
@@ -77,7 +101,9 @@ function DecorativeField() {
 }
 
 function BootTerminal({ step }: { step: number }) {
-  const dots = useEllipsis(step < TOTAL_STEPS)
+  const booting = step < TOTAL_STEPS
+  const dots = useEllipsis(booting)
+  const modelVisible = useTerminalHandoff(!booting)
 
   return (
     <WireBox
@@ -86,25 +112,69 @@ function BootTerminal({ step }: { step: number }) {
       cornerSize={12}
     >
       <GridLabel text="SYS.LOG :: TERMINAL" className="mb-3 block" />
-      <div className="space-y-1">
-        {BOOT_LINES.map((line, i) => {
-          const isFinal = i === BOOT_LINES.length - 1
-          return (
-            <div
-              key={line}
-              className={`font-body text-xs leading-relaxed transition-opacity duration-400
-                ${step > i ? 'opacity-100' : 'opacity-0'}
-                ${isFinal ? 'font-bold text-brand-light' : 'text-ink-label'}`}
-            >
-              {line}
-            </div>
-          )
-        })}
-        {step < TOTAL_STEPS && (
-          <div className="font-body text-xs text-brand">
+
+      {/*
+        Log and submarine share one grid cell, so the panel is exactly as tall as
+        the log stack in both states and the handoff moves nothing on the page.
+      */}
+      <div className="grid">
+        <div
+          aria-hidden={!booting}
+          className={`col-start-1 row-start-1 space-y-1 transition-opacity duration-400
+            ${booting ? 'opacity-100' : 'opacity-0'}`}
+        >
+          {BOOT_LINES.map((line, i) => {
+            const isFinal = i === BOOT_LINES.length - 1
+            return (
+              <div
+                key={line}
+                className={`font-body text-xs leading-relaxed transition-opacity duration-400
+                  ${step > i ? 'opacity-100' : 'opacity-0'}
+                  ${isFinal ? 'font-bold text-brand-light' : 'text-ink-label'}`}
+              >
+                {line}
+              </div>
+            )
+          })}
+          {/*
+            Kept mounted and faded rather than unmounted: removing the row would
+            shorten the panel by a line at the exact moment of the handoff.
+          */}
+          <div
+            className={`font-body text-xs leading-relaxed transition-opacity duration-400
+              ${booting ? 'opacity-100' : 'opacity-0'}`}
+          >
             {'>'} {dots}
           </div>
-        )}
+        </div>
+
+        {/*
+          Mounted from first paint so the 5.9 MB model downloads during the boot
+          sequence — held invisible, not unmounted, so it is ready on cue.
+        */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none relative z-20 col-start-1 row-start-1 origin-center
+            transition-[opacity,transform] duration-600
+            ${modelVisible ? 'scale-100 opacity-100' : 'scale-[0.92] opacity-0'}`}
+        >
+          {/*
+            42rem = the panel's own max-w-2xl. Centred and absolute, so it adds
+            nothing to the row height — the log stack alone still sizes the panel
+            — and freely overflows above and below it, which is what the z-20
+            above is for. Capped at 90vw so a narrow viewport never overflows.
+
+            This width is the knob for how big the submarine renders; do NOT
+            reach for FRAMING_MARGIN, which only crops.
+
+            -mt-16 lifts the model 64px above the panel's centre line — the
+            vertical knob. Reduce it if the nose rises above the panel's top
+            border, which the taller 30-degree silhouette makes possible.
+          */}
+          <div className="absolute top-1/2 left-1/2 -mt-10 aspect-square w-[min(42rem,90vw)] -translate-x-1/2 -translate-y-1/2">
+            <SubmarineCanvas />
+          </div>
+        </div>
       </div>
     </WireBox>
   )

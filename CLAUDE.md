@@ -32,6 +32,12 @@ token to `index.css` — both themes — and use the generated utility.
 
 `grep -rn "#[0-9a-fA-F]\{3,6\}" src/` should match **only `index.css`**.
 
+**The one exception**: `components/three/SubmarineCanvas.tsx` reads the `--model-*` tokens
+with `getComputedStyle`, because a WebGL light cannot consume a CSS custom property. It is
+the only component that subscribes to `useTheme()` and the only one a theme switch
+re-renders. The hex values still live only in `index.css`, so the grep invariant holds —
+keep it that way.
+
 ---
 
 ## Design system essentials
@@ -86,9 +92,12 @@ src/
   data/            ★ all copy — site.ts, members.ts
   hooks/           useActiveSection.ts (scroll-spy)
   components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot
+  components/three/   SubmarineCanvas (WebGL hero)
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, YouTubeSection
   pages/           HomePage, PlaceholderPage
+public/
+  models/          mechanical-submarine.glb — 3D assets live here, not in src/
 ```
 
 Layering: `pages → sections → components → {data, theme, hooks, types}`. Never upward.
@@ -143,4 +152,8 @@ check **both themes** and a reload with `localStorage` cleared.
 Router · backend/API/auth · state library · UI kit · icon package · tests · i18n ·
 real product data · cart logic · real member photography.
 
-Zero runtime dependencies beyond React. Keep it that way without a concrete reason.
+`three` is the only runtime dependency beyond React, added for the VISUAL section's 3D
+hero. It is **dynamically imported** (`await import('three')`) so it lands in its own Vite
+chunk rather than the initial bundle, and `@types/three` is a dev dependency because
+`three@0.185` ships no type declarations of its own. Nothing else — no `@react-three/fiber`,
+no `drei`. Keep it that way without a concrete reason.

@@ -88,6 +88,23 @@
   --deco-diamond-soft: 0.05;
   --deco-crosshair: 0.07;
 
+  /*
+   * WebGL scene lighting for the hero submarine.
+   *
+   * These are the one set of colours read from JS: a WebGL light cannot consume
+   * a CSS custom property, so `SubmarineCanvas` resolves them with
+   * getComputedStyle and re-applies them on a theme swap. The hex still lives
+   * only here, which is what keeps the "no colour in a .tsx" rule intact.
+   */
+  --model-key: #ffffff;
+  --model-fill: #dce8ff;
+  --model-rim: var(--brand);
+  --model-ambient: #eef1ff;
+  --model-key-intensity: 2.4;
+  --model-rim-intensity: 1.6;
+  --model-ambient-intensity: 0.6;
+  --model-hemi-intensity: 1.2;
+
   /* Layout */
   --nav-h: 60px;
   --sectionbar-h: 48px;
@@ -142,6 +159,16 @@
   --deco-diamond: 0.1;
   --deco-diamond-soft: 0.07;
   --deco-crosshair: 0.1;
+
+  /* Brighter, cooler key and a much stronger rim so the hull reads on near-black. */
+  --model-key: #b4c3f9;
+  --model-fill: #0c1630;
+  --model-rim: var(--brand-light);
+  --model-ambient: #050a14;
+  --model-key-intensity: 3;
+  --model-rim-intensity: 2.4;
+  --model-ambient-intensity: 0.25;
+  --model-hemi-intensity: 1.6;
 }
 
 /* --------------------------------------------------------------------------

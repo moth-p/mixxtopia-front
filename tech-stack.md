@@ -103,6 +103,13 @@ Raw-only variables (no utility; used directly via `var()` or arbitrary syntax):
 `--glow-title`, `--glow-mark`, `--deco-ring`, `--deco-ring-soft`, `--deco-diamond`,
 `--deco-diamond-soft`, `--deco-crosshair`, `--nav-h`, `--sectionbar-h`, `--chrome-h`.
 
+**Read from JavaScript, not CSS** — `--model-key`, `--model-fill`, `--model-rim`,
+`--model-ambient` and their four `--model-*-intensity` companions light the WebGL
+submarine. They are the only tokens resolved with `getComputedStyle` instead of being
+consumed by a utility, because a `THREE.Light` cannot take a CSS custom property. They are
+therefore *not* registered in `@theme inline` — nothing generates a utility from them. See
+`components/three/SubmarineCanvas.tsx`; §2.6 rule 1 still holds, since the hex stays here.
+
 ### 2.5 Custom utilities
 
 | Utility | Purpose |

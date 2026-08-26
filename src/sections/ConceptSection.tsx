@@ -43,7 +43,7 @@ const PANELS: ConceptPanel[] = [
     accent: 'brand-light',
     text: (
       <>
-        The official fandom <Hi>NSWER</Hi> (닉서) answers every call. A community bound not merely by
+        The official fandom <Hi>NSWER</Hi> (엔써) answers every call. A community bound not merely by
         fandom, but by the shared belief that unlimited experimentation is the only path forward.
       </>
     ),

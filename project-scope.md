@@ -60,6 +60,22 @@ is no router and no deep-linking. Home sections are anchor-scrolled by element `
   rings, blinking live indicators, member-card hover sweep.
 - All decorative motion is disabled under `prefers-reduced-motion: reduce`.
 
+### 3D hero (VISUAL section)
+- `mechanical-submarine.glb` rendered with three.js, centred on the `SYS.LOG :: TERMINAL`
+  panel. Hidden while the boot log prints; once the last line lands the log fades out and
+  the submarine takes its place.
+- The canvas is a square the width of the panel (42rem), so it overflows well above and
+  below it and paints over the panel chrome and the `NMIXX` wordmark (`z-20`). The panel
+  keeps its border, corner brackets and label underneath.
+- The panel does not change size across the handoff — the log and the model share one grid
+  cell and the canvas is absolutely positioned, so nothing else on the page moves.
+- Auto-rotate only — the canvas is `pointer-events-none`, so there are no orbit controls and
+  page scroll is never captured. Decorative, `aria-hidden`.
+- Lighting follows the theme; `three` and the 5.9 MB model are both lazily fetched, during
+  the boot sequence so the model is ready on cue.
+- Under `prefers-reduced-motion: reduce` the model holds a static pose and the handoff is an
+  instant cut. The render loop stops entirely while the section is off-screen.
+
 ### Accessibility
 - One `<h1>` per page; sections use `<section>`, nav uses `<nav aria-label>`.
 - `aria-current="page"` on the active nav item; `aria-pressed` + `aria-label` on the theme
