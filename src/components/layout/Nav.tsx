@@ -1,45 +1,37 @@
 import { GridLabel } from '@/components/ui/GridLabel'
-import { PAGES, SITE } from '@/data/site'
-import type { Page } from '@/types'
+import { SITE } from '@/data/site'
 import { ThemeToggle } from './ThemeToggle'
 
-interface NavProps {
-  page: Page
-  onNavigate: (page: Page) => void
-}
-
-export function Nav({ page, onNavigate }: NavProps) {
+/**
+ * The site's one piece of top chrome: wordmark, meta label, theme toggle.
+ *
+ * There are no page links — the site is a single page — so the wordmark just
+ * returns you to the top.
+ *
+ * Hidden until the boot gate lifts, through the `loaded:` variant rather than
+ * React state, so the reveal costs no re-render (the same trick the section bar
+ * and the footer play). `invisible` and not merely `opacity-0`: a header faded
+ * to nothing must also be out of the tab order.
+ */
+export function Nav() {
   return (
     <header
       className="fixed inset-x-0 top-0 z-50 h-(--nav-h) grid-bg border-b border-line-nav bg-nav
-        backdrop-blur-[10px]"
+        backdrop-blur-[10px] invisible opacity-0 transition-opacity duration-600 loaded:visible
+        loaded:opacity-100"
     >
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-6">
         <button
           type="button"
-          onClick={() => onNavigate('home')}
-          className="cursor-pointer font-title text-2xl tracking-tag text-brand-light"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="cursor-pointer font-title text-2xl tracking-tag text-ink"
         >
           {SITE.wordmark}
         </button>
 
         <GridLabel text={SITE.meta} className="hidden md:block" />
 
-        <nav aria-label="Primary" className="flex items-center gap-6">
-          {PAGES.map((target) => (
-            <button
-              key={target}
-              type="button"
-              onClick={() => onNavigate(target)}
-              aria-current={page === target ? 'page' : undefined}
-              className={`nav-link cursor-pointer font-body text-xs tracking-[0.15em] uppercase
-                ${page === target ? 'text-brand-light' : 'text-ink-label hover:text-brand-mid'}`}
-            >
-              {target}
-            </button>
-          ))}
-          <ThemeToggle />
-        </nav>
+        <ThemeToggle />
       </div>
     </header>
   )

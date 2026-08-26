@@ -20,6 +20,14 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/*
+ * `loaded:` — true once the boot gate has lifted, i.e. once LoadingProvider has
+ * removed `data-loading` from <html>. The same idea as `dark` above: the page
+ * reveals itself in CSS off one attribute, so nothing re-renders. That matters
+ * here specifically because the hero owns the WebGL canvas.
+ */
+@custom-variant loaded (&:where(html:not([data-loading]) *));
+
 /* --------------------------------------------------------------------------
    Layer 1a — Brand constants (identical in both themes)
    -------------------------------------------------------------------------- */
@@ -87,6 +95,9 @@
   --deco-diamond: 0.08;
   --deco-diamond-soft: 0.05;
   --deco-crosshair: 0.07;
+
+  /* Where the boot log settles once decoded, so it reads as backdrop to the submarine. */
+  --log-dim: 0.18;
 
   /*
    * WebGL scene lighting for the hero submarine.
@@ -159,6 +170,9 @@
   --deco-diamond: 0.1;
   --deco-diamond-soft: 0.07;
   --deco-crosshair: 0.1;
+
+  /* Thin type on near-black needs more alpha to register than it does on paper. */
+  --log-dim: 0.25;
 
   /* Brighter, cooler key and a much stronger rim so the hull reads on near-black. */
   --model-key: #b4c3f9;
@@ -312,6 +326,17 @@ html {
   scroll-behavior: smooth;
 }
 
+/*
+ * The scroll lock. Set on <html> by LoadingProvider for as long as the site is
+ * booting, so the page cannot be scrolled past a hero that has not assembled
+ * itself yet. Both elements, because which one actually scrolls varies.
+ */
+html[data-loading],
+html[data-loading] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--surface-page);
@@ -417,25 +442,4 @@ body {
 /* Offset smooth-scroll targets so the fixed chrome doesn't cover headings. */
 @utility section-anchor {
   scroll-margin-top: var(--chrome-h);
-}
-
-/* Underline that grows from the left on hover / when active. */
-@utility nav-link {
-  position: relative;
-  transition: color 0.2s;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -2px;
-    left: 0;
-    width: 0;
-    height: 1px;
-    background: var(--brand-light);
-    transition: width 0.2s;
-  }
-  &:hover::after,
-  &[aria-current='page']::after {
-    width: 100%;
-  }
 }

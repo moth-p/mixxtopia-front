@@ -1,17 +1,15 @@
-import type { Page, SectionTab } from '@/types'
+import type { SectionTab } from '@/types'
 
 export const SITE = {
   wordmark: 'NMIXX',
   tagline: 'NOW · NEW · NEXT · UNKNOWN NUMBER',
   meta: 'JYP · 2022 · MIXX POP',
   debutLine: 'JYP ENTERTAINMENT · DEBUT 2022.02.22',
-  badge: 'MIXX POP ■ NSWER',
+  badge: 'MIXXTOPIA',
   copyright: '© 2022 JYP Entertainment. All rights reserved.',
   credit: 'NMIXX :: JYP ENTERTAINMENT :: ALL RIGHTS RESERVED',
   footerNote: 'NSWER FOREVER',
 } as const
-
-export const PAGES: Page[] = ['home', 'shop', 'cart']
 
 export const SECTION_TABS: SectionTab[] = [
   { key: 'animation', label: 'VISUAL', num: '01' },
@@ -19,6 +17,14 @@ export const SECTION_TABS: SectionTab[] = [
   { key: 'members', label: 'MEMBERS', num: '03' },
   { key: 'youtube', label: 'MEDIA', num: '04' },
 ]
+
+export const LOADING = {
+  label: 'LOADING',
+  terminalLabel: 'SYS.LOG :: TERMINAL',
+  barLabel: 'BOOT PROGRESS',
+  /** Shown only when the log has finished but the model has not landed yet. */
+  awaiting: '> AWAITING RENDER BUFFER',
+} as const
 
 export const BOOT_LINES = [
   '> SYSTEM BOOT — NMIXX OS v2.0.22',

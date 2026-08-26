@@ -6,8 +6,8 @@ A single-page brand experience for the K-pop group **NMIXX**, built as a Figma M
 The visual language is a **blueprint / terminal HUD**: blueprint grid backgrounds, corner
 brackets on every panel, monospace display type, scanlines, and a boot-sequence intro.
 
-The site ships a full brand presentation plus **placeholder shells for a Shop and Cart**
-that are scoped but not yet implemented.
+The site ships a full brand presentation and nothing else: **one page, no routes**.
+Commerce is out of scope — see §5.
 
 ## 2. Audience & goals
 
@@ -17,28 +17,28 @@ that are scoped but not yet implemented.
 | Explain the concept | Concept section: IDENTITY / MIXX POP PROTOCOL / NSWER panels |
 | Introduce the group | Member roster with six unit cards |
 | Surface media | Embedded featured music video |
-| Sell merchandise | **Not yet built** — see §5 |
 
 ## 3. Information architecture
 
 ```
-Nav (fixed, 60px)  ── HOME · SHOP · CART · theme toggle
-  │
-  ├─ HOME
-  │    SectionBar (fixed, 48px) ── 01 VISUAL · 02 CONCEPT · 03 MEMBERS · 04 MEDIA
-  │      ├─ 01 AnimationSection  Boot terminal, wordmark, tagline, badge, HUD readouts
-  │      ├─ 02 ConceptSection    3 copy panels + orbital diagram + 6-cell stat bar
-  │      ├─ 03 MembersSection    6 member cards + credit bar
-  │      └─ 04 YouTubeSection    Featured MV embed + 3 metadata cards
-  │
-  ├─ SHOP  PlaceholderPage — "COMING SOON"
-  └─ CART  PlaceholderPage — "COMING SOON"
+LoadingScreen (full viewport, covers everything below until the boot gate lifts)
 
-Footer (all pages)
+Nav (fixed, 60px)  ── NMIXX wordmark (scroll-to-top) · meta label · theme toggle
+  │
+  └─ HomePage
+       SectionBar (fixed, 48px) ── 01 VISUAL · 02 CONCEPT · 03 MEMBERS · 04 MEDIA
+         ├─ 01 AnimationSection  Boot terminal, wordmark, tagline, badge, HUD readouts
+         ├─ 02 ConceptSection    3 copy panels + orbital diagram + 6-cell stat bar
+         ├─ 03 MembersSection    6 member cards + credit bar
+         └─ 04 YouTubeSection    Featured MV embed + 3 metadata cards
+
+Footer
 ```
 
-Navigation is **state-driven, not URL-driven**. `App.tsx` holds a `page` state value; there
-is no router and no deep-linking. Home sections are anchor-scrolled by element `id`.
+There is **no navigation state at all** — no pages to switch between, no router, no
+deep-linking. Sections are anchor-scrolled by element `id`. The nav, section bar and footer
+are hidden until the loading gate lifts, through the `loaded:` CSS variant rather than React
+state.
 
 ## 4. Feature inventory (built)
 
@@ -78,25 +78,20 @@ is no router and no deep-linking. Home sections are anchor-scrolled by element `
 
 ### Accessibility
 - One `<h1>` per page; sections use `<section>`, nav uses `<nav aria-label>`.
-- `aria-current="page"` on the active nav item; `aria-pressed` + `aria-label` on the theme
+- `aria-current` on the active section tab; `aria-pressed` + `aria-label` on the theme
   toggle; decorative elements marked `aria-hidden`.
 - Visible `:focus-visible` outline (the design otherwise suppresses outlines).
 - Stat and metadata groups use `<dl>/<dt>/<dd>`.
 
 ## 5. Out of scope (deliberately not built)
 
-These are **known gaps**, not oversights. The Shop and Cart render a shared
-`PlaceholderPage`. Building them out would require:
-
-- Product data model and catalogue source
-- Product grid, product detail, variant/size selection
-- Cart state (context + reducer), quantity controls, persistence
-- Checkout, payment provider, order confirmation
-- Inventory, tax, shipping
+These are **known gaps**, not oversights. Commerce — catalogue, product pages, cart state,
+checkout, payment, inventory — is not built and has no placeholder: the site is a brand
+presentation only.
 
 Also out of scope today:
 
-- A router / real URLs / deep-linking (nav is `useState`)
+- A second page of any kind, a router, real URLs, deep-linking
 - Any backend, API, or auth
 - i18n — copy is hardcoded English + Korean member names
 - Real photography — member portraits are typographic placeholders

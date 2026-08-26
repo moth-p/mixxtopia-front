@@ -1,8 +1,5 @@
 export type Theme = 'light' | 'dark'
 
-/** Top-level routes rendered by the shell in `App.tsx`. */
-export type Page = 'home' | 'shop' | 'cart'
-
 /** Scroll-linked sections of the home page. */
 export type SectionKey = 'animation' | 'concept' | 'members' | 'youtube'
 

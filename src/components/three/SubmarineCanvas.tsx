@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
+import { useLoadingReport } from '@/loading/LoadingProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 
 /**
@@ -10,7 +11,7 @@ const MODEL_URL = `${import.meta.env.BASE_URL}models/mechanical-submarine.glb`
 
 /** Radians per second; negative spins the other way. Slow enough to read as a
  *  HUD readout, not a turntable. */
-const SPIN_RATE = -0.3
+const SPIN_RATE = -0.15
 
 /** World-space size the model is normalised to, so framing is asset-independent. */
 const TARGET_SIZE = 2
@@ -103,6 +104,14 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
   const lightsRef = useRef<SceneLights | null>(null)
   const renderFrameRef = useRef<(() => void) | null>(null)
   const { theme } = useTheme()
+
+  // The loading gate waits on this canvas, so it says when it is done. The
+  // reporter's identity never changes, which is what lets the setup effect
+  // below keep its empty dependency array — it must never re-run and rebuild
+  // the WebGL context.
+  const report = useLoadingReport()
+  const reportRef = useRef(report)
+  reportRef.current = report
 
   useEffect(() => {
     const host = hostRef.current
@@ -255,12 +264,15 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
           camera.updateProjectionMatrix()
 
           requestRender()
+          reportRef.current.reportModelReady()
         },
         undefined,
         (error) => {
           // A missing model must not take the hero down with it — the section
-          // simply renders without the submarine.
+          // simply renders without the submarine, and, since the loading gate
+          // waits on this canvas, the site still opens.
           console.error('[SubmarineCanvas] failed to load model', error)
+          reportRef.current.reportModelReady()
         },
       )
 

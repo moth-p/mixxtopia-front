@@ -13,8 +13,8 @@ Companion docs: **`project-scope.md`** (what exists / what doesn't) and
 A single-page NMIXX brand site running inside **Figma Make**: React 19 + TypeScript +
 Tailwind CSS v4 + Vite 8. Blueprint / terminal-HUD aesthetic. Light and dark themes.
 
-Home has four scroll-linked sections (VISUAL, CONCEPT, MEMBERS, MEDIA).
-**Shop and Cart are placeholders** — scoped, not built. See `project-scope.md` §5.
+One page, four scroll-linked sections (VISUAL, CONCEPT, MEMBERS, MEDIA), behind a boot
+loading gate. There are no other routes — see `project-scope.md` §5 for what is out of scope.
 
 ---
 
@@ -95,7 +95,7 @@ src/
   components/three/   SubmarineCanvas (WebGL hero)
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, YouTubeSection
-  pages/           HomePage, PlaceholderPage
+  pages/           HomePage
 public/
   models/          mechanical-submarine.glb — 3D assets live here, not in src/
 ```
@@ -128,8 +128,12 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
   `<!-- figma:head-end -->`.
 - **The dev server is already running** on `$PORT` (default 8443), managed by the platform.
   Don't start it.
-- **Navigation is `useState`, not a router.** No URLs, no deep links. Adding a router is a
-  real decision, not a drive-by change.
+- **There is no navigation.** One page, no routes, no router, no URLs, no deep links. The
+  nav bar is a wordmark (scroll-to-top) and the theme toggle. Adding a second page is a real
+  decision, not a drive-by change.
+- **Chrome hides behind the boot gate.** Nav, section bar and footer are all `opacity-0`
+  until `loaded:` flips (see `index.css`'s `@custom-variant loaded`). Nav also carries
+  `invisible`, to stay out of the tab order while the loading screen is up.
 - **Scrollbars are hidden globally** (`scrollbar-width: none`) — a deliberate design choice
   with an accessibility cost. Keyboard focus rings were added to partly offset it.
 
@@ -150,10 +154,17 @@ check **both themes** and a reload with `localStorage` cleared.
 ## Deliberately absent
 
 Router · backend/API/auth · state library · UI kit · icon package · tests · i18n ·
-real product data · cart logic · real member photography.
+commerce of any kind · real member photography.
 
-`three` is the only runtime dependency beyond React, added for the VISUAL section's 3D
-hero. It is **dynamically imported** (`await import('three')`) so it lands in its own Vite
-chunk rather than the initial bundle, and `@types/three` is a dev dependency because
-`three@0.185` ships no type declarations of its own. Nothing else — no `@react-three/fiber`,
-no `drei`. Keep it that way without a concrete reason.
+There are exactly **two** runtime dependencies beyond React, and both follow the same rule:
+**dynamically imported**, so each lands in its own Vite chunk rather than the initial bundle.
+
+- `three` — the VISUAL section's 3D hero (`await import('three')`). `@types/three` is a dev
+  dependency because `three@0.185` ships no type declarations of its own. Nothing around it —
+  no `@react-three/fiber`, no `drei`.
+- `gsap` — ScrambleTextPlugin, for the boot terminal's text decode. Loaded through the promise
+  singleton in `components/ui/ScrambleText.tsx`, so all eight call sites share one fetch and one
+  `registerPlugin`. Needs **≥ 3.13**, where the former Club plugins became free on public npm.
+  GSAP ships its own types; there is no `@types/gsap`.
+
+Keep it at two without a concrete reason.

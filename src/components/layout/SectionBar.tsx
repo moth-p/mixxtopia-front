@@ -13,7 +13,7 @@ export function SectionBar({ active, onJump }: SectionBarProps) {
   return (
     <div
       className="fixed inset-x-0 top-(--nav-h) z-40 h-(--sectionbar-h) border-b border-line-muted
-        bg-nav backdrop-blur-[8px]"
+        bg-nav opacity-0 backdrop-blur-[8px] transition-opacity duration-600 loaded:opacity-100"
     >
       <nav aria-label="Sections" className="mx-auto flex h-full max-w-7xl items-center gap-1 px-6">
         {SECTION_TABS.map((tab) => {

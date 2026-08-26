@@ -118,7 +118,6 @@ therefore *not* registered in `@theme inline` — nothing generates a utility fr
 | `wire-corners` | Four corner brackets (see below) |
 | `min-h-section` | `100vh` minus the fixed chrome |
 | `section-anchor` | `scroll-margin-top` so headings clear the chrome |
-| `nav-link` | Underline that grows from the left on hover / `aria-current` |
 
 **`wire-corners`** draws all four brackets as **eight background gradients on a single
 `::before`**, replacing four absolutely-positioned `<div>`s per panel. The page renders ~25
@@ -150,9 +149,9 @@ panels, so this removes ~100 DOM nodes. Tune per instance with `--wire-color`,
 ```
 src/
   main.tsx                    React entry; mounts App, imports index.css
-  App.tsx                     ThemeProvider + Shell (page state, nav, main, footer)
+  App.tsx                     ThemeProvider + LoadingProvider + Shell (nav, main, footer)
   index.css                   ★ The entire design system
-  types.ts                    Theme, Page, SectionKey, Accent, Member, SectionTab
+  types.ts                    Theme, SectionKey, Accent, Member, SectionTab
 
   theme/
     ThemeProvider.tsx         Context, persistence, OS sync, data-theme writer
@@ -182,8 +181,7 @@ src/
     YouTubeSection.tsx        04 MEDIA   — MV embed
 
   pages/
-    HomePage.tsx              SectionBar + the four sections
-    PlaceholderPage.tsx       Shop / Cart "COMING SOON" shell
+    HomePage.tsx              SectionBar + the four sections — the only page
 ```
 
 **Layering rule:** `pages → sections → components → {data, theme, hooks, types}`.
