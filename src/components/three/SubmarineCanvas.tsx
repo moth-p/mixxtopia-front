@@ -10,8 +10,12 @@ import { useTheme } from '@/theme/ThemeProvider'
 const MODEL_URL = `${import.meta.env.BASE_URL}models/mechanical-submarine.glb`
 
 /** Radians per second; negative spins the other way. Slow enough to read as a
- *  HUD readout, not a turntable. */
+ *  HUD readout, not a turntable. Yields to a drag — see DRAG_SENSITIVITY. */
 const SPIN_RATE = -0.15
+
+/** Radians of Y-spin per pixel of horizontal drag. ~0.01 puts a full turn at
+ *  roughly 630px of travel — a comfortable throw at any canvas size. */
+const DRAG_SENSITIVITY = 0.01
 
 /** World-space size the model is normalised to, so framing is asset-independent. */
 const TARGET_SIZE = 2
@@ -95,9 +99,17 @@ function applySceneTokens(lights: SceneLights) {
 /**
  * The hero submarine, rendered with three.js.
  *
- * Decorative and inert: `pointer-events` never reach it, so there is nothing to
- * announce and nothing that can swallow a scroll. `three` and the 5.9 MB model
- * are both fetched lazily, keeping them out of the initial bundle.
+ * Decorative but grabbable: press and drag horizontally and the model stops its
+ * auto-spin and follows the pointer, resuming the moment you let go. Only
+ * `pivot.rotation.y` moves — never the camera, the axis, or the position.
+ *
+ * Still `aria-hidden`, and honestly so: the element takes no focus and holds no
+ * content, so the drag is a pointer-only flourish with nothing behind it to
+ * announce. `touch-action: pan-y` is what keeps a one-finger vertical swipe
+ * scrolling the page — do not tighten it to `none` or the hero traps the scroll.
+ *
+ * `three` and the 5.9 MB model are both fetched lazily, keeping them out of the
+ * initial bundle.
  */
 export function SubmarineCanvas({ className = '' }: { className?: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -178,13 +190,19 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
       resizeObserver.observe(host)
 
       const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-      let spins = !motionQuery.matches
+      let autoSpins = !motionQuery.matches
+
+      // Drag state. Plain closure variables, not React state: a re-render here
+      // would tear down the WebGL context.
+      let dragging = false
+      let dragPointerId = -1
+      let lastX = 0
 
       const clock = new THREE_NS.Clock()
       const tick = () => {
         frameId = requestAnimationFrame(tick)
         const delta = clock.getDelta()
-        if (spins) {
+        if (autoSpins && !dragging) {
           pivot.rotation.y += SPIN_RATE * delta
           needsRender = true
         }
@@ -216,10 +234,48 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
       intersectionObserver.observe(host)
 
       const onMotionChange = (event: MediaQueryListEvent) => {
-        spins = !event.matches
+        autoSpins = !event.matches
         requestRender()
       }
       motionQuery.addEventListener('change', onMotionChange)
+
+      const onPointerDown = (event: PointerEvent) => {
+        // Left button only for a mouse; touch and pen report button 0 anyway.
+        if (event.pointerType === 'mouse' && event.button !== 0) return
+        dragging = true
+        dragPointerId = event.pointerId
+        lastX = event.clientX
+        // Capture so the spin keeps tracking once the pointer leaves the canvas,
+        // and so the release still lands here.
+        host.setPointerCapture(event.pointerId)
+        requestRender()
+      }
+
+      const onPointerMove = (event: PointerEvent) => {
+        if (!dragging || event.pointerId !== dragPointerId) return
+        // clientY is deliberately ignored: the axis never changes, only the spin.
+        pivot.rotation.y += (event.clientX - lastX) * DRAG_SENSITIVITY
+        lastX = event.clientX
+        requestRender()
+      }
+
+      // Three ways a drag ends. pointercancel is what arrives when a touch turns
+      // into a page scroll, and lostpointercapture is the backstop for a release
+      // the window never sees — without it a lost capture would strand the model
+      // mid-drag, never spinning again. Idempotent: dragPointerId is cleared
+      // first, so our own releasePointerCapture below re-enters as a no-op.
+      const onPointerEnd = (event: PointerEvent) => {
+        if (event.pointerId !== dragPointerId) return
+        dragging = false
+        dragPointerId = -1
+        if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId)
+      }
+
+      host.addEventListener('pointerdown', onPointerDown)
+      host.addEventListener('pointermove', onPointerMove)
+      host.addEventListener('pointerup', onPointerEnd)
+      host.addEventListener('pointercancel', onPointerEnd)
+      host.addEventListener('lostpointercapture', onPointerEnd)
 
       play()
 
@@ -281,6 +337,11 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
         resizeObserver.disconnect()
         intersectionObserver.disconnect()
         motionQuery.removeEventListener('change', onMotionChange)
+        host.removeEventListener('pointerdown', onPointerDown)
+        host.removeEventListener('pointermove', onPointerMove)
+        host.removeEventListener('pointerup', onPointerEnd)
+        host.removeEventListener('pointercancel', onPointerEnd)
+        host.removeEventListener('lostpointercapture', onPointerEnd)
         lightsRef.current = null
         renderFrameRef.current = null
 
@@ -318,5 +379,12 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
     renderFrameRef.current?.()
   }, [theme])
 
-  return <div ref={hostRef} aria-hidden="true" className={`size-full ${className}`} />
+  return (
+    <div
+      ref={hostRef}
+      aria-hidden="true"
+      className={`size-full cursor-grab touch-pan-y pointer-events-none active:cursor-grabbing
+        loaded:pointer-events-auto ${className}`}
+    />
+  )
 }
