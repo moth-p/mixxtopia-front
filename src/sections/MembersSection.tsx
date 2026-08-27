@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
+import { Reveal } from '@/components/ui/Reveal'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { WireBox } from '@/components/ui/WireBox'
 import { MEMBERS } from '@/data/members'
@@ -96,21 +97,22 @@ export function MembersSection() {
   return (
     <section id="members" className="section-anchor relative min-h-section grid-bg bg-page px-6 py-20">
       <div className="mx-auto max-w-7xl">
-        <SectionHeader
-          num="03"
-          eyebrow="SECTION 03 :: MEMBER UNITS"
-          title="UNIT"
-          accentTitle="ROSTER"
-          className="mb-12"
-          aside={
-            <>
-              <GridLabel text="TOTAL UNITS" className="mb-1 block" />
-              <div className="font-title text-4xl text-brand">
-                {String(MEMBERS.length).padStart(2, '0')}
-              </div>
-            </>
-          }
-        />
+        <Reveal className="mb-12">
+          <SectionHeader
+            num="03"
+            eyebrow="SECTION 03 :: MEMBER UNITS"
+            title="UNIT"
+            accentTitle="ROSTER"
+            aside={
+              <>
+                <GridLabel text="TOTAL UNITS" className="mb-1 block" />
+                <div className="font-title text-4xl text-brand">
+                  {String(MEMBERS.length).padStart(2, '0')}
+                </div>
+              </>
+            }
+          />
+        </Reveal>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {MEMBERS.map((member, index) => (

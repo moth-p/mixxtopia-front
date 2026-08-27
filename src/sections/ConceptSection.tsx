@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { GridLabel } from "@/components/ui/GridLabel";
+import { Reveal, type RevealDelay } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { WireBox } from "@/components/ui/WireBox";
 import { STATS } from "@/data/site";
@@ -61,6 +62,12 @@ const PANELS: ConceptPanel[] = [
   },
 ];
 
+/**
+ * Stagger slot per panel — the step itself is `--animate-delay` in `index.css`.
+ * Indexed by position, so it stays in step with PANELS above.
+ */
+const PANEL_DELAYS: RevealDelay[] = [1, 2, 3];
+
 /** Rotating orbital diagram with the N/MIXX mark at its centre. */
 function MixxDiagram() {
   return (
@@ -106,14 +113,15 @@ export function ConceptSection() {
       className="section-anchor relative min-h-section grid-bg-dense bg-alt px-6 py-20"
     >
       <div className="mx-auto max-w-7xl">
-        <SectionHeader
-          num="02"
-          eyebrow="SECTION 02 :: CONCEPT"
-          title="EXPERIMENT"
-          accentTitle="UNLIMITED"
-          rule
-          className="relative z-10 mb-16"
-        />
+        <Reveal className="relative z-10 mb-16">
+          <SectionHeader
+            num="02"
+            eyebrow="SECTION 02 :: CONCEPT"
+            title="EXPERIMENT"
+            accentTitle="UNLIMITED"
+            rule
+          />
+        </Reveal>
 
         {/*
           No z-index here or on MixxDiagram, deliberately. The submarine's
@@ -122,17 +130,18 @@ export function ConceptSection() {
         */}
         <div className="mb-16 grid grid-cols-1 gap-8 lg:grid-cols-2">
           <div className="relative z-10 space-y-6">
-            {PANELS.map((panel) => (
-              <WireBox
-                key={panel.label}
-                className="border border-line bg-overlay-soft p-6"
-                accent={panel.accent}
-              >
-                <GridLabel text={panel.label} className="mb-4 block" />
-                <p className="font-body text-sm leading-loose text-ink-muted">
-                  {panel.text}
-                </p>
-              </WireBox>
+            {PANELS.map((panel, index) => (
+              <Reveal key={panel.label} delay={PANEL_DELAYS[index]}>
+                <WireBox
+                  className="border border-line bg-overlay-soft p-6"
+                  accent={panel.accent}
+                >
+                  <GridLabel text={panel.label} className="mb-4 block" />
+                  <p className="font-body text-sm leading-loose text-ink-muted">
+                    {panel.text}
+                  </p>
+                </WireBox>
+              </Reveal>
             ))}
           </div>
 

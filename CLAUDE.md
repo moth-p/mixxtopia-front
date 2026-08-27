@@ -131,9 +131,9 @@ src/
   types.ts         shared types
   theme/           ThemeProvider.tsx, accent.ts
   data/            ★ all copy — site.ts, members.ts
-  hooks/           useActiveSection.ts (scroll-spy)
+  hooks/           useActiveSection.ts (scroll-spy), useReveal.ts (scroll reveal)
   flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
-  components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot
+  components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal
   components/three/   SubmarineCanvas (WebGL sub — rendered from App, not a section)
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, YouTubeSection
@@ -193,13 +193,53 @@ check **both themes** and a reload with `localStorage` cleared.
 
 ---
 
+## Scroll reveals
+
+`<Reveal>` (`components/ui/Reveal.tsx`) wraps an element, holds it at `opacity-0`, and swaps in
+`animate__animated animate__fadeInUp` when `useReveal` (`hooks/useReveal.ts`) sees it cross into
+the viewport. One `IntersectionObserver` per element, **never disconnected**.
+
+**The reveal is repeatable, not a one-shot.** Leaving the viewport puts the element back to
+`opacity-0`, which strips the animation entirely, so the next approach restarts `fadeInUp` from
+the top instead of finding it already played out. Scroll up, scroll down, it animates again.
+
+Four details are load-bearing:
+
+- **There is no exit animation, and that is deliberate.** An earlier version played
+  `animate__fadeOutDown` on the way out; it was rejected. The reset is an instant snap that
+  happens off screen, so nothing is ever *seen* disappearing. Do not add an exit animation back.
+- **The thresholds are asymmetric, and that is the anti-flicker.** Reveal at `ratio >= 0.15`,
+  reset only at `ratio === 0`. The band between them is a dead zone, so jitter while parked on the
+  trigger line cannot blink the copy in and out — and it is what guarantees the reset lands off
+  screen. Note the ratio is relative to the element's *own* box: something taller than the
+  viewport could never reach 15%. A small `RATIO_EPSILON` absorbs the float slop a
+  threshold-crossing callback is permitted to report, which would otherwise strand copy invisible
+  if the scroll stopped exactly on the line.
+- **`opacity-0` is dropped at the same moment the animation is added**, rather than letting the
+  animation raise it. Animate.css cuts its animations to 1 ms under `prefers-reduced-motion`
+  (and `index.css` does the same globally) — leaning on the keyframes would leave the copy
+  permanently invisible for those users. The hidden state being a plain `opacity-0` with no
+  animation is also why the hook needs only a boolean: hidden and initial are the same thing, so
+  the callback `IntersectionObserver` fires for every target on first observe writes `false` over
+  `false` and renders nothing. No mount flash.
+- **Stagger is a slot, not a duration.** `delay={1|2|3}` maps to `animate__delay-{n}s`, which
+  resolves to a multiple of `--animate-delay`. The step is `0.12s`, set in `index.css`. No motion
+  numbers in `.tsx`.
+
+Applied to `ConceptSection`'s header plus its three panels (staggered), and to the headers of
+`MembersSection` and `YouTubeSection`. `AnimationSection` is the hero and is deliberately left
+alone — it is above the fold and already owns the boot reveal.
+
+---
+
 ## Deliberately absent
 
 Router · backend/API/auth · state library · UI kit · icon package · tests · i18n ·
 commerce of any kind · real member photography.
 
-There are exactly **two** runtime dependencies beyond React, and both follow the same rule:
-**dynamically imported**, so each lands in its own Vite chunk rather than the initial bundle.
+There are exactly **two** runtime *JavaScript* dependencies beyond React, and both follow the
+same rule: **dynamically imported**, so each lands in its own Vite chunk rather than the initial
+bundle.
 
 - `three` — the VISUAL section's 3D hero (`await import('three')`). `@types/three` is a dev
   dependency because `three@0.185` ships no type declarations of its own. Nothing around it —
@@ -210,3 +250,9 @@ There are exactly **two** runtime dependencies beyond React, and both follow the
   GSAP ships its own types; there is no `@types/gsap`.
 
 Keep it at two without a concrete reason.
+
+The third dependency is **CSS only**: `animate.css` (4.x), imported at the top of `index.css`
+and used for the scroll reveals. It ships no JavaScript, so the rule above does not apply to it —
+it costs ~24 kB raw / ~3 kB gzipped in the single stylesheet after Lightning CSS minifies it.
+Its `--animate-duration` / `--animate-delay` knobs are re-declared as tokens in `index.css`, so
+the timings still live in one place.

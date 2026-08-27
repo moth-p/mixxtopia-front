@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react'
+import { useReveal } from '@/hooks/useReveal'
+
+/**
+ * Stagger step, in multiples of `--animate-delay`. The step itself is a CSS
+ * token (`index.css`), so the components only say *which* slot they are in.
+ */
+export type RevealDelay = 0 | 1 | 2 | 3 | 4 | 5
+
+const DELAY_CLASS: Record<RevealDelay, string> = {
+  0: '',
+  1: 'animate__delay-1s',
+  2: 'animate__delay-2s',
+  3: 'animate__delay-3s',
+  4: 'animate__delay-4s',
+  5: 'animate__delay-5s',
+}
+
+interface RevealProps {
+  children: ReactNode
+  /** Which stagger slot this element occupies. */
+  delay?: RevealDelay
+  /** Applied to the wrapper, which is the element in normal flow. */
+  className?: string
+}
+
+/**
+ * Scroll-triggered Animate.css `fadeInUp` wrapper, repeatable.
+ *
+ * Held at `opacity-0` until the element is observed in the viewport, then
+ * swapped for the animation classes — `animation-fill-mode: both` holds the
+ * end state, so it stays put. Once the element leaves the viewport `useReveal`
+ * flips back and it returns to `opacity-0`, which strips the animation
+ * entirely; re-entering therefore restarts `fadeInUp` from the top rather than
+ * finding it already played out. That instant snap is the *only* exit
+ * behaviour by design — an exit animation was tried and rejected.
+ *
+ * Dropping `opacity-0` at the same moment the animation is added (rather than
+ * leaning on the animation to raise it) is what keeps the copy readable under
+ * `prefers-reduced-motion`, where Animate.css cuts the animation to 1ms.
+ */
+export function Reveal({ children, delay = 0, className = '' }: RevealProps) {
+  const { ref, revealed } = useReveal<HTMLDivElement>()
+
+  const motion = revealed
+    ? `animate__animated animate__fadeInUp ${DELAY_CLASS[delay]}`
+    : 'opacity-0'
+
+  return (
+    <div ref={ref} className={`${motion} ${className}`}>
+      {children}
+    </div>
+  )
+}

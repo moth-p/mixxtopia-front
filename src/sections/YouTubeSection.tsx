@@ -1,5 +1,6 @@
 import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
+import { Reveal } from '@/components/ui/Reveal'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { WireBox } from '@/components/ui/WireBox'
 import { FEATURED_VIDEO, VIDEO_META } from '@/data/site'
@@ -17,13 +18,14 @@ export function YouTubeSection() {
       className="section-anchor relative min-h-section grid-bg-dense bg-alt px-6 py-20"
     >
       <div className="mx-auto max-w-7xl">
-        <SectionHeader
-          num="04"
-          eyebrow="SECTION 04 :: MEDIA"
-          title="WATCH"
-          accentTitle="NMIXX"
-          className="mb-12"
-        />
+        <Reveal className="mb-12">
+          <SectionHeader
+            num="04"
+            eyebrow="SECTION 04 :: MEDIA"
+            title="WATCH"
+            accentTitle="NMIXX"
+          />
+        </Reveal>
 
         <WireBox className="w-full border border-line bg-page" accent="brand-light" cornerSize={16}>
           <div className="p-1">

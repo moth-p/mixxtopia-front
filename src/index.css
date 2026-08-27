@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'animate.css/animate.min.css';
 
 /* ==========================================================================
    NMIXX DESIGN SYSTEM
@@ -27,6 +28,21 @@
  * here specifically because the hero owns the WebGL canvas.
  */
 @custom-variant loaded (&:where(html:not([data-loading]) *));
+
+/*
+ * Animate.css knobs. The library reads these custom properties, and its
+ * own `:root` defaults (1s / 1s) are declared at the @import above — so this
+ * block, being later in source order, is what actually applies.
+ *
+ * The delay is a *stagger step*, not a second: `animate__delay-1s` resolves to
+ * `var(--animate-delay)` and `-2s` / `-3s` to multiples of it, which is how the
+ * three CONCEPT panels come up one after another. Motion values live here, not
+ * in the components — see <Reveal>.
+ */
+:root {
+  --animate-duration: 0.7s;
+  --animate-delay: 0.12s;
+}
 
 /* --------------------------------------------------------------------------
    Layer 1a — Brand constants (identical in both themes)
