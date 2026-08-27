@@ -7,8 +7,8 @@ import { useLoadingReport } from '@/loading/LoadingProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 
 /**
- * `vite.config.ts` sets `base` from FIGMA_PUBLIC_URL, so the public-dir URL has
- * to be built from BASE_URL rather than hard-coded to a leading slash.
+ * Built from `BASE_URL` rather than a hard-coded leading slash, so the model still
+ * resolves if the app is ever served from a sub-path.
  */
 const MODEL_URL = `${import.meta.env.BASE_URL}models/mechanical-submarine.glb`
 

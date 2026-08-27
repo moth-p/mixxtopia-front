@@ -1,5 +1,3 @@
-@AGENTS.md
-
 # CLAUDE.md — NMIXX Branding Site
 
 Project memory. Read this before making changes.
@@ -10,8 +8,8 @@ Companion docs: **`project-scope.md`** (what exists / what doesn't) and
 
 ## What this is
 
-A single-page NMIXX brand site running inside **Figma Make**: React 19 + TypeScript +
-Tailwind CSS v4 + Vite 8. Blueprint / terminal-HUD aesthetic. Light and dark themes.
+A single-page NMIXX brand site: React 19 + TypeScript + Tailwind CSS v4 + Vite 8.
+Blueprint / terminal-HUD aesthetic. Light and dark themes.
 
 One page, four scroll-linked sections (VISUAL, CONCEPT, MEMBERS, MEDIA), behind a boot
 loading gate. There are no other routes — see `project-scope.md` §5 for what is out of scope.
@@ -151,7 +149,7 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
 
 ## Conventions
 
-- Named exports everywhere **except `App.tsx`** (default export — Figma Make expects it).
+- Named exports everywhere **except `App.tsx`** (default export — `main.tsx` imports it as one).
 - Import via the **`@/` alias**, never `../../`.
 - **Copy lives in `data/`**, not JSX. (Exception: `ConceptSection`'s panels contain markup.)
 - **Pure-visual state belongs in CSS**, not React. Use `group` / `group-hover:`.
@@ -168,11 +166,8 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
 - **Utility collisions.** A component default (`size-2`) and a caller override (`size-1.5`)
   are resolved by CSS source order, *not* prop order. Expose a prop instead — this bit us
   once already with `Dot`.
-- **Figma Make markers.** `index.html` has `<!-- figma:* -->` comments and `vite.config.ts`
-  has Figma plugins. Don't remove either. Custom `<head>` content goes *after*
-  `<!-- figma:head-end -->`.
-- **The dev server is already running** on `$PORT` (default 8443), managed by the platform.
-  Don't start it.
+- **The dev server.** `npm run dev` starts Vite on `$PORT` (default 8443). Check whether one
+  is already running before starting another — the port is `strictPort`.
 - **There is no navigation.** One page, no routes, no router, no URLs, no deep links. The
   nav bar is a wordmark (scroll-to-top) and the theme toggle. Adding a second page is a real
   decision, not a drive-by change.
@@ -187,11 +182,11 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
 ## Verification
 
 ```bash
-pnpm typecheck   # tsc --noEmit — must be clean
-pnpm build       # typechecks, then builds — must succeed
+npm run typecheck   # tsc --noEmit — must be clean
+npm run build       # typechecks, then builds — must succeed
 ```
 
-No test suite exists. Verify manually in the Figma Make preview. When touching theming,
+No test suite exists. Verify manually in the dev server. When touching theming,
 check **both themes** and a reload with `localStorage` cleared.
 
 ---

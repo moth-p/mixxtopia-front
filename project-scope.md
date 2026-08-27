@@ -2,7 +2,7 @@
 
 ## 1. What this is
 
-A single-page brand experience for the K-pop group **NMIXX**, built as a Figma Make app.
+A single-page brand experience for the K-pop group **NMIXX**, built with React + Vite.
 The visual language is a **blueprint / terminal HUD**: blueprint grid backgrounds, corner
 brackets on every panel, monospace display type, scanlines, and a boot-sequence intro.
 
@@ -114,7 +114,7 @@ Also out of scope today:
 - i18n — copy is hardcoded English + Korean member names
 - Real photography — member portraits are typographic placeholders
 - Tests — no test runner is installed
-- SEO metadata beyond what Figma Make injects
+- SEO metadata beyond the static tags in `index.html`
 
 ## 6. Content ownership
 
@@ -124,8 +124,7 @@ copy — see §7 of `tech-stack.md`.
 
 ## 7. Constraints
 
-- **Runs inside Figma Make.** `index.html` contains `<!-- figma:* -->` markers and
-  `vite.config.ts` carries Figma Make plugins. Do not remove either.
-- The Vite dev server is managed by the platform on `$PORT` (default 8443) — do not start it
-  manually.
-- Toolchain is pinned in `.mise.toml` (Node 22, pnpm 10.34.3).
+- **A standalone Vite app.** `npm install`, then `npm run dev` to run it on `$PORT`
+  (default 8443). The port is `strictPort`, so check for a running server first.
+- npm is the package manager; `package-lock.json` is the only lockfile.
+- Requires Node >= 22.12, recorded in `package.json` under `engines`.

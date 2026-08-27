@@ -1,4 +1,9 @@
 node_modules/
+
+# npm is the package manager here; package-lock.json is the only lockfile.
+pnpm-lock.yaml
+yarn.lock
+
 dist/
 build/
 .cache/

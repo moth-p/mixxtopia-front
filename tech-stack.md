@@ -8,8 +8,8 @@
 | Language | TypeScript | 5.7 | `strict: true`, `noEmit` |
 | Styling | Tailwind CSS | v4 | Via `@tailwindcss/vite` — **no config file, no PostCSS** |
 | Build | Vite | 8 | `@` → `src/` alias |
-| Formatting | oxfmt | 0.2 | `pnpm format` |
-| Runtime | Node 22 / pnpm 10.34.3 | | Pinned in `.mise.toml` |
+| Formatting | oxfmt | 0.2 | `npm run format` |
+| Runtime | Node >= 22.12 / npm | | Floor set by Vite 8; recorded in `package.json` `engines` |
 
 **Zero runtime dependencies beyond React.** No router, no state library, no UI kit, no
 CSS-in-JS, no icon package (icons are inline SVG). Keep it that way unless there is a
@@ -18,11 +18,11 @@ concrete reason not to.
 ### Scripts
 
 ```bash
-pnpm dev        # Vite dev server (already running under Figma Make)
-pnpm typecheck  # tsc --noEmit
-pnpm build      # typecheck, then production build
-pnpm preview    # serve dist/
-pnpm format     # oxfmt
+npm run dev        # Vite dev server on port 8443
+npm run typecheck  # tsc --noEmit
+npm run build      # typecheck, then production build
+npm run preview    # serve dist/
+npm run format     # oxfmt
 ```
 
 ---
@@ -145,12 +145,19 @@ panels, so this removes ~100 DOM nodes. Tune per instance with `--wire-color`,
 5. **Do not create a `tailwind.config.js`.** Tailwind v4 is configured entirely in CSS.
 6. Watch for **utility collisions** when a component sets a default and a caller overrides it
    (e.g. `size-2` vs `size-1.5` — CSS order decides, not prop order). Expose a prop instead.
+7. **`@import` statements come first in `index.css`.** CSS requires it — `@import
+   'tailwindcss'` and `@import 'animate.css/animate.min.css'` are lines 1–2, and any
+   `@font-face` or other rule must follow them.
 
 ---
 
 ## 3. Project structure
 
 ```
+index.html                    Vite HTML shell — #root, pre-paint theme script, font preconnects
+package.json                  Dependencies + the dev / build / typecheck / preview / format scripts
+vite.config.ts                React + Tailwind v4 plugins, the `@` -> src/ alias, dev server port
+
 src/
   main.tsx                    React entry; mounts App, imports index.css
   App.tsx                     ThemeProvider + LoadingProvider + Shell (nav, main, footer)
@@ -196,8 +203,8 @@ app.
 
 ## 4. Conventions
 
-- **Named exports everywhere except `App.tsx`**, which stays a default export (Figma Make
-  expects it).
+- **Named exports everywhere except `App.tsx`**, which stays a default export (`main.tsx`
+  imports it as one).
 - **Imports use the `@/` alias**, not relative `../../` paths.
 - **Content goes in `data/`**, not in JSX. Sections read from `site.ts` / `members.ts`.
   The one exception is `ConceptSection`'s copy panels, which contain inline markup.
@@ -229,10 +236,10 @@ Production output is ~214 KB JS (67 KB gzip) and ~33 KB CSS (7 KB gzip).
 ## 6. Verification
 
 ```bash
-pnpm typecheck   # must be clean
-pnpm build       # must succeed
+npm run typecheck   # must be clean
+npm run build       # must succeed
 ```
 
 There is **no test suite**. Changes are verified by typecheck, build, and manual review in
-the Figma Make preview. When touching theming, check both themes *and* a reload with
+the dev server. When touching theming, check both themes *and* a reload with
 `localStorage` cleared.
