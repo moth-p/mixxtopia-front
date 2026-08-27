@@ -130,13 +130,16 @@ src/
   index.css        ★ the entire design system
   types.ts         shared types
   theme/           ThemeProvider.tsx, accent.ts
-  data/            ★ all copy — site.ts, members.ts
-  hooks/           useActiveSection.ts (scroll-spy), useReveal.ts (scroll reveal)
+  data/            ★ all copy — site.ts, members.ts, albums.ts
+  hooks/           useActiveSection.ts (scroll-spy), useReveal.ts (scroll reveal),
+                   useCarousel.ts (album ring rotation)
   flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
   components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal
+  components/albums/  AlbumCarousel, AlbumCard, AlbumPopover (the 3D ring)
   components/three/   SubmarineCanvas (WebGL sub — rendered from App, not a section)
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
-  sections/        AnimationSection, ConceptSection, MembersSection, YouTubeSection
+  sections/        AnimationSection, ConceptSection, MembersSection, AlbumsSection,
+                   YouTubeSection
   pages/           HomePage
 public/
   models/          mechanical-submarine.glb — 3D assets live here, not in src/
@@ -229,6 +232,69 @@ Four details are load-bearing:
 Applied to `ConceptSection`'s header plus its three panels (staggered), and to the headers of
 `MembersSection` and `YouTubeSection`. `AnimationSection` is the hero and is deliberately left
 alone — it is above the fold and already owns the boot reveal.
+
+---
+
+## Album carousel
+
+The ALBUMS section's ring is **one number**: `--ring-angle`, written to `album-ring` from the rAF
+loop in `hooks/useCarousel.ts`. The ring's own rotation and every card's billboard
+counter-rotation both derive from it in CSS (`album-slot`), so they cannot fall out of sync.
+
+**It is a loop rather than a `@keyframes` animation, and that is forced.** For a cover to face the
+viewer it must counter-rotate by `-(ring angle + its own angle)`. CSS `calc()` cannot reference an
+animating transform, so a keyframed ring leaves no way to express that. Two mirrored animations
+would hold until anything paused, then drift apart. Don't "simplify" this back into a keyframe.
+
+For the same reason `album-ring` carries **no `transition`** — the loop writes the property every
+frame and a transition would lag one behind and fight it. Easing lives in the loop.
+
+**The ring is tilted, and the tilt has an inverse.** `album-ring` applies
+`rotateX(var(--album-tilt))` before its spin, and `album-slot` ends with `rotateX` of the
+negation. The rotations collapse to identity only because every term in one has its inverse in
+the other — change one and the covers start to lean. `--album-tilt` is **negative** so you look
+*down* on the ring; positive tips it away and looks wrong. That tilt is not decoration: the
+vertical spread it creates (`2 · radius · sin(tilt)`) is what stops the front card sitting
+directly on top of the back one, which is the only reason every card is clickable. Viewed
+head-on, roughly four of nine cards are completely occluded and unreachable.
+
+A consequence worth knowing: the ring is **bottom-heavy**, because the front card is both lower on
+screen and scaled up by perspective. It reaches ~286px below the ring axis while the far side only
+reaches ~170px above it. `--album-lift` shifts the ring up by half that difference to centre what
+you actually see; without it the stage has to be ~100px taller and the ring sits low in its box —
+and at the wrong height the front card is clipped. `--album-lift` and `--album-stage-h` are both
+*derived* from `--album-radius`, `--album-tilt` and `--album-perspective`, so changing any of those
+means recomputing them from the formula in `index.css`.
+
+Four things a future change could easily break:
+
+- **Paused iff a popover is open.** That invariant is what makes the ×, an outside click, and
+  Escape behave identically — all three run through the carousel's one `onClose`. `snapTo`'s
+  `hold` flag is where it is enforced; an arrow-key nudge snaps *without* holding, so it eases
+  into place and drifts on.
+- **The frame that finishes a snap must hand over to the drift.** `busy` is computed after the
+  snap resolves for exactly this reason; reading it earlier parks the loop and freezes the ring.
+- **Motion constants live in the hook, not in `index.css`** — same split as `flight/path.ts`,
+  which owns the flight's tuning knobs. Only the ring's *geometry* (`--album-card-w`,
+  `--album-card-h`, `--album-radius`, `--album-perspective`) is a CSS token. Reduced motion is
+  therefore the hook's job (`matchMedia`), not a `motion-safe:` class.
+
+The loop also sleeps when the section is off screen. That is safe here in a way it was not for the
+submarine: this observer watches an element whose document position the loop never writes, only
+its children's transforms, so it cannot wedge itself off screen the way gating the flight on its
+own layer once did.
+
+- **Pointer capture must wait for the drag threshold.** Capturing on `pointerdown` retargets the
+  `click` that follows to the capturing element, so cards would stop receiving their own clicks —
+  and clicking a card to the front is the primary interaction. Capture is taken only once movement
+  passes `DRAG_THRESHOLD_PX`, by which point that click is being swallowed anyway. Relatedly,
+  `pointerup` always resumes, drag or not: `dragStart` paused on `pointerdown`, so a plain click on
+  empty space would otherwise strand the ring stopped with no popover open.
+
+There are no prev/next controls — navigation is clicking a card, which rolls it to the front, or
+dragging the ring. Arrow keys stay bound because they are otherwise the only non-pointer way to
+turn it. The stage carries `touch-action: pan-y` so a horizontal drag spins while a vertical swipe
+still scrolls the page.
 
 ---
 

@@ -20,8 +20,8 @@ export function YouTubeSection() {
       <div className="mx-auto max-w-7xl">
         <Reveal className="mb-12">
           <SectionHeader
-            num="04"
-            eyebrow="SECTION 04 :: MEDIA"
+            num="05"
+            eyebrow="SECTION 05 :: MEDIA"
             title="WATCH"
             accentTitle="NMIXX"
           />

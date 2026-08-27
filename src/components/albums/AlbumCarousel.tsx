@@ -1,0 +1,170 @@
+import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { AlbumCard } from '@/components/albums/AlbumCard'
+import { AlbumPopover } from '@/components/albums/AlbumPopover'
+import { useCarousel } from '@/hooks/useCarousel'
+import type { Album } from '@/types'
+
+interface AlbumCarouselProps {
+  albums: Album[]
+}
+
+/**
+ * Past this many pixels a pointer gesture counts as a drag rather than a click,
+ * and the click it ends with is swallowed. Without it every drag that happens
+ * to finish over a card opens that card's popover.
+ */
+const DRAG_THRESHOLD_PX = 4
+
+/**
+ * The 3D ring.
+ *
+ * Drifting is the resting state. Clicking any card — including the ones round
+ * the back — rolls it to the front, stops the ring and opens its details;
+ * dismissing the popover by the ×, by clicking away, or with Escape resumes the
+ * drift from exactly where it stopped. All three run through the same `close`,
+ * so they cannot diverge. Dragging spins the ring directly and also dismisses
+ * any open popover, which would otherwise be left pointing at a card that has
+ * turned away.
+ *
+ * Every card is reachable because the ring is tilted (see `--album-tilt` in
+ * `index.css`): viewed head-on the far cards sit directly behind the near ones
+ * and are completely covered, and no amount of event handling fixes that.
+ *
+ * There are no prev/next controls — navigation is clicking a card or dragging.
+ * Arrow keys stay bound, because that is otherwise the only non-pointer way to
+ * turn the ring.
+ */
+export function AlbumCarousel({ albums }: AlbumCarouselProps) {
+  const { ringRef, front, step, select, nudge, resume, dragStart, dragMove, dragEnd } =
+    useCarousel(albums.length)
+  const [selected, setSelected] = useState<number | null>(null)
+
+  const originRef = useRef(0)
+  const draggingRef = useRef(false)
+  const movedRef = useRef(false)
+  const capturedRef = useRef<number | null>(null)
+
+  const open = useCallback(
+    (index: number) => {
+      // Swallow the click that ends a drag. `movedRef` is reset on the next
+      // pointerdown either way, so a clean click is never affected.
+      if (movedRef.current) {
+        movedRef.current = false
+        return
+      }
+      setSelected(index)
+      select(index)
+    },
+    [select],
+  )
+
+  const close = useCallback(() => {
+    setSelected(null)
+    resume()
+  }, [resume])
+
+  const onPointerDown = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return
+      draggingRef.current = true
+      movedRef.current = false
+      originRef.current = event.clientX
+      // Deliberately NOT capturing here. A captured pointer retargets the click
+      // that follows to the capturing element, which would mean cards never
+      // receive their own clicks — and clicking a card to the front is the
+      // whole point. Capture waits until the gesture is known to be a drag, by
+      // which point that click is being swallowed anyway.
+      dragStart()
+    },
+    [dragStart],
+  )
+
+  const onPointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (!draggingRef.current) return
+      const dx = event.clientX - originRef.current
+
+      if (!movedRef.current && Math.abs(dx) > DRAG_THRESHOLD_PX) {
+        movedRef.current = true
+        // Now it is a drag: take the pointer so it keeps tracking outside the
+        // stage, and drop any popover — one pinned to a card would be pointing
+        // at nothing once the ring turns.
+        event.currentTarget.setPointerCapture(event.pointerId)
+        capturedRef.current = event.pointerId
+        setSelected(null)
+      }
+
+      dragMove(dx)
+    },
+    [dragMove],
+  )
+
+  const onPointerUp = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (!draggingRef.current) return
+      draggingRef.current = false
+
+      if (capturedRef.current !== null) {
+        event.currentTarget.releasePointerCapture(capturedRef.current)
+        capturedRef.current = null
+      }
+
+      // Always resume, drag or not. `dragStart` paused on pointerdown, so a
+      // plain click on empty space would otherwise leave the ring stopped with
+      // no popover open — breaking the "paused iff a popover is open" rule. If
+      // a card click follows, it re-pauses a frame later, which is invisible.
+      dragEnd()
+    },
+    [dragEnd],
+  )
+
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+      event.preventDefault()
+      setSelected(null)
+      nudge(event.key === 'ArrowRight' ? 1 : -1)
+    },
+    [nudge],
+  )
+
+  if (albums.length === 0) return null
+
+  const current = selected === null ? null : albums[selected]
+
+  return (
+    <div className="relative">
+      {/*
+        `overflow-hidden` keeps the rim of the ring from widening the document
+        on narrow viewports — the cards swing well past the content column.
+      */}
+      <div
+        role="group"
+        aria-label="Album carousel"
+        aria-roledescription="carousel"
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        className="album-stage relative cursor-grab overflow-hidden active:cursor-grabbing"
+      >
+        <div ref={ringRef} className="album-ring size-full">
+          {albums.map((album, index) => (
+            <AlbumCard
+              key={album.id}
+              album={album}
+              index={index}
+              step={step}
+              isFront={index === front}
+              onSelect={() => open(index)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {current && <AlbumPopover album={current} onClose={close} />}
+    </div>
+  )
+}

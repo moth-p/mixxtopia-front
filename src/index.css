@@ -136,6 +136,43 @@
   --nav-h: 60px;
   --sectionbar-h: 48px;
   --chrome-h: 108px; /* --nav-h + --sectionbar-h */
+
+  /*
+   * Album carousel. The ring's geometry lives here rather than in the TSX, so
+   * the only number the component computes is each card's angle (i * 360/n),
+   * which is geometry rather than a design value.
+   *
+   * --album-radius is how far each card sits from the ring's centre; widen it
+   * if the discography grows past ~10 entries and the cards start to overlap.
+   */
+  --album-card-w: 180px;
+  --album-card-h: 180px;
+  --album-radius: 400px;
+  --album-perspective: 1500px;
+
+  /*
+   * NEGATIVE tilts the ring so you look DOWN on it: the near card drops low on
+   * screen and the far card rides high. A positive value tips it the other way
+   * and looks wrong. That vertical spread — 2 * radius * sin(tilt), about
+   * 250px here — is what stops the front card covering the back one, which is
+   * the whole reason every card is clickable.
+   */
+  --album-tilt: -18deg;
+
+  /*
+   * The ring is bottom-heavy: the front card is both lower on screen AND
+   * scaled up by perspective, so it reaches 286px below the axis while the far
+   * side only reaches 170px above it. Lifting by half that difference centres
+   * what you actually see, which is what lets the stage be 480px rather than
+   * the ~580px it would need with the ring left on centre — and stops the
+   * front card being clipped, which it was at 520px.
+   *
+   * Both are derived from --album-radius, --album-tilt and --album-perspective.
+   * Change any of those and these need recomputing:
+   *   y = -r·cos(φ)·sin(tilt),  z = r·cos(φ)·cos(tilt),  scale = P / (P - z)
+   */
+  --album-lift: 58px;
+  --album-stage-h: 480px;
 }
 
 /* --------------------------------------------------------------------------
@@ -458,4 +495,73 @@ body {
 /* Offset smooth-scroll targets so the fixed chrome doesn't cover headings. */
 @utility section-anchor {
   scroll-margin-top: var(--chrome-h);
+}
+
+/* --------------------------------------------------------------------------
+   Album carousel — the 3D ring
+   --------------------------------------------------------------------------
+   `--ring-angle` is the entire state, written to `album-ring` from the rAF
+   loop in `hooks/useCarousel.ts`. The ring's rotation and every card's
+   billboard counter-rotation both derive from that one number, so they cannot
+   fall out of sync.
+
+   This is why the rotation is not a keyframe animation: CSS `calc()` cannot
+   reference an animating transform, so a keyframed ring would leave no way to
+   express the counter-rotation that keeps the covers facing the viewer.
+   -------------------------------------------------------------------------- */
+
+@utility album-stage {
+  height: var(--album-stage-h);
+  perspective: var(--album-perspective);
+  /*
+   * Horizontal drag spins the ring, vertical still scrolls the page. Without
+   * this a touch drag either scrolls instead of spinning, or locks scrolling.
+   */
+  touch-action: pan-y;
+}
+
+@utility album-ring {
+  position: relative;
+  transform-style: preserve-3d;
+  transform:
+    translateY(calc(-1 * var(--album-lift)))
+    rotateX(var(--album-tilt))
+    rotateY(var(--ring-angle, 0deg));
+  /*
+   * Deliberately no `transition` — the loop writes this property every frame,
+   * and a transition would lag one behind and fight it. Easing is the loop's.
+   */
+}
+
+/*
+ * Centred on the ring's axis, swung out to the rim, then spun back in place to
+ * face the camera. The last two terms undo, in order, the ring's spin plus the
+ * card's own placement, and then the ring's tilt — which is what keeps every
+ * cover square-on to the viewer instead of tangent to the ring and leaning.
+ *
+ * The pair has to match `album-ring` exactly: the rotations collapse to
+ * identity only because each term there has its inverse here. Change the ring
+ * and this changes with it, or the covers start to lean.
+ */
+@utility album-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--album-card-w);
+  height: var(--album-card-h);
+  margin-top: calc(var(--album-card-h) / -2);
+  margin-left: calc(var(--album-card-w) / -2);
+  transform:
+    rotateY(var(--card-angle, 0deg))
+    translateZ(var(--album-radius))
+    rotateY(calc(-1 * (var(--card-angle, 0deg) + var(--ring-angle, 0deg))))
+    rotateX(calc(-1 * var(--album-tilt)));
+}
+
+/*
+ * The track list can outrun its box, and scrollbars are hidden site-wide — so
+ * fade the last rows out to show there is more below.
+ */
+@utility track-fade {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent 100%);
 }

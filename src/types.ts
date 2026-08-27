@@ -1,7 +1,7 @@
 export type Theme = 'light' | 'dark'
 
 /** Scroll-linked sections of the home page. */
-export type SectionKey = 'animation' | 'concept' | 'members' | 'youtube'
+export type SectionKey = 'animation' | 'concept' | 'members' | 'albums' | 'youtube'
 
 /**
  * Brand accent slot. Components resolve this to `var(--brand-*)` via
@@ -16,6 +16,25 @@ export interface Member {
   born: string
   initials: string
   accent: Accent
+}
+
+export interface Track {
+  no: number
+  title: string
+  /** Lead single: rendered in the album's accent. */
+  isTitle?: boolean
+}
+
+export interface Album {
+  /** Stable React key, and the id the popover's `aria-labelledby` points at. */
+  id: string
+  title: string
+  korean?: string
+  /** Release format, e.g. '1ST SINGLE ALBUM'. */
+  kind: string
+  released: string
+  accent: Accent
+  tracks: Track[]
 }
 
 export interface SectionTab {
