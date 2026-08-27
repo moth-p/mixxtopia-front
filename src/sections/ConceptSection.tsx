@@ -1,67 +1,86 @@
-import type { ReactNode } from 'react'
-import { GridLabel } from '@/components/ui/GridLabel'
-import { SectionHeader } from '@/components/ui/SectionHeader'
-import { WireBox } from '@/components/ui/WireBox'
-import { STATS } from '@/data/site'
-import type { Accent } from '@/types'
+import type { ReactNode } from "react";
+import { GridLabel } from "@/components/ui/GridLabel";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { WireBox } from "@/components/ui/WireBox";
+import { STATS } from "@/data/site";
+import { FLIGHT_DOCK_ID } from "@/flight/anchors";
+import type { Accent } from "@/types";
 
 interface ConceptPanel {
-  label: string
-  accent: Accent
-  text: ReactNode
+  label: string;
+  accent: Accent;
+  text: ReactNode;
 }
 
 /** Inline emphasis used inside the concept copy. */
 function Hi({ children }: { children: ReactNode }) {
-  return <span className="text-brand-light">{children}</span>
+  return <span className="text-brand-light">{children}</span>;
 }
 
 const PANELS: ConceptPanel[] = [
   {
-    label: 'IDENTITY',
-    accent: 'brand',
+    label: "IDENTITY",
+    accent: "brand",
     text: (
       <>
-        NMIXX stands for <Hi>N(ew)</Hi> fused with <Hi>MIXX</Hi> — an ensemble that transcends the
+        {/* NMIXX stands for <Hi>N(ew)</Hi> fused with <Hi>MIXX</Hi> — an ensemble that transcends the
         boundaries of conventional K-pop. Each unit carries a distinct voice, converging into one
-        unstoppable force.
+        unstoppable force. */}
+        NMIXX consists of two parts: N carries multiple meanings, including now,
+        new, next, and the unknown variable n, while MIX symbolizes the diverse
+        aspects and identities that the group showcases. Together, NMIXX
+        represents “the best group of the new era.
       </>
     ),
   },
   {
-    label: 'MIXX POP PROTOCOL',
-    accent: 'brand-mid',
+    label: "MIXX POP PROTOCOL",
+    accent: "brand-mid",
     text: (
       <>
-        NMIXX pioneered a new genre — <Hi>MIXX POP</Hi> — where contrasting musical styles collide
-        within a single track. Two worlds, one song, zero compromise.
+        NMIXX pioneered a new genre — <Hi>MIXX POP</Hi> — breaks away from
+        traditional song structures by combining completely different melodies
+        within a single song through sudden changes in tempo, shifts in rhythm,
+        and clashes of contrasting sounds.
       </>
     ),
   },
   {
-    label: 'NSWER',
-    accent: 'brand-light',
+    label: "NSWER",
+    accent: "brand-light",
     text: (
       <>
-        The official fandom <Hi>NSWER</Hi> (엔써) answers every call. A community bound not merely by
-        fandom, but by the shared belief that unlimited experimentation is the only path forward.
+        {/* The official fandom <Hi>NSWER</Hi> (엔써) answers every call. A community bound not merely by
+        fandom, but by the shared belief that unlimited experimentation is the only path forward. */}
+        The fandom name is <Hi>NSWER</Hi> (엔써), which literally means “answer.” It is
+        also an acronym for North, South, West, East, Route. This represents
+        NMIXX embarking on a journey and, even when they lose their way, finding
+        their own path together with their fans.
       </>
     ),
   },
-]
+];
 
 /** Rotating orbital diagram with the N/MIXX mark at its centre. */
 function MixxDiagram() {
   return (
-    <div className="relative flex items-center justify-center" aria-hidden="true">
-      <div className="relative size-80">
+    <div
+      className="relative flex items-center justify-center"
+      aria-hidden="true"
+    >
+      {/* The submarine's landing pad — see `flight/anchors.ts`. */}
+      <div id={FLIGHT_DOCK_ID} className="relative size-80">
         <div className="absolute inset-0 animate-rotate-slow rounded-full border border-line" />
         <div className="absolute inset-8 rounded-full border border-dashed border-line-soft" />
         <div className="absolute inset-16 animate-rotate-inner border border-line" />
 
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <div className="font-title text-7xl text-brand [text-shadow:var(--glow-mark)]">N</div>
-          <div className="font-body text-xs tracking-badge text-brand-mid">MIXX</div>
+          <div className="font-title text-7xl text-brand [text-shadow:var(--glow-mark)]">
+            N
+          </div>
+          <div className="font-body text-xs tracking-badge text-brand-mid">
+            MIXX
+          </div>
         </div>
 
         <div className="absolute inset-x-0 top-1/2 -mt-px h-px bg-linear-to-r from-transparent via-line-soft to-transparent" />
@@ -77,7 +96,7 @@ function MixxDiagram() {
         ))}
       </div>
     </div>
-  )
+  );
 }
 
 export function ConceptSection() {
@@ -93,11 +112,16 @@ export function ConceptSection() {
           title="EXPERIMENT"
           accentTitle="UNLIMITED"
           rule
-          className="mb-16"
+          className="relative z-10 mb-16"
         />
 
+        {/*
+          No z-index here or on MixxDiagram, deliberately. The submarine's
+          flight layer sits at z-0 during its traverse, so it passes BEHIND
+          the copy above and below but lands ON TOP of the diagram.
+        */}
         <div className="mb-16 grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <div className="space-y-6">
+          <div className="relative z-10 space-y-6">
             {PANELS.map((panel) => (
               <WireBox
                 key={panel.label}
@@ -105,7 +129,9 @@ export function ConceptSection() {
                 accent={panel.accent}
               >
                 <GridLabel text={panel.label} className="mb-4 block" />
-                <p className="font-body text-sm leading-loose text-ink-muted">{panel.text}</p>
+                <p className="font-body text-sm leading-loose text-ink-muted">
+                  {panel.text}
+                </p>
               </WireBox>
             ))}
           </div>
@@ -113,17 +139,22 @@ export function ConceptSection() {
           <MixxDiagram />
         </div>
 
-        <dl className="grid grid-cols-2 gap-px border border-line-soft md:grid-cols-3 lg:grid-cols-6">
+        <dl className="relative z-10 grid grid-cols-2 gap-px border border-line-soft md:grid-cols-3 lg:grid-cols-6">
           {STATS.map((stat) => (
-            <div key={stat.label} className="border-r border-line-faint bg-overlay p-4">
+            <div
+              key={stat.label}
+              className="border-r border-line-faint bg-overlay p-4"
+            >
               <dt>
                 <GridLabel text={stat.label} className="mb-1 block" />
               </dt>
-              <dd className="font-body text-sm font-semibold text-brand-light">{stat.value}</dd>
+              <dd className="font-body text-sm font-semibold text-brand-light">
+                {stat.value}
+              </dd>
             </div>
           ))}
         </dl>
       </div>
     </section>
-  )
+  );
 }

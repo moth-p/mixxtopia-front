@@ -1,9 +1,9 @@
-import { SubmarineCanvas } from '@/components/three/SubmarineCanvas'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { ScanLine } from '@/components/ui/ScanLine'
 import { SysLogPanel } from '@/components/ui/SysLogPanel'
 import { WireBox } from '@/components/ui/WireBox'
 import { HUD_LABELS, SITE } from '@/data/site'
+import { FLIGHT_ORIGIN_ID } from '@/flight/anchors'
 import { DOCK_TARGET_ID } from '@/loading/dock'
 
 function DecorativeField() {
@@ -32,43 +32,39 @@ function DecorativeField() {
  * The submarine's panel — the SYS.LOG terminal's resting place.
  *
  * Carries DOCK_TARGET_ID because this is what the loading screen's copy of the
- * panel measures and flies onto at the end of the boot. It is laid out from the
- * first frame, behind the loading overlay: the submarine can only download from
- * inside a mounted canvas, and the loading screen is waiting on that download.
+ * panel measures and flies onto at the end of the boot.
  *
- * The canvas is therefore merely held invisible — never unmounted, and never
- * `display: none`, which would make its IntersectionObserver report the section
- * off-screen and park the render loop.
+ * The submarine itself is no longer here. It lives in a document-level layer
+ * rendered from `App`, because it now flies out of this panel and across the
+ * page to the concept section (`flight/path.ts`). What is left behind is an
+ * empty marker box carrying FLIGHT_ORIGIN_ID: the canvas measures it to learn
+ * where — and at what size — the flight begins.
+ *
+ * Deliberately un-transformed. A `scale()` anywhere above the marker would
+ * scale its getBoundingClientRect, and the flight would measure a lie; the
+ * boot's fade-in therefore lives on the flight layer instead.
  */
 function SubmarinePanel() {
   return (
     <SysLogPanel id={DOCK_TARGET_ID} dim className="mb-12 w-full max-w-2xl">
-      {/*
-        z-20 puts it over the log's grid cell, and it renders on a transparent
-        canvas, so the dimmed text reads through around the hull.
-      */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none relative z-20 col-start-1 row-start-1 origin-center
-          scale-[0.92] opacity-0 transition-[opacity,transform] duration-600
-          loaded:scale-100 loaded:opacity-100"
-      >
+      <div aria-hidden="true" className="pointer-events-none relative col-start-1 row-start-1">
         {/*
           42rem = the panel's own max-w-2xl. Centred and absolute, so it adds
           nothing to the row height — the log stack alone still sizes the panel
-          — and freely overflows above and below it, which is what the z-20
-          above is for. Capped at 90vw so a narrow viewport never overflows.
+          — and the submarine freely overflows above and below it. Capped at
+          90vw so a narrow viewport never overflows.
 
-          This width is the knob for how big the submarine renders; do NOT
-          reach for FRAMING_MARGIN, which only crops.
+          This width is the knob for how big the submarine renders at rest; do
+          NOT reach for FRAMING_MARGIN, which only crops.
 
-          -mt-16 lifts the model 64px above the panel's centre line — the
+          -mt-10 lifts the model 40px above the panel's centre line — the
           vertical knob. Reduce it if the nose rises above the panel's top
           border, which the taller 30-degree silhouette makes possible.
         */}
-        <div className="absolute top-1/2 left-1/2 -mt-10 aspect-square w-[min(42rem,90vw)] -translate-x-1/2 -translate-y-1/2">
-          <SubmarineCanvas />
-        </div>
+        <div
+          id={FLIGHT_ORIGIN_ID}
+          className="absolute top-1/2 left-1/2 -mt-10 aspect-square w-[min(42rem,90vw)] -translate-x-1/2 -translate-y-1/2"
+        />
       </div>
     </SysLogPanel>
   )

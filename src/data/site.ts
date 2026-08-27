@@ -2,9 +2,9 @@ import type { SectionTab } from '@/types'
 
 export const SITE = {
   wordmark: 'NMIXX',
-  tagline: 'NOW · NEW · NEXT · UNKNOWN NUMBER',
+  tagline: 'NOW · NEW · NEXT · THE UNKNOWN VARIABLE N',
   meta: 'JYP · 2022 · MIXX POP',
-  debutLine: 'JYP ENTERTAINMENT · DEBUT 2022.02.22',
+  debutLine: 'DEBUT 2022.02.22',
   badge: 'MIXXTOPIA',
   copyright: '© 2022 JYP Entertainment. All rights reserved.',
   credit: 'NMIXX :: JYP ENTERTAINMENT :: ALL RIGHTS RESERVED',
@@ -41,7 +41,7 @@ export const STATS = [
   { label: 'MEMBERS', value: '6' },
   { label: 'FANDOM', value: 'NSWER' },
   { label: 'GENRE', value: 'MIXX POP' },
-  { label: 'COLOR', value: 'MIXX BLUE' },
+  { label: 'COLOR', value: '-' },
 ] as const
 
 export const FEATURED_VIDEO = {

@@ -1,6 +1,7 @@
 import { Footer } from '@/components/layout/Footer'
 import { LoadingScreen } from '@/components/layout/LoadingScreen'
 import { Nav } from '@/components/layout/Nav'
+import { SubmarineCanvas } from '@/components/three/SubmarineCanvas'
 import { LoadingProvider, useLoadingStatus } from '@/loading/LoadingProvider'
 import { HomePage } from '@/pages/HomePage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -30,13 +31,23 @@ function Shell() {
   return (
     // Colours come from CSS tokens keyed off `data-theme` on <html>, so a
     // theme switch repaints without re-rendering this tree.
-    <div className="min-h-screen bg-page text-ink">
+    // `relative` makes this the containing block for the submarine's flight
+    // layer, which is positioned in document coordinates. z-index stays auto,
+    // so it creates no stacking context and the z-30/40/50 order still holds.
+    <div className="relative min-h-screen bg-page text-ink">
       <Nav />
       <LoadingScreen />
 
       <MainGate>
         <HomePage />
       </MainGate>
+
+      {/*
+        Outside <main>, so its `pt-(--chrome-h)` does not offset the document
+        coordinates the flight is measured in, and outside MainGate, so the
+        boot phase never re-renders the WebGL context.
+      */}
+      <SubmarineCanvas />
 
       <Footer />
     </div>

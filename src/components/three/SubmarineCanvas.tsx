@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
+import { measureFlight } from '@/flight/anchors'
+import { IDLE_MS, clamp, flightPose, flightProgress } from '@/flight/path'
+import type { FlightAnchors } from '@/flight/path'
 import { useLoadingReport } from '@/loading/LoadingProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 
@@ -9,41 +12,160 @@ import { useTheme } from '@/theme/ThemeProvider'
  */
 const MODEL_URL = `${import.meta.env.BASE_URL}models/mechanical-submarine.glb`
 
-/** Radians per second; negative spins the other way. Slow enough to read as a
- *  HUD readout, not a turntable. Yields to a drag — see DRAG_SENSITIVITY. */
+/** Radians per second while parked in the hero; negative spins the other way. */
 const SPIN_RATE = -0.15
 
-/** Radians of Y-spin per pixel of horizontal drag. ~0.01 puts a full turn at
- *  roughly 630px of travel — a comfortable throw at any canvas size. */
+/** Radians of parked spin per pixel of horizontal drag. ~0.01 puts a full turn
+ *  at roughly 630px of travel — a comfortable throw at any canvas size. */
 const DRAG_SENSITIVITY = 0.01
 
 /** World-space size the model is normalised to, so framing is asset-independent. */
 const TARGET_SIZE = 2
 
 const DEG = Math.PI / 180
+const TAU = Math.PI * 2
 
 /**
- * Where the camera sits, as a compass angle around the model, in degrees.
+ * Where the camera sits, as a compass angle around the model. It never moves —
+ * the submarine turns and the camera watches.
  *
- * ELEVATION is the one that sticks — how far above the model you look from.
- * AZIMUTH only sets the *starting* horizontal angle, because the model spins
- * continuously on Y (see SPIN_RATE); seconds later the view has rotated past
- * it. Raising ELEVATION also makes the silhouette taller on screen, since more
- * of the hull's length projects vertically.
+ * ELEVATION is load-bearing beyond framing: the bank direction below is derived
+ * from `sin(ELEVATION)`, so a negative elevation would invert every bank and a
+ * zero one would leave the camera edge-on to the turn plane, with no readable
+ * bank at all.
  */
 const CAMERA_AZIMUTH = 55 * DEG
 const CAMERA_ELEVATION = 30 * DEG
 
 /**
  * How much of the canvas the model's bounding sphere fills — a *relative* fit,
- * not a zoom. The camera distance is derived from it, so the model occupies
- * 1/FRAMING_MARGIN of the frame at any canvas size.
- *
- * Below 1.0 the model is drawn larger than the frame and gets CROPPED. To make
- * the submarine bigger on screen, grow the canvas box in AnimationSection
- * instead — do not drop this below 1.0.
+ * not a zoom. Below 1.0 the model is drawn larger than the frame and gets
+ * cropped. Fitting the bounding *sphere* is what lets the attitude below turn
+ * the model freely without ever clipping a corner.
  */
 const FRAMING_MARGIN = 1
+
+/** Ceiling on the drawing buffer's longest side. The canvas box is sized for
+ *  the flypast peak, so without this a retina screen would allocate a very
+ *  large buffer for a model that is usually drawn much smaller. */
+const MAX_BUFFER_PX = 2048
+
+/**
+ * Flip to -1 if the submarine flies tail-first.
+ *
+ * The nose *axis* is derived — it is the model's longest bounding-box axis —
+ * so this is only which of its two ends is the bow.
+ */
+const NOSE_FLIP = 1
+
+/**
+ * Roll about the nose, folded into the alignment below. Only needed if the GLB
+ * is not Y-up; glTF mandates Y-up, so this should stay 0. If the sub flies
+ * permanently on its side, this is the one number to change.
+ */
+const NOSE_ROLL = 0
+
+/**
+ * The docked pose: facing the viewer, yawed 45 degrees to screen-left.
+ *
+ * The pitch is not decoration. Seen from 30 degrees above, *any* world-
+ * horizontal direction projects downward on screen — so an un-pitched dock
+ * reads nose-down-left. At ~22 degrees it projects exactly level, which is what
+ * "facing front, 45 degrees left" should look like. Push it past ~35 and it
+ * goes back to nose-up-left.
+ */
+const DOCK_YAW = 45 * DEG
+const DOCK_PITCH = 22 * DEG
+
+/**
+ * The parked pose in the hero, and the only attitude the boot reveal ever
+ * shows: nose at the viewer, turned to screen-left, and level in *world* space.
+ *
+ * Deliberately un-pitched, unlike the dock above. Seen from 30 degrees up a
+ * horizontal hull projects nose-down — and that foreshortened, tail-high
+ * three-quarter view is the read this pose wants. Pitching it to project level
+ * would aim the bow nearly at the camera and cost a third of the hull's
+ * on-screen length. Do not "fix" this to match DOCK_PITCH.
+ *
+ * This is only where the idle spin *starts*; drag and SPIN_RATE both move off it.
+ */
+const REST_YAW = 30 * DEG
+
+/**
+ * Bank, driven by the path's curvature rather than by scroll speed, so the
+ * roll is a function of position and scrubbing is exactly reversible.
+ *
+ * The sign is derived, not tuned: after the alignment below, basis +X is the
+ * port wing, so a positive roll about the nose banks right — and the turn
+ * centre lies to starboard whenever `sin(CAMERA_ELEVATION) > 0`, for every
+ * heading. So a positive DOM turn rate always wants a positive roll.
+ */
+const BANK_GAIN = 0.11
+const BANK_MAX = 28 * DEG
+
+/**
+ * The airplane loiter, in world units and radians against TARGET_SIZE = 2.
+ *
+ * The three frequencies are mutually incommensurate, so the composite never
+ * visibly repeats — the difference between "aircraft holding station" and
+ * "cork bobbing". Bob is a world-vertical translation; pitch and roll are
+ * rotations in the craft's own frame, composed with its attitude.
+ */
+const BOB_AMP = 0.06
+const BOB_HZ = 0.28
+const PITCH_AMP = 3.5 * DEG
+const PITCH_HZ = 0.19
+const ROLL_AMP = 5 * DEG
+const ROLL_HZ = 0.13
+
+/** Seconds for the loiter to fade in or out. */
+const FLOAT_TAU = 0.35
+
+/**
+ * The touchdown settle.
+ *
+ * Runs on real time rather than on scroll, because a spring that only springs
+ * as fast as you scroll is not a spring.
+ *
+ * It fires a little before the geometric end and re-arms well below it, so
+ * jitter at the boundary cannot retrigger it.
+ */
+const TOUCHDOWN_P = 0.97
+const RE_ARM_P = 0.92
+
+/** Envelope and frequency: ~1.4 cycles before it is spent, i.e. compress,
+ *  rebound, one small dip, done inside a second. */
+const SETTLE_TAU = 0.3
+const SETTLE_HZ = 1.6
+
+/**
+ * Compression depth, in world units against TARGET_SIZE = 2.
+ *
+ * Not the on-screen depth: the envelope has already decayed to ~0.63 by the time
+ * the sine reaches its first extreme, so the peak deflection is about 63% of
+ * this. At ~159px per world unit at the docked size (after the camera's
+ * elevation foreshortens it) that works out to an 11.5px drop.
+ */
+const SETTLE_DIP = 0.115
+
+/** How far the nose comes up on the approach. */
+const FLARE_PITCH = 8 * DEG
+
+/**
+ * The layer flies over everything in the hero and under the concept copy once
+ * it gets there. Switched on progress, not once, so scrubbing back up restores
+ * the hero order — and switched at a point where the sub is over open
+ * background between the two sections, so the flip is not visible.
+ */
+const HERO_Z = '30'
+const TRAVERSE_Z = '0'
+const Z_SWITCH_P = 0.45
+
+/** How long the sub may sit off-screen with the page still before the loop parks. */
+const SLEEP_MS = 500
+
+/** Slack, in px, around the viewport before a frame is considered wasted. */
+const CULL_MARGIN = 120
 
 interface SceneLights {
   hemisphere: THREE.HemisphereLight
@@ -82,6 +204,7 @@ function readSceneTokens() {
 function applySceneTokens(lights: SceneLights) {
   const tokens = readSceneTokens()
 
+
   lights.hemisphere.color.set(tokens.key)
   lights.hemisphere.groundColor.set(tokens.fill)
   lights.hemisphere.intensity = tokens.hemiIntensity
@@ -97,21 +220,29 @@ function applySceneTokens(lights: SceneLights) {
 }
 
 /**
- * The hero submarine, rendered with three.js.
+ * The submarine, rendered with three.js — parked, grabbable, and flown.
  *
- * Decorative but grabbable: press and drag horizontally and the model stops its
- * auto-spin and follows the pointer, resuming the moment you let go. Only
- * `pivot.rotation.y` moves — never the camera, the axis, or the position.
+ * At rest it sits on the hero's SYS.LOG panel, spinning slowly; press and drag
+ * horizontally and it follows the pointer. Scroll and it launches: it turns
+ * head-on, flies out of the screen at you and fades, then reappears small at
+ * the left edge of the concept section and descends onto the MixxDiagram in a
+ * banking arc. Docked, it holds a level three-quarter pose and loiters.
  *
- * Still `aria-hidden`, and honestly so: the element takes no focus and holds no
- * content, so the drag is a pointer-only flourish with nothing behind it to
- * announce. `touch-action: pan-y` is what keeps a one-finger vertical swipe
- * scrolling the page — do not tighten it to `none` or the hero traps the scroll.
+ * Orientation is a **world-space attitude**, not a screen-space roll: the nose
+ * is aimed along a direction and the craft is levelled against world up, so
+ * flying inverted is unreachable by construction. That is also what lets it
+ * bank into turns the way an aircraft does.
+ *
+ * The layer is positioned **absolutely, in document coordinates**. Once docked
+ * the transform is a constant and the browser scrolls the submarine natively,
+ * glued to the diagram; a `fixed` layer would recompute `docY - scrollY` every
+ * frame and visibly swim against it for the rest of the page.
  *
  * `three` and the 5.9 MB model are both fetched lazily, keeping them out of the
  * initial bundle.
  */
-export function SubmarineCanvas({ className = '' }: { className?: string }) {
+export function SubmarineCanvas() {
+  const layerRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const lightsRef = useRef<SceneLights | null>(null)
   const renderFrameRef = useRef<(() => void) | null>(null)
@@ -126,8 +257,9 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
   reportRef.current = report
 
   useEffect(() => {
+    const layer = layerRef.current
     const host = hostRef.current
-    if (!host) return
+    if (!layer || !host) return
 
     let cancelled = false
     let disposed = false
@@ -140,7 +272,6 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
       if (cancelled) return
 
       const renderer = new THREE_NS.WebGLRenderer({ antialias: true, alpha: true })
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
       renderer.setClearAlpha(0)
       renderer.outputColorSpace = THREE_NS.SRGBColorSpace
       renderer.toneMapping = THREE_NS.ACESFilmicToneMapping
@@ -161,14 +292,96 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
       }
       lights.key.position.set(-3, 4, 5)
       lights.rim.position.set(4, 1.5, -5)
+      // Fixed studio lights, parented to the scene rather than to the craft.
+      // Lighting that turned with the hull would leave the model looking flat
+      // and unchanging through every manoeuvre; fixed lights are what make a
+      // real three-dimensional turn read as one.
       scene.add(lights.hemisphere, lights.key, lights.rim, lights.ambient)
       applySceneTokens(lights)
       lightsRef.current = lights
 
-      // The model hangs off a pivot so spinning never fights the recentering
-      // offset applied to the loaded scene graph.
-      const pivot = new THREE_NS.Group()
-      scene.add(pivot)
+      // scene -> float -> attitude -> model
+      //
+      // `float` carries the loiter's world-vertical bob and nothing else.
+      // `attitude` carries every rotation: aim, bank, the loiter's own pitch
+      // and roll, and the one-time alignment that puts the model's nose on +Z.
+      const floatGroup = new THREE_NS.Group()
+      const attitude = new THREE_NS.Group()
+      scene.add(floatGroup)
+      floatGroup.add(attitude)
+
+      // ---- camera basis (constant: the camera never moves) -----------------
+      const WORLD_UP = new THREE_NS.Vector3(0, 1, 0)
+      const AXIS_X = new THREE_NS.Vector3(1, 0, 0)
+      const AXIS_Z = new THREE_NS.Vector3(0, 0, 1)
+
+      const camFwd = new THREE_NS.Vector3(
+        -Math.cos(CAMERA_ELEVATION) * Math.sin(CAMERA_AZIMUTH),
+        -Math.sin(CAMERA_ELEVATION),
+        -Math.cos(CAMERA_ELEVATION) * Math.cos(CAMERA_AZIMUTH),
+      ).normalize()
+      const camRight = new THREE_NS.Vector3().crossVectors(camFwd, WORLD_UP).normalize()
+      const camUp = new THREE_NS.Vector3().crossVectors(camRight, camFwd)
+
+      /** Straight at the viewer, but horizontal. */
+      const frontLevel = new THREE_NS.Vector3(-camFwd.x, 0, -camFwd.z).normalize()
+
+      // Yaw off the head-on direction, picking whichever sign points left on
+      // screen, then pitch up so the result projects level rather than down.
+      const dirDock = frontLevel.clone().applyAxisAngle(WORLD_UP, DOCK_YAW)
+      if (dirDock.dot(camRight) > 0) {
+        dirDock.copy(frontLevel).applyAxisAngle(WORLD_UP, -DOCK_YAW)
+      }
+      dirDock
+        .multiplyScalar(Math.cos(DOCK_PITCH))
+        .addScaledVector(WORLD_UP, Math.sin(DOCK_PITCH))
+        .normalize()
+
+      // Where the idle spin starts, derived the same way rather than tuned:
+      // whichever sign of REST_YAW lands on the far side of camRight is the one
+      // that points left on screen. `atan2(x, z)` because `dirRest` in the step
+      // below is parametrised as (sin spin, ., cos spin), so this is its angle.
+      const dirRestBase = frontLevel.clone().applyAxisAngle(WORLD_UP, REST_YAW)
+      if (dirRestBase.dot(camRight) > 0) {
+        dirRestBase.copy(frontLevel).applyAxisAngle(WORLD_UP, -REST_YAW)
+      }
+      const restSpin = Math.atan2(dirRestBase.x, dirRestBase.z)
+
+      // ---- the aim ---------------------------------------------------------
+      // Preallocated; nothing here allocates per frame.
+      const qFix = new THREE_NS.Quaternion()
+      const qAim = new THREE_NS.Quaternion()
+      const qBlend = new THREE_NS.Quaternion()
+      const qBank = new THREE_NS.Quaternion()
+      const qLoiter = new THREE_NS.Quaternion()
+      const qSpin = new THREE_NS.Quaternion()
+      const qOut = new THREE_NS.Quaternion()
+      const basis = new THREE_NS.Matrix4()
+      const aimFwd = new THREE_NS.Vector3()
+      const aimRight = new THREE_NS.Vector3(1, 0, 0)
+      const aimUp = new THREE_NS.Vector3()
+      const dirRest = new THREE_NS.Vector3()
+      const dirTravel = new THREE_NS.Vector3()
+
+      /**
+       * Points the craft's nose along `dir`, levelled against world up.
+       *
+       * The cross order is load-bearing. `cross(fwd, WORLD_UP)` is also a valid
+       * rotation — it just happens to be this one rolled 180 degrees, i.e.
+       * upside down, and no determinant check would catch it. Built this way,
+       * `up . WORLD_UP = sqrt(1 - fwd.y^2) >= 0` always, so inverted is
+       * unreachable.
+       */
+      const aimInto = (out: THREE.Quaternion, dir: THREE.Vector3) => {
+        aimFwd.copy(dir).normalize()
+        aimUp.crossVectors(WORLD_UP, aimFwd)
+        // Only reachable if the nose goes vertical, which the flight never
+        // does; keeping the last good axis avoids a spin at the singularity.
+        if (aimUp.lengthSq() > 1e-8) aimRight.copy(aimUp).normalize()
+        aimUp.crossVectors(aimFwd, aimRight)
+        basis.makeBasis(aimRight, aimUp, aimFwd)
+        out.setFromRotationMatrix(basis)
+      }
 
       let needsRender = true
       const requestRender = () => {
@@ -179,39 +392,246 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
       const resize = () => {
         const { clientWidth, clientHeight } = host
         if (clientWidth === 0 || clientHeight === 0) return
+        const ratio = Math.min(window.devicePixelRatio, 2, MAX_BUFFER_PX / clientWidth)
+        renderer.setPixelRatio(ratio)
         renderer.setSize(clientWidth, clientHeight, false)
         camera.aspect = clientWidth / clientHeight
         camera.updateProjectionMatrix()
         requestRender()
       }
-      resize()
-
-      const resizeObserver = new ResizeObserver(resize)
-      resizeObserver.observe(host)
 
       const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-      let autoSpins = !motionQuery.matches
+      let reduced = motionQuery.matches
 
-      // Drag state. Plain closure variables, not React state: a re-render here
-      // would tear down the WebGL context.
+      // ---- flight state ----------------------------------------------------
+      // Plain closure variables, never React state: a re-render here would tear
+      // down the WebGL context.
+      let anchors: FlightAnchors | null = null
+      let measureDirty = true
+      let lastScrollTs = 0
+      let elapsed = 0
+
+      /** The parked heading, advanced by the idle spin and by drag. */
+      let spin = restSpin
+      /** Its value the frame the flight began — the pose the launch blends off. */
+      let launchSpin = 0
+      let launched = false
+
+      let floatGain = 0
+      /** Latched at touchdown; seconds since. Re-armed below RE_ARM_P. */
+      let landed = false
+      let settleT = 0
+
+      let lastProgress = -1
+      let lastZ = ''
+      let sleepRequested = false
+      let lastPointerEvents = ''
+
       let dragging = false
       let dragPointerId = -1
       let lastX = 0
 
+      const applyMeasure = () => {
+        const next = measureFlight()
+        if (!next) return
+        anchors = next
+        const px = `${next.hostSize}px`
+        if (layer.style.width !== px) {
+          layer.style.width = px
+          layer.style.height = px
+          resize()
+        }
+      }
+
+      /**
+       * One step of the flight. Split out of `tick` so a layout change can be
+       * applied while the render loop is parked — otherwise the layer would keep
+       * a stale document position and could never re-enter the viewport.
+       */
+      const step = (delta: number) => {
+        if (measureDirty) {
+          measureDirty = false
+          applyMeasure()
+          lastProgress = -1
+          needsRender = true
+        }
+        if (!anchors) return
+
+        const scrollY = window.scrollY
+        const p = flightProgress(scrollY, anchors)
+        const pose = flightPose(p, anchors)
+
+        // ---- parked heading -------------------------------------------------
+        // Frozen the instant the flight starts, so the launch blends off a
+        // fixed pose. Being a function of p rather than an accumulator is what
+        // makes scrubbing back up the page land on exactly the same attitude.
+        if (p <= 0) {
+          launched = false
+          // Pinned until the boot gate opens, so the first frame the page
+          // reveals is always REST_YAW and not however far the spin drifted
+          // while the model was still fetching behind an opacity-0 layer. Read
+          // off the attribute for the same reason the observer below is:
+          // subscribing to useLoadingStatus() would re-render this component
+          // and take the WebGL context with it.
+          if (document.documentElement.dataset.loading !== undefined) {
+            spin = restSpin
+          } else if (!dragging && !reduced) {
+            spin += SPIN_RATE * delta
+            needsRender = true
+          }
+          launchSpin = spin
+        } else if (!launched) {
+          launched = true
+          launchSpin = spin
+        }
+
+        // ---- aim -------------------------------------------------------------
+        // The nose follows the path tangent, eased off the parked heading at the
+        // very start and onto the docked pose at the very end. Slerping the
+        // *aim* rather than the composed quaternion keeps bank and loiter
+        // composing identically on both sides of a blend boundary.
+        dirTravel
+          .set(0, 0, 0)
+          .addScaledVector(camRight, pose.vx)
+          .addScaledVector(camUp, -pose.vy)
+        if (dirTravel.lengthSq() < 1e-9) dirTravel.copy(frontLevel)
+        aimInto(qAim, dirTravel)
+
+        if (pose.launchBlend < 1) {
+          dirRest.set(Math.sin(launchSpin), 0, Math.cos(launchSpin))
+          aimInto(qBlend, dirRest)
+          qAim.slerp(qBlend, 1 - pose.launchBlend)
+        }
+        if (pose.dockBlend > 0) {
+          aimInto(qBlend, dirDock)
+          qAim.slerp(qBlend, pose.dockBlend)
+        }
+
+        const bank =
+          clamp(BANK_GAIN * pose.turn, -BANK_MAX, BANK_MAX) *
+          pose.launchBlend *
+          (1 - pose.dockBlend)
+        qBank.setFromAxisAngle(AXIS_Z, bank)
+
+        // ---- loiter -----------------------------------------------------------
+        // Only once underway: parked in the hero the idle spin is the rest
+        // state. In flight it fades in whenever the page goes still, and once
+        // docked it stays on regardless of scrolling.
+        const idle = performance.now() - lastScrollTs > IDLE_MS
+        const floatTarget = reduced || p <= 0 ? 0 : idle || p >= 1 ? 1 : 0
+        if (floatGain !== floatTarget || floatGain > 1e-4) {
+          floatGain += (floatTarget - floatGain) * (1 - Math.exp(-delta / FLOAT_TAU))
+          if (Math.abs(floatTarget - floatGain) < 1e-4) floatGain = floatTarget
+          elapsed += delta
+          needsRender = true
+        }
+        // ---- the landing ------------------------------------------------------
+        // Hysteresis between the two thresholds: scrolling back up past RE_ARM_P
+        // re-arms it, so landing again replays the touchdown rather than firing
+        // once for the lifetime of the page.
+        if (!landed && p >= TOUCHDOWN_P) {
+          landed = true
+          settleT = 0
+        } else if (landed && p < RE_ARM_P) {
+          landed = false
+        }
+        if (landed) settleT += delta
+
+        // `sin`, not `cos`: it starts at zero, so the gear compresses smoothly
+        // out of the flight instead of jumping to full deflection on frame one.
+        const springEnv = landed && !reduced ? Math.exp(-settleT / SETTLE_TAU) : 1
+        const spring =
+          landed && !reduced ? springEnv * Math.sin(TAU * SETTLE_HZ * settleT) : 0
+        if (springEnv > 1e-3 && landed) needsRender = true
+
+        floatGroup.position.y =
+          BOB_AMP * floatGain * Math.sin(TAU * BOB_HZ * elapsed) - SETTLE_DIP * spring
+
+        // A positive rotation about +X sends the nose +Z to (0, -sin, cos) — nose
+        // DOWN. Nose-up is negative, hence the sign on the flare. (The loiter's
+        // own pitch oscillates, so its sign never mattered; this one does.)
+        //
+        // Before touchdown `springEnv` is 1 and the nose simply rises with the
+        // scroll; after it, the flare decays back to level on the same envelope
+        // that rings the compression out.
+        qLoiter
+          .setFromAxisAngle(
+            AXIS_X,
+            PITCH_AMP * floatGain * Math.sin(TAU * PITCH_HZ * elapsed + 1.7) -
+              FLARE_PITCH * pose.flare * springEnv,
+          )
+          .multiply(
+            qSpin.setFromAxisAngle(AXIS_Z, ROLL_AMP * floatGain * Math.sin(TAU * ROLL_HZ * elapsed + 0.6)),
+          )
+
+        // Rightmost applies first: align the model, rock it, bank it, aim it.
+        qOut.copy(qAim).multiply(qBank).multiply(qLoiter).multiply(qFix)
+        if (attitude.quaternion.angleTo(qOut) > 1e-4) {
+          // `.copy` — `quaternion` is a non-writable own property on Object3D,
+          // so assigning to it throws under module strict mode.
+          attitude.quaternion.copy(qOut)
+          needsRender = true
+        }
+
+        // ---- the transform ----------------------------------------------------
+        // Read right to left: centre the box on its own origin, scale about that
+        // origin, then move the centre to the document point. One composited
+        // property, and a constant once docked.
+        if (p !== lastProgress) {
+          lastProgress = p
+          layer.style.transform =
+            `translate3d(${pose.x}px, ${pose.y}px, 0) scale(${pose.scale}) translate(-50%, -50%)`
+          needsRender = true
+        }
+        const z = p < Z_SWITCH_P ? HERO_Z : TRAVERSE_Z
+        if (z !== lastZ) {
+          lastZ = z
+          layer.style.zIndex = z
+        }
+        // Grabbable only while parked, so the layer never eats a click further
+        // down the page. The `loaded:` CSS variant cannot see progress.
+        const pointerEvents = p <= 0 ? 'auto' : 'none'
+        if (pointerEvents !== lastPointerEvents) {
+          lastPointerEvents = pointerEvents
+          layer.style.pointerEvents = pointerEvents
+        }
+
+        // Cheap and exact, since the pose is already in hand: no point rendering
+        // a frame that lands off the viewport. Both axes — the flight swings far
+        // enough left to leave the viewport sideways, which a vertical-only test
+        // would miss entirely.
+        const half = (anchors.hostSize * pose.scale) / 2
+        const viewX = pose.x - window.scrollX
+        const viewY = pose.y - scrollY
+        const onScreen =
+          viewX > -half - CULL_MARGIN &&
+          viewX < window.innerWidth + half + CULL_MARGIN &&
+          viewY > -half - CULL_MARGIN &&
+          viewY < window.innerHeight + half + CULL_MARGIN
+
+        if (!onScreen) needsRender = false
+        // Park the loop only from here, where the pose is actually known, and
+        // only once the page has been still for a while. `onScroll` restarts it
+        // unconditionally, so the loop can never be stranded: an observer that
+        // watched the layer instead would deadlock, because the layer can only
+        // move back into view if the loop it just stopped is running.
+        sleepRequested = !onScreen && performance.now() - lastScrollTs > SLEEP_MS
+      }
+
       const clock = new THREE_NS.Clock()
       const tick = () => {
         frameId = requestAnimationFrame(tick)
-        const delta = clock.getDelta()
-        if (autoSpins && !dragging) {
-          pivot.rotation.y += SPIN_RATE * delta
-          needsRender = true
+        step(clock.getDelta())
+        if (sleepRequested) {
+          pause()
+          return
         }
         if (!needsRender) return
         needsRender = false
         renderer.render(scene, camera)
       }
 
-      // Nothing animates while the section is off-screen, so the loop stops
+      // Nothing animates while the layer is off-screen, so the loop stops
       // outright rather than idling. getDelta() is reset on resume so the
       // submarine doesn't jump by however long it was parked.
       const play = () => {
@@ -224,58 +644,94 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
         frameId = 0
       }
 
-      const intersectionObserver = new IntersectionObserver(
-        ([entry]) => {
-          if (entry?.isIntersecting ?? true) play()
-          else pause()
-        },
-        { threshold: 0 },
-      )
-      intersectionObserver.observe(host)
+      /**
+       * Something moved on the page. Never measure from a listener — set the
+       * flag, wake the loop, and let it pick the measurement up next frame.
+       */
+      const markDirty = () => {
+        measureDirty = true
+        play()
+      }
+
+      applyMeasure()
+      resize()
+
+      const resizeObserver = new ResizeObserver(resize)
+      resizeObserver.observe(host)
 
       const onMotionChange = (event: MediaQueryListEvent) => {
-        autoSpins = !event.matches
+        reduced = event.matches
         requestRender()
       }
       motionQuery.addEventListener('change', onMotionChange)
 
+      // A timestamp and a wake-up, nothing else. Reading scrollY here can force
+      // layout, and listeners run before style and layout have settled — the
+      // tick reads it instead. `play()` is a no-op when already running, and it
+      // is what guarantees the loop can always come back.
+      const onScroll = () => {
+        lastScrollTs = performance.now()
+        play()
+      }
+      window.addEventListener('scroll', onScroll, { passive: true })
+      window.addEventListener('resize', markDirty, { passive: true })
+
+      // ---- drag, while parked ------------------------------------------------
       const onPointerDown = (event: PointerEvent) => {
         // Left button only for a mouse; touch and pen report button 0 anyway.
         if (event.pointerType === 'mouse' && event.button !== 0) return
+        if (lastProgress > 0) return
         dragging = true
         dragPointerId = event.pointerId
         lastX = event.clientX
         // Capture so the spin keeps tracking once the pointer leaves the canvas,
         // and so the release still lands here.
-        host.setPointerCapture(event.pointerId)
+        layer.setPointerCapture(event.pointerId)
         requestRender()
       }
 
       const onPointerMove = (event: PointerEvent) => {
         if (!dragging || event.pointerId !== dragPointerId) return
-        // clientY is deliberately ignored: the axis never changes, only the spin.
-        pivot.rotation.y += (event.clientX - lastX) * DRAG_SENSITIVITY
+        // clientY is deliberately ignored: drag turns the parked heading, and
+        // the craft stays level.
+        spin += (event.clientX - lastX) * DRAG_SENSITIVITY
         lastX = event.clientX
         requestRender()
       }
 
       // Three ways a drag ends. pointercancel is what arrives when a touch turns
       // into a page scroll, and lostpointercapture is the backstop for a release
-      // the window never sees — without it a lost capture would strand the model
-      // mid-drag, never spinning again. Idempotent: dragPointerId is cleared
-      // first, so our own releasePointerCapture below re-enters as a no-op.
+      // the window never sees. Idempotent: dragPointerId is cleared first, so
+      // our own releasePointerCapture below re-enters as a no-op.
       const onPointerEnd = (event: PointerEvent) => {
         if (event.pointerId !== dragPointerId) return
         dragging = false
         dragPointerId = -1
-        if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId)
+        if (layer.hasPointerCapture(event.pointerId)) layer.releasePointerCapture(event.pointerId)
       }
 
-      host.addEventListener('pointerdown', onPointerDown)
-      host.addEventListener('pointermove', onPointerMove)
-      host.addEventListener('pointerup', onPointerEnd)
-      host.addEventListener('pointercancel', onPointerEnd)
-      host.addEventListener('lostpointercapture', onPointerEnd)
+      layer.addEventListener('pointerdown', onPointerDown)
+      layer.addEventListener('pointermove', onPointerMove)
+      layer.addEventListener('pointerup', onPointerEnd)
+      layer.addEventListener('pointercancel', onPointerEnd)
+      layer.addEventListener('lostpointercapture', onPointerEnd)
+
+      // A font swap moves the hero's clamp(64px,14vw,160px) title, and with it
+      // everything below — including the dock, by hundreds of pixels.
+      void document.fonts?.ready.then(markDirty)
+      document.fonts?.addEventListener('loadingdone', markDirty)
+
+      // The boot reveal, watched the way the CSS watches it. Subscribing to
+      // useLoadingStatus() instead would re-render this component and take the
+      // WebGL context down with it.
+      const loadingObserver = new MutationObserver(markDirty)
+      loadingObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-loading'],
+      })
+
+      const bodyObserver = new ResizeObserver(markDirty)
+      bodyObserver.observe(document.body)
 
       play()
 
@@ -297,11 +753,11 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
           // A local matrix composes as T * R * S, so `position` is applied AFTER
           // `scale` and is therefore in the parent's space, not the model's. The
           // recentring offset has to be scaled to match — otherwise the model
-          // lands off-origin and `pivot` spins it around a point near its end
-          // rather than its centre.
+          // lands off-origin and the attitude turns it about a point near its
+          // end rather than its centre.
           model.scale.setScalar(scale)
           model.position.copy(center).multiplyScalar(-scale)
-          pivot.add(model)
+          attitude.add(model)
 
           // Pull the camera back far enough that the bounding sphere fits the
           // *narrower* of the two frustum angles at any aspect ratio.
@@ -318,6 +774,30 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
           camera.lookAt(0, 0, 0)
           camera.far = distance + radius * 4
           camera.updateProjectionMatrix()
+          camera.updateMatrixWorld(true)
+
+          // The bow, in model space: the longest bounding-box axis, pointed by
+          // NOSE_FLIP. Derived rather than eyeballed, so it survives a new asset.
+          const localNose = new THREE_NS.Vector3(
+            size.x >= size.y && size.x >= size.z ? NOSE_FLIP : 0,
+            size.y > size.x && size.y >= size.z ? NOSE_FLIP : 0,
+            size.z > size.x && size.z > size.y ? NOSE_FLIP : 0,
+          )
+
+          // The one-time alignment: rotate the model so its nose lands on +Z and
+          // its up on +Y, which is the frame everything downstream assumes.
+          // setFromUnitVectors is NOT usable here — it takes the minimal arc and
+          // leaves the roll arbitrary, so the sub could fly on its side.
+          const localUp =
+            Math.abs(localNose.y) > 0.5 ? AXIS_Z.clone() : WORLD_UP.clone()
+          const localRight = new THREE_NS.Vector3().crossVectors(localUp, localNose).normalize()
+          const localUp2 = new THREE_NS.Vector3().crossVectors(localNose, localRight)
+          qFix
+            .setFromRotationMatrix(new THREE_NS.Matrix4().makeBasis(localRight, localUp2, localNose))
+            .invert()
+          if (NOSE_ROLL !== 0) {
+            qFix.premultiply(new THREE_NS.Quaternion().setFromAxisAngle(AXIS_Z, NOSE_ROLL))
+          }
 
           requestRender()
           reportRef.current.reportModelReady()
@@ -335,13 +815,17 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
       teardown = () => {
         cancelAnimationFrame(frameId)
         resizeObserver.disconnect()
-        intersectionObserver.disconnect()
+        loadingObserver.disconnect()
+        bodyObserver.disconnect()
         motionQuery.removeEventListener('change', onMotionChange)
-        host.removeEventListener('pointerdown', onPointerDown)
-        host.removeEventListener('pointermove', onPointerMove)
-        host.removeEventListener('pointerup', onPointerEnd)
-        host.removeEventListener('pointercancel', onPointerEnd)
-        host.removeEventListener('lostpointercapture', onPointerEnd)
+        window.removeEventListener('scroll', onScroll)
+        window.removeEventListener('resize', markDirty)
+        document.fonts?.removeEventListener('loadingdone', markDirty)
+        layer.removeEventListener('pointerdown', onPointerDown)
+        layer.removeEventListener('pointermove', onPointerMove)
+        layer.removeEventListener('pointerup', onPointerEnd)
+        layer.removeEventListener('pointercancel', onPointerEnd)
+        layer.removeEventListener('lostpointercapture', onPointerEnd)
         lightsRef.current = null
         renderFrameRef.current = null
 
@@ -380,11 +864,23 @@ export function SubmarineCanvas({ className = '' }: { className?: string }) {
   }, [theme])
 
   return (
+    // Sized, transformed, faded and re-stacked from JS, in document coordinates.
+    // `touch-pan-y` is what keeps a one-finger vertical swipe scrolling the page
+    // while the sub is grabbable — do not tighten it to `none`.
     <div
-      ref={hostRef}
+      ref={layerRef}
       aria-hidden="true"
-      className={`size-full cursor-grab touch-pan-y pointer-events-none active:cursor-grabbing
-        loaded:pointer-events-auto ${className}`}
-    />
+      className="pointer-events-none absolute top-0 left-0 z-30 origin-top-left
+        cursor-grab touch-pan-y will-change-transform active:cursor-grabbing"
+    >
+      {/* The boot reveal. On its own element so the CSS transform composes with
+          the flight's rather than overwriting it. */}
+      <div
+        className="size-full origin-center scale-[0.92] opacity-0 transition-[opacity,transform]
+          duration-600 loaded:scale-100 loaded:opacity-100"
+      >
+        <div ref={hostRef} className="size-full" />
+      </div>
+    </div>
   )
 }

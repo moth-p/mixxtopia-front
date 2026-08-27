@@ -61,20 +61,38 @@ state.
 - All decorative motion is disabled under `prefers-reduced-motion: reduce`.
 
 ### 3D hero (VISUAL section)
-- `mechanical-submarine.glb` rendered with three.js, centred on the `SYS.LOG :: TERMINAL`
-  panel. Hidden while the boot log prints; once the last line lands the log fades out and
-  the submarine takes its place.
-- The canvas is a square the width of the panel (42rem), so it overflows well above and
-  below it and paints over the panel chrome and the `NMIXX` wordmark (`z-20`). The panel
-  keeps its border, corner brackets and label underneath.
+- `mechanical-submarine.glb` rendered with three.js, starting centred on the
+  `SYS.LOG :: TERMINAL` panel. Hidden while the boot log prints; once the last line lands
+  the log fades out and the submarine takes its place.
+- It does not stay there. Scrolling flies it out to the left until half the hull hangs off
+  the edge of the viewport, then back and down onto the CONCEPT section's orbital diagram in
+  a banking arc, like an aircraft on final approach. It docks at 1.15x the diagram's width,
+  facing the viewer and yawed 45 degrees left, and loiters whenever the page goes still. It
+  is visible for the whole flight, and scrolling back up retraces it exactly. The canvas
+  therefore lives in a document-level layer rendered from `App`, not inside the VISUAL
+  section.
+- The arrival is a landing: the approach flattens out and the nose comes up as you scroll
+  in, then the sub takes its weight with a short compression and rebound — about a 12px
+  drop, spent inside a second — before the loiter takes over.
+- On the way down it passes *behind* the concept copy and *in front of* the diagram, so the
+  text always reads.
+- Parked, the model is a square the width of the panel (42rem), so it overflows well above
+  and below it and paints over the panel chrome and the `NMIXX` wordmark. The panel keeps
+  its border, corner brackets and label underneath. That parked size is also the canvas
+  box's fixed size — the flight only ever scales *down* from it, so the canvas never
+  upscales and its drawing buffer is never reallocated mid-flight.
 - The panel does not change size across the handoff — the log and the model share one grid
   cell and the canvas is absolutely positioned, so nothing else on the page moves.
-- Auto-rotate only — the canvas is `pointer-events-none`, so there are no orbit controls and
-  page scroll is never captured. Decorative, `aria-hidden`.
+- Parked, it auto-rotates and can be dragged horizontally with the pointer. The layer only
+  accepts pointer events while parked, and `touch-action: pan-y` keeps a one-finger vertical
+  swipe scrolling the page. There are no orbit controls. Decorative, `aria-hidden`.
 - Lighting follows the theme; `three` and the 5.9 MB model are both lazily fetched, during
   the boot sequence so the model is ready on cue.
-- Under `prefers-reduced-motion: reduce` the model holds a static pose and the handoff is an
-  instant cut. The render loop stops entirely while the section is off-screen.
+- Under `prefers-reduced-motion: reduce` there is no idle spin and no loiter, and the
+  handoff is an instant cut — but the flight still tracks the scroll, since that is direct
+  manipulation rather than autonomous motion, and dragging still works. The render loop
+  sleeps once the model is off-screen and the page has been still for half a second; any
+  scroll wakes it.
 
 ### Accessibility
 - One `<h1>` per page; sections use `<section>`, nav uses `<nav aria-label>`.

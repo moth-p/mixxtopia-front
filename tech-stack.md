@@ -105,10 +105,14 @@ Raw-only variables (no utility; used directly via `var()` or arbitrary syntax):
 
 **Read from JavaScript, not CSS** — `--model-key`, `--model-fill`, `--model-rim`,
 `--model-ambient` and their four `--model-*-intensity` companions light the WebGL
-submarine. They are the only tokens resolved with `getComputedStyle` instead of being
-consumed by a utility, because a `THREE.Light` cannot take a CSS custom property. They are
-therefore *not* registered in `@theme inline` — nothing generates a utility from them. See
+submarine. They are resolved with `getComputedStyle` instead of being consumed by a
+utility, because a `THREE.Light` cannot take a CSS custom property. They are therefore
+*not* registered in `@theme inline` — nothing generates a utility from them. See
 `components/three/SubmarineCanvas.tsx`; §2.6 rule 1 still holds, since the hex stays here.
+
+The only other token read this way is `--chrome-h`, in `flight/anchors.ts`: the submarine's
+flight has to know how much of the viewport the fixed nav and section bar eat, and that is
+a number, not a utility. Read it — do not hard-code 108 in a `.tsx`.
 
 ### 2.5 Custom utilities
 

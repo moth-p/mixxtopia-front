@@ -32,6 +32,47 @@ token to `index.css` — both themes — and use the generated utility.
 
 `grep -rn "#[0-9a-fA-F]\{3,6\}" src/` should match **only `index.css`**.
 
+**The submarine flies.** It is rendered from `App.tsx`, not from a section: a
+document-positioned layer whose transform and z-index are written from the render loop.
+Scroll carries it along one continuous cubic Bezier — out to the left until half the hull
+hangs off the edge of the viewport, then back and down onto `ConceptSection`'s MixxDiagram,
+shrinking as it goes. It is visible the whole way and never fades. Both ends are measured
+from empty marker elements (`flight/anchors.ts`) — never hard-coded, and never
+`position: fixed`, which would make the docked sub swim against the diagram on every
+scroll. All the tuning knobs live in `flight/path.ts`, which is pure and has no DOM in it.
+
+**Everything is a pure function of scroll progress** — no accumulators anywhere. That is
+what makes scrubbing back up the page retrace the flight exactly, and it is worth
+protecting: the first version accumulated the heading and drifted.
+
+**The one exception is the touchdown spring**, and it is deliberate. The landing flare is
+scroll-linked like everything else, but the compression that follows runs on real time from
+a latch, because a spring that only springs as fast as you scroll is not a spring. It
+re-arms below `RE_ARM_P`, so landing again replays it.
+
+**The arrival is a runway landing.** `APPROACH_ANGLE` is shallow (18°) so the curve *flattens*
+into the dock rather than steepening, `FLARE_START` brings the nose up as you scroll in, and
+the spring takes the weight. Nose-up is a **negative** rotation about `+X` — the loiter's own
+pitch term oscillates, so its sign never showed that error; this one does.
+
+**The render loop must never be woken by something that depends on the loop.** It used to
+be gated on an `IntersectionObserver` watching the layer — but the layer's position is
+written *by* the loop, so once the flight carried it off-screen the loop paused and it could
+never come back. Sleeping is now decided from the computed pose (both axes), and `onScroll`
+always calls `play()`.
+
+**Orientation is a world-space attitude, not a screen-space roll.** The nose is aimed along
+the path tangent and the craft levelled against world up, so `up . WORLD_UP >= 0` always and
+flying inverted is unreachable. That is also what lets it bank into turns. The cross-product
+order in `aimInto` is load-bearing: the other order is an equally valid rotation that
+happens to be this one upside down. Bank comes from the path's *curvature*, not from scroll
+speed, so it is reversible too.
+
+**Its z-index moves.** It is over everything in the hero and behind the concept copy by the
+time it lands, switched at a progress where it is over open background between the two
+sections. That is why `ConceptSection`'s text-bearing children carry `relative z-10` and its
+diagram deliberately does not.
+
 **The one exception**: `components/three/SubmarineCanvas.tsx` reads the `--model-*` tokens
 with `getComputedStyle`, because a WebGL light cannot consume a CSS custom property. It is
 the only component that subscribes to `useTheme()` and the only one a theme switch
@@ -91,8 +132,9 @@ src/
   theme/           ThemeProvider.tsx, accent.ts
   data/            ★ all copy — site.ts, members.ts
   hooks/           useActiveSection.ts (scroll-spy)
+  flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
   components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot
-  components/three/   SubmarineCanvas (WebGL hero)
+  components/three/   SubmarineCanvas (WebGL sub — rendered from App, not a section)
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, YouTubeSection
   pages/           HomePage
