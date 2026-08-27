@@ -4,6 +4,9 @@ node_modules/
 pnpm-lock.yaml
 yarn.lock
 
+# Per-user Claude Code settings. Shared skills under .claude/skills/ ARE tracked.
+.claude/settings.local.json
+
 dist/
 build/
 .cache/

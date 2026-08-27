@@ -168,6 +168,11 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
   once already with `Dot`.
 - **The dev server.** `npm run dev` starts Vite on `$PORT` (default 8443). Check whether one
   is already running before starting another — the port is `strictPort`.
+- **Production is served from a subpath.** GitHub Pages hosts this at
+  `/mixxtopia-front/`, so a hard-coded leading-slash asset path resolves against the domain
+  root and 404s. Build `public/` URLs from `import.meta.env.BASE_URL` (see `MODEL_URL` in
+  `SubmarineCanvas.tsx`). `vite.config.ts` derives `base` from `GITHUB_REPOSITORY`, so this
+  only bites in production — a local build looks fine. Deploy via the `deploy-pages` skill.
 - **There is no navigation.** One page, no routes, no router, no URLs, no deep links. The
   nav bar is a wordmark (scroll-to-top) and the theme toggle. Adding a second page is a real
   decision, not a drive-by change.

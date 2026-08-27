@@ -128,3 +128,19 @@ copy — see §7 of `tech-stack.md`.
   (default 8443). The port is `strictPort`, so check for a running server first.
 - npm is the package manager; `package-lock.json` is the only lockfile.
 - Requires Node >= 22.12, recorded in `package.json` under `engines`.
+
+## 8. Deployment
+
+Published as a GitHub Pages **project site** at
+<https://moth-p.github.io/mixxtopia-front/>, built by
+`.github/workflows/deploy-pages.yml` on every push to `main`.
+
+Because a project site is served from the `/mixxtopia-front/` subpath rather than the
+domain root, `vite.config.ts` derives Vite's `base` from the `GITHUB_REPOSITORY` variable
+that Actions sets; local builds are unaffected and stay at `/`. Asset URLs must therefore
+go through `import.meta.env.BASE_URL`.
+
+The site keeps its `noindex, nofollow` robots meta: reachable by link, absent from search
+results — a deliberate choice given the content ownership noted in §6.
+
+Run a deploy with the `deploy-pages` skill, which also verifies the live result.
