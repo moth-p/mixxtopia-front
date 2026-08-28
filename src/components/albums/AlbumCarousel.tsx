@@ -133,7 +133,7 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
   const current = selected === null ? null : albums[selected]
 
   return (
-    <div className="relative">
+    <div className="relative mb-20">
       {/*
         `overflow-hidden` keeps the rim of the ring from widening the document
         on narrow viewports — the cards swing well past the content column.

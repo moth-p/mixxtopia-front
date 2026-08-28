@@ -16,6 +16,8 @@ export interface Member {
   born: string
   initials: string
   accent: Accent
+  /** Body copy for the detail modal. Two or three sentences. */
+  bio: string
 }
 
 export interface Track {
