@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Ref 
 import { MemberModal } from '@/components/members/MemberModal'
 import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
-import { Reveal } from '@/components/ui/Reveal'
+import { Reveal, RevealGroup, type RevealDelay } from '@/components/ui/Reveal'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { WireBox } from '@/components/ui/WireBox'
 import { MEMBERS, memberAvatarUrl } from '@/data/members'
@@ -15,6 +15,15 @@ function surfaceVar(index: number): string {
   if (index === MEMBERS.length - 1) return 'var(--surface-card-deep)'
   return index % 2 === 0 ? 'var(--surface-card)' : 'var(--surface-card-alt)'
 }
+
+/**
+ * One stagger slot per card, the same shape as ConceptSection's PANEL_DELAYS.
+ *
+ * A table rather than `index as RevealDelay`: the slots stop at 5, and a seventh
+ * member would index past DELAY_CLASS and write a literal "undefined" into the
+ * className.
+ */
+const CARD_DELAYS: RevealDelay[] = [0, 1, 2, 3, 4, 5]
 
 interface MemberCardProps {
   member: Member
@@ -41,7 +50,7 @@ function MemberCard({ member, index, onOpen, buttonRef }: MemberCardProps) {
       as="article"
       cornerSize={12}
       style={vars}
-      className="group border border-line bg-(--member-bg) transition-[border-color,transform,box-shadow]
+      className="group h-full border border-line bg-(--member-bg) transition-[border-color,transform,box-shadow]
         duration-250 hover:-translate-y-1 hover:border-(--member-accent)/67 hover:shadow-lift"
     >
       {/*
@@ -244,25 +253,35 @@ export function MembersSection() {
             are inert below sm, where the two 1fr columns already fill the row.
             minmax(0, ...) rather than a flat width: the tracks must still be
             allowed to shrink, or the grid overflows a narrow sm viewport.
+
+            One <RevealGroup> rather than a <Reveal> per card: observed on their
+            own the six cards would each wait for their own box, so the lower
+            row would arrive a scroll-length late and read as catching up. The
+            column triggers once and animate__delay-* does the stagger.
+
+            The <Reveal> wrapper is now the grid item, so it is what stretches to
+            the row height — hence `h-full` here and on the card's WireBox, which
+            is the half that actually fills the row.
           */}
-          <div
+          <RevealGroup
             className="grid grid-cols-2 justify-center gap-4 sm:gap-6
               sm:grid-cols-[repeat(2,minmax(0,var(--member-card-w)))]
               lg:grid-cols-[repeat(3,minmax(0,var(--member-card-w)))]
               xl:min-w-0 xl:flex-1"
           >
             {MEMBERS.map((member, index) => (
-              <MemberCard
-                key={member.name}
-                member={member}
-                index={index}
-                onOpen={open}
-                buttonRef={(node) => {
-                  cardRefs.current[index] = node
-                }}
-              />
+              <Reveal key={member.name} delay={CARD_DELAYS[index] ?? 5} className="h-full">
+                <MemberCard
+                  member={member}
+                  index={index}
+                  onOpen={open}
+                  buttonRef={(node) => {
+                    cardRefs.current[index] = node
+                  }}
+                />
+              </Reveal>
             ))}
-          </div>
+          </RevealGroup>
 
           <MemberRail label="이런저런 ✦ 별별별" />
         </div>

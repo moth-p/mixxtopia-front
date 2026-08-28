@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { useReveal } from '@/hooks/useReveal'
 
 /**
@@ -14,6 +14,42 @@ const DELAY_CLASS: Record<RevealDelay, string> = {
   3: 'animate__delay-3s',
   4: 'animate__delay-4s',
   5: 'animate__delay-5s',
+}
+
+/**
+ * `null` when there is no enclosing group, which is how a <Reveal> knows to
+ * observe its own box. Inside a group it is the group's single boolean.
+ */
+const RevealGroupContext = createContext<boolean | null>(null)
+
+interface RevealGroupProps {
+  children: ReactNode
+  /** Applied to the wrapper, which is the element in normal flow. */
+  className?: string
+}
+
+/**
+ * One trigger for a whole stack of <Reveal>s.
+ *
+ * A column of staggered panels observed individually comes in wrong: each panel
+ * waits for its *own* box to cross the line, so the second and third arrive one
+ * scroll-length after the first and read as catching up late — the stagger you
+ * see is the scroll's, not the design's. Observing the column instead starts all
+ * of them the moment the group crosses the line, and `animate__delay-*` supplies
+ * the stagger, which is what it was for.
+ *
+ * The trade is that the group's ratio is measured against the column, so a
+ * member far below the fold is already revealed when it gets there. That is the
+ * point.
+ */
+export function RevealGroup({ children, className = '' }: RevealGroupProps) {
+  const { ref, revealed } = useReveal<HTMLDivElement>()
+
+  return (
+    <div ref={ref} className={className}>
+      <RevealGroupContext value={revealed}>{children}</RevealGroupContext>
+    </div>
+  )
 }
 
 interface RevealProps {
@@ -35,14 +71,18 @@ interface RevealProps {
  * finding it already played out. That instant snap is the *only* exit
  * behaviour by design — an exit animation was tried and rejected.
  *
+ * Inside a <RevealGroup> the group's boolean replaces the element's own, and no
+ * observer is created for it.
+ *
  * Dropping `opacity-0` at the same moment the animation is added (rather than
  * leaning on the animation to raise it) is what keeps the copy readable under
  * `prefers-reduced-motion`, where Animate.css cuts the animation to 1ms.
  */
 export function Reveal({ children, delay = 0, className = '' }: RevealProps) {
-  const { ref, revealed } = useReveal<HTMLDivElement>()
+  const group = useContext(RevealGroupContext)
+  const { ref, revealed } = useReveal<HTMLDivElement>({ enabled: group === null })
 
-  const motion = revealed
+  const motion = (group ?? revealed)
     ? `animate__animated animate__fadeInUp ${DELAY_CLASS[delay]}`
     : 'opacity-0'
 

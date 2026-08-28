@@ -86,7 +86,7 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
       aria-labelledby={titleId}
       tabIndex={-1}
       style={vars}
-      className="animate__animated animate__fadeIn relative z-10 w-full max-w-md"
+      className="animate-rise-in relative z-10 w-full max-w-md"
     >
       {/*
         `relative` is load-bearing: the backdrop is absolutely positioned, and a

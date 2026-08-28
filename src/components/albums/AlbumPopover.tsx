@@ -63,7 +63,7 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
       aria-labelledby={titleId}
       tabIndex={-1}
       style={vars}
-      className="animate__animated animate__fadeIn absolute inset-x-4 bottom-4 z-20 mx-auto
+      className="animate-rise-in absolute inset-x-4 bottom-4 z-20 mx-auto
         max-w-md sm:inset-x-auto sm:right-6 sm:bottom-6"
     >
       <WireBox

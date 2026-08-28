@@ -42,6 +42,22 @@
 :root {
   --animate-duration: 0.7s;
   --animate-delay: 0.12s;
+
+  /*
+   * Travel for `riseIn`, the two dialogs' entrance. Deliberately short:
+   * animate.css's own fadeInUp moves 100% of the element's height, which on an
+   * 80vh modal is a launch rather than an entrance.
+   */
+  --rise-dist: 1.5rem;
+
+  /*
+   * And deliberately faster than --animate-duration, which is not shared here.
+   * 0.7s is tuned for the scroll reveals: those begin below the fold and have a
+   * scroll-length to play out in, so the copy has finished by the time you see
+   * it. A dialog opens on a click, in place, with the cursor already on it —
+   * the same 0.7s reads as lag between the click and the panel.
+   */
+  --rise-duration: 0.28s;
 }
 
 /* --------------------------------------------------------------------------
@@ -355,6 +371,7 @@
   --animate-rotate-inner: rotateSlow 15s linear infinite reverse;
   --animate-horz-scan: horzScan 3s linear infinite;
   --animate-hint-down: hintDown 1.4s ease-in-out infinite;
+  --animate-rise-in: riseIn var(--rise-duration) ease-out both;
 }
 
 /* --------------------------------------------------------------------------
@@ -426,6 +443,25 @@
     left: 100%;
   }
 }
+/*
+ * The two dialogs' entrance. `fadeInUp` in feel, but over --rise-dist rather
+ * than the element's own height.
+ *
+ * The `both` fill mode in the registration above is load-bearing: reduced
+ * motion cuts every animation to 0.01ms, so the panel has to land on its `to`
+ * state rather than be faded up by the keyframes.
+ */
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-dist));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes rotateSlow {
   from {
     transform: rotate(0deg);

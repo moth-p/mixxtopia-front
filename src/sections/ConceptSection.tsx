@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { GridLabel } from "@/components/ui/GridLabel";
-import { Reveal, type RevealDelay } from "@/components/ui/Reveal";
+import { Reveal, RevealGroup, type RevealDelay } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { WireBox } from "@/components/ui/WireBox";
 import { STATS } from "@/data/site";
@@ -65,8 +65,11 @@ const PANELS: ConceptPanel[] = [
 /**
  * Stagger slot per panel — the step itself is `--animate-delay` in `index.css`.
  * Indexed by position, so it stays in step with PANELS above.
+ *
+ * All three fire together off the enclosing <RevealGroup>, so the first one
+ * takes slot 0 and the stagger here is the only thing separating them.
  */
-const PANEL_DELAYS: RevealDelay[] = [1, 2, 3];
+const PANEL_DELAYS: RevealDelay[] = [0, 1, 2];
 
 /** Rotating orbital diagram with the N/MIXX mark at its centre. */
 function MixxDiagram() {
@@ -129,7 +132,12 @@ export function ConceptSection() {
           the copy above and below but lands ON TOP of the diagram.
         */}
         <div className="mb-16 grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <div className="relative z-10 space-y-6">
+          {/*
+            One trigger for the column, not one per panel: observed separately,
+            the lower two only start when they cross the line themselves, which
+            reads as them catching up late. See <RevealGroup>.
+          */}
+          <RevealGroup className="relative z-10 space-y-6">
             {PANELS.map((panel, index) => (
               <Reveal key={panel.label} delay={PANEL_DELAYS[index]}>
                 <WireBox
@@ -143,7 +151,7 @@ export function ConceptSection() {
                 </WireBox>
               </Reveal>
             ))}
-          </div>
+          </RevealGroup>
 
           <MixxDiagram />
         </div>

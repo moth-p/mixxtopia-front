@@ -16,13 +16,13 @@ import { useEffect, useRef, useState } from 'react'
  *
  * `rootMargin` pushes the trigger line *below* the fold, so the fade is already
  * running by the time the element arrives on screen. That matters because the
- * animation is not instant: `--animate-duration` is 0.7s and the CONCEPT panels
- * add up to three stagger steps on top. Triggering at the fold meant a scroll
- * carried the copy to mid-screen before it had finished fading in, which read as
- * the panels showing up late. The lead-in absorbs that. Only the bottom edge is
+ * animation is not instant: `--animate-duration` is 0.7s and a stagger slot adds
+ * up to three more steps on top. Triggering at the fold meant a scroll carried
+ * the copy to mid-screen before it had finished fading in, which read as the
+ * panels showing up late. The lead-in absorbs that. Only the bottom edge is
  * grown — the top is left alone so the reset still happens at the real edge.
  */
-const ROOT_MARGIN = '0px 0px 10% 0px'
+const ROOT_MARGIN = '0px 0px 15% 0px'
 
 /**
  * Asymmetric on purpose: reveal at 10% visible, reset only at 0%. The band
@@ -30,9 +30,9 @@ const ROOT_MARGIN = '0px 0px 10% 0px'
  * cannot blink the copy in and out — and it puts the reset off screen, which is
  * why the element is never *seen* disappearing.
  *
- * The ratio is relative to the element's own box, so something taller than the
- * viewport could never reach 10%. Every call site is a section header or a
- * concept panel, all a few hundred pixels tall.
+ * The ratio is relative to the element's own box, so something taller than ten
+ * root heights could never reach 10%. Every call site is a section header, a
+ * concept panel, or the column the three of them share.
  *
  * It must also stay comfortably above RATIO_EPSILON: at or below it, the
  * `ratio ~= 0` callback fired for every target on first observe would read as a
@@ -49,11 +49,24 @@ const REVEAL_RATIO = 0.1
  */
 const RATIO_EPSILON = 0.01
 
-export function useReveal<T extends HTMLElement = HTMLDivElement>() {
+interface RevealOptions {
+  /**
+   * Set false to skip observing entirely. Used by <Reveal> when it sits inside
+   * a <RevealGroup>: the group owns the one observer, and its members take the
+   * boolean from it rather than each watching their own box. A hook cannot be
+   * called conditionally, so the condition lives here instead.
+   */
+  enabled?: boolean
+}
+
+export function useReveal<T extends HTMLElement = HTMLDivElement>({
+  enabled = true,
+}: RevealOptions = {}) {
   const ref = useRef<T | null>(null)
   const [revealed, setRevealed] = useState(false)
 
   useEffect(() => {
+    if (!enabled) return
     const element = ref.current
     if (!element) return
 
@@ -72,7 +85,7 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>() {
 
     observer.observe(element)
     return () => observer.disconnect()
-  }, [])
+  }, [enabled])
 
   return { ref, revealed }
 }

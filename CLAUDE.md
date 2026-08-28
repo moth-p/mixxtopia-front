@@ -113,6 +113,24 @@ explicit choice is stored, the app keeps following live OS changes.
 `accentVar()` (`theme/accent.ts`) resolves it to `var(--brand-*)`. Keeps content free of
 presentation values.
 
+### The dialogs rise on `animate-rise-in`, not `animate__fadeInUp`
+
+`MemberModal` and `AlbumPopover` open on a local keyframe (`riseIn` in `index.css`) that fades
+in over `--rise-dist` (1.5rem). It is deliberately **not** animate.css's `fadeInUp`, which
+translates `100%` of the element's *own* height — on a panel capped at `max-h-[80vh]` that is a
+launch from the bottom of the screen rather than an entrance. Don't "simplify" it back to the
+library class.
+
+The `both` fill mode in the registration is load-bearing for the same reason `<Reveal>` drops
+`opacity-0` itself: `prefers-reduced-motion` cuts every animation to 0.01ms, so the panel has to
+land on the keyframe's `to` state rather than be faded up by it.
+
+Duration is its own token, `--rise-duration` (0.28s), **not** the `--animate-duration` the scroll
+reveals share. 0.7s is right for a reveal that starts below the fold and has a scroll-length to
+play out in; a dialog opens on a click, in place, under the cursor, and at 0.7s that reads as lag
+between the click and the panel. Both knobs — distance and duration — sit in the same `:root`
+block as the Animate.css ones, so no motion number lands in a `.tsx`.
+
 ### `wire-corners`
 
 The signature corner brackets. Eight background gradients on **one** `::before` — not four
@@ -250,13 +268,13 @@ the viewport. One `IntersectionObserver` per element, **never disconnected**.
 `opacity-0`, which strips the animation entirely, so the next approach restarts `fadeInUp` from
 the top instead of finding it already played out. Scroll up, scroll down, it animates again.
 
-Five details are load-bearing:
+Six details are load-bearing:
 
 - **There is no exit animation, and that is deliberate.** An earlier version played
   `animate__fadeOutDown` on the way out; it was rejected. The reset is an instant snap that
   happens off screen, so nothing is ever *seen* disappearing. Do not add an exit animation back.
 - **The trigger line sits *below* the fold, and that is what stops the copy reading as late.**
-  `ROOT_MARGIN` grows the root's bottom edge by 10% of the viewport, so the fade is already
+  `ROOT_MARGIN` grows the root's bottom edge by 15% of the viewport, so the fade is already
   running by the time the element arrives on screen. The animation is not instant — 0.7s, plus up
   to three stagger steps for the CONCEPT panels — so triggering at the fold let a scroll carry the
   copy to mid-screen before it had finished appearing. Only the bottom edge is grown; the top is
@@ -265,7 +283,7 @@ Five details are load-bearing:
   reset only at `ratio === 0`. The band between them is a dead zone, so jitter while parked on the
   trigger line cannot blink the copy in and out — and it is what guarantees the reset lands off
   screen. Note the ratio is relative to the element's *own* box: something taller than the
-  viewport could never reach 10%. A small `RATIO_EPSILON` absorbs the float slop a
+  ten root heights could never reach 10%. A small `RATIO_EPSILON` absorbs the float slop a
   threshold-crossing callback is permitted to report, which would otherwise strand copy invisible
   if the scroll stopped exactly on the line — and the reveal ratio must stay well clear of it, or
   the `ratio ~= 0` callback fired for every target on first observe would animate the whole page
@@ -280,10 +298,31 @@ Five details are load-bearing:
 - **Stagger is a slot, not a duration.** `delay={1|2|3}` maps to `animate__delay-{n}s`, which
   resolves to a multiple of `--animate-delay`. The step is `0.12s`, set in `index.css`. No motion
   numbers in `.tsx`.
+- **A stack of staggered panels shares one trigger — `<RevealGroup>`.** Observed individually,
+  each CONCEPT panel waited for its *own* box to cross the line, so the second and third arrived a
+  scroll-length after the first and read as catching up late: the stagger you saw was the scroll's,
+  not the design's. `RevealGroup` observes the column and hands its one boolean to every `<Reveal>`
+  inside it through context, so all three start together and `animate__delay-*` does the
+  separating. A `Reveal` in a group creates no observer of its own — that is what
+  `useReveal`'s `enabled` option is for, since a hook cannot be called conditionally. The group's
+  ratio is measured against the *column*, so the lower panels are revealed before they reach the
+  screen. That is the point, not a bug.
 
-Applied to `ConceptSection`'s header plus its three panels (staggered), and to the headers of
-`MembersSection` and `YouTubeSection`. `AnimationSection` is the hero and is deliberately left
-alone — it is above the fold and already owns the boot reveal.
+Applied to `ConceptSection`'s header plus its three panels (one `RevealGroup`, staggered `0|1|2`),
+to the headers of `MembersSection` and `YouTubeSection`, and to `MembersSection`'s card grid —
+one `RevealGroup` over the whole grid, staggered `0`–`5` from a module-scope `CARD_DELAYS`
+table. (A table rather than `index as RevealDelay`: the slots stop at 5, and a seventh member
+would index past `DELAY_CLASS` and write a literal `undefined` into the className.)
+`AnimationSection` is the hero and is deliberately left alone — it is above the fold and
+already owns the boot reveal.
+
+Two things the card grid needs that the panel columns did not. The `<Reveal>` wrapper becomes
+the grid item, so it is what stretches to the row height — `h-full` on the card's `WireBox` is
+what actually fills the row, and without it the cards in a row stop matching. And the member
+modal must stay **outside** the group: it is `fixed inset-0`, `animation-fill-mode: both`
+leaves a `transform` on a revealed element, and a transformed ancestor would make `fixed`
+resolve against the wrapper instead of the viewport. It is already a sibling of the grid — just
+don't let it drift inside.
 
 ---
 
