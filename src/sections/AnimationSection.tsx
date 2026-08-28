@@ -46,7 +46,7 @@ function DecorativeField() {
  */
 function SubmarinePanel() {
   return (
-    <SysLogPanel id={DOCK_TARGET_ID} dim className="mb-12 w-full max-w-2xl">
+    <SysLogPanel id={DOCK_TARGET_ID} dim className="mb-8 w-full max-w-2xl">
       <div aria-hidden="true" className="pointer-events-none relative col-start-1 row-start-1">
         {/*
           42rem = the panel's own max-w-2xl. Centred and absolute, so it adds
@@ -85,7 +85,19 @@ export function AnimationSection() {
       <ScanLine />
       <DecorativeField />
 
-      <div className="relative z-10 flex min-h-section flex-col items-center justify-center px-6 py-15">
+      {/*
+        Phones lift the whole stack 40px closer to the section bar. The two
+        paddings are a pair, not two eyeballed numbers: for a lift L against the
+        old symmetric 60px, `justify-center` re-splits the free space when the
+        stack fits (lift = (pb - pt) / 2), while on a small phone the stack
+        already overflows and centring is inert (lift = 60 - pt). Equal only when
+        pt = 60 - L and pb = 60 + L — which is what makes the lift the same on
+        every phone size. L = 40px here, and it is the single knob.
+      */}
+      <div
+        className="relative z-10 flex min-h-section flex-col items-center justify-center px-6
+          pt-5 pb-25 sm:py-15"
+      >
         <SubmarinePanel />
 
         <div className="mb-6 text-center">
@@ -98,14 +110,14 @@ export function AnimationSection() {
 
           <h1
             className="animate-glitch font-title text-[clamp(64px,14vw,160px)] leading-none
-              tracking-[0.12em] text-ink opacity-0 [text-shadow:var(--glow-title)]
+              tracking-[0.12em] text-ink opacity-0 [text-shadow-(--glow-title)]
               transition-opacity duration-800 loaded:opacity-100"
           >
             {SITE.wordmark}
           </h1>
 
           <p
-            className="mt-4 font-body text-sm tracking-tagline uppercase text-ink-label opacity-0
+            className="mt-4 font-body text-xs tracking-tagline uppercase text-ink-label opacity-0
               transition-opacity delay-300 duration-600 loaded:opacity-100"
           >
             {SITE.tagline}

@@ -134,7 +134,8 @@
 
   /* Layout */
   --nav-h: 60px;
-  --chrome-h: 60px; /* = --nav-h; the nav is the only fixed chrome */
+  --sectionbar-h: 48px;
+  --chrome-h: 108px; /* --nav-h + --sectionbar-h */
 
   /*
    * Album carousel. The ring's geometry lives here rather than in the TSX, so

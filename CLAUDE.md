@@ -129,12 +129,13 @@ src/
   types.ts         shared types
   theme/           ThemeProvider.tsx, accent.ts
   data/            ★ all copy — site.ts, members.ts, albums.ts
-  hooks/           useReveal.ts (scroll reveal), useCarousel.ts (album ring rotation)
+  hooks/           useReveal.ts (scroll reveal), useCarousel.ts (album ring rotation),
+                   useActiveSection.ts (scroll spy + jump), useHideOnScroll.ts
   flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
   components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal
   components/albums/  AlbumCarousel, AlbumCard, AlbumPopover (the 3D ring)
   components/three/   SubmarineCanvas (WebGL sub — rendered from App, not a section)
-  components/layout/  Nav, Footer, ThemeToggle
+  components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, AlbumsSection,
                    YouTubeSection
   pages/           HomePage
@@ -172,14 +173,15 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
   root and 404s. Build `public/` URLs from `import.meta.env.BASE_URL` (see `MODEL_URL` in
   `SubmarineCanvas.tsx`). `vite.config.ts` derives `base` from `GITHUB_REPOSITORY`, so this
   only bites in production — a local build looks fine. Deploy via the `deploy-pages` skill.
-- **There is no navigation.** One page, no routes, no router, no URLs, no deep links. The
-  nav bar is a wordmark (scroll-to-top), a blinking LIVE status dot in the middle, and the
-  theme toggle — nothing more. It used to sit above a second sticky bar of section-jump
-  tabs; that bar and its scroll-spy hook were deleted, and `--chrome-h` is now just
-  `--nav-h`. Adding a second page is a real decision, not a drive-by change.
-- **Chrome hides behind the boot gate.** Nav and footer are both `opacity-0`
+- **There are no routes, but there is navigation.** One page, no router, no URLs, no deep
+  links — adding a second page is a real decision, not a drive-by change. What the top
+  chrome *does* have is two fixed bars: `Nav` (wordmark scroll-to-top, a blinking LIVE
+  status dot, theme toggle) at `z-50`, and `SectionBar` beneath it at `z-40`, five tabs that
+  scroll-spy and jump between the sections. See the section-bar notes below.
+- **Chrome hides behind the boot gate.** Nav, section bar and footer are all `opacity-0`
   until `loaded:` flips (see `index.css`'s `@custom-variant loaded`). Nav also carries
-  `invisible`, to stay out of the tab order while the loading screen is up.
+  `invisible`, to stay out of the tab order while the loading screen is up; the section bar
+  does not need it, because it renders inside `<main inert>` while the gate is down.
 - **Scrollbars are hidden globally** (`scrollbar-width: none`) — a deliberate design choice
   with an accessibility cost. Keyboard focus rings were added to partly offset it.
 
@@ -196,6 +198,47 @@ No test suite exists. Verify manually in the dev server. When touching theming,
 check **both themes** and a reload with `localStorage` cleared.
 
 ---
+
+## The section bar
+
+Five tabs under the nav that scroll-spy the page and jump between sections. `HomePage` owns
+the state — `useActiveSection` (which is in view, and the smooth-scroll jump) and
+`useHideOnScroll` (whether the bar is showing) — and `SectionBar` stays presentational.
+
+`--chrome-h` is `--nav-h + --sectionbar-h`, and it **never changes at runtime**. The bar
+hides by translating, not by collapsing, because that one token feeds `main`'s
+`pt-(--chrome-h)`, the `min-h-section` and `section-anchor` utilities, *and* the submarine's
+arrival maths in `flight/anchors.ts`. A chrome height that moved on every scroll would make
+the whole page — and the flight — jitter.
+
+Five things a future change could easily break:
+
+- **The travel is the full `--chrome-h`, not the bar's own height.** `-translate-y-full` is
+  only 48px, which parks the bar exactly behind the nav — and `bg-nav` is translucent, so it
+  would ghost through. It has to clear the viewport outright.
+- **The boot fade and the scroll slide live on two nested elements.** They want different
+  durations, and `duration-*` is a single declaration: put `duration-600` and `duration-300`
+  on one element and CSS source order, not prop order, picks the winner. Same collision
+  `Dot` hit. Outer box owns the `loaded:` opacity, inner box owns the transform.
+- **Do not add a scroll-driven `opacity-0`.** It collides with `loaded:opacity-100`, a
+  zero-specificity `:where()` variant resolved by source order. The translate alone is enough.
+- **The outer box is `pointer-events-none`, the inner one re-enables them.** Otherwise the
+  bar's 48px band keeps swallowing clicks meant for the page after it has slid away.
+- **A jump must `hold()` first.** Clicking a tab scrolls *down*, which would otherwise hide
+  the very bar you clicked. `hold()` pins it visible and releases once scrolling goes idle —
+  re-armed by each scroll event, so it tracks the real smooth scroll rather than a guessed
+  duration. That is also what keeps `section-anchor`'s 108px landing offset honest.
+
+`useHideOnScroll`'s anti-flicker is `DELTA_PX`: the flip happens only once the current
+direction has been sustained 8px from where that direction started, so a pixel of jitter or
+a trackpad rubber-band cannot blink the bar. Motion constants live in the hook, not in
+`index.css` — the same split `useCarousel.ts` and `flight/path.ts` use. Reduced motion needs
+no handling: `index.css` already forces `transition-duration: 0.01ms !important` globally,
+which turns the slide into a snap.
+
+On phones the word labels are dropped and the numbers stand alone (`hidden sm:inline`); five
+`01`–`05` chips fit a 375px screen with room to spare.
+
 
 ## Scroll reveals
 
