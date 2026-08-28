@@ -5,7 +5,7 @@ import { GridLabel } from '@/components/ui/GridLabel'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { WireBox } from '@/components/ui/WireBox'
-import { MEMBERS } from '@/data/members'
+import { MEMBERS, memberAvatarUrl } from '@/data/members'
 import { SITE } from '@/data/site'
 import { accentVar } from '@/theme/accent'
 import type { Member } from '@/types'
@@ -45,34 +45,40 @@ function MemberCard({ member, index, onOpen, buttonRef }: MemberCardProps) {
         duration-250 hover:-translate-y-1 hover:border-(--member-accent)/67 hover:shadow-lift"
     >
       {/*
-        Portrait placeholder. Two cards to a row means ~155px of card on a
-        375px phone, so the portrait and the initial step down from the sizes
-        the full-width card was drawn for.
+        The portrait. `aspect-square` rather than the fixed h-36/h-44/h-55 it
+        replaced: the source files are square crops, and those heights made a
+        1.9:1 letterbox on desktop that would have cropped straight through a
+        face. It also keeps every card the same shape at every breakpoint.
+
+        Everything after the <img> paints on top of it by DOM order alone —
+        absolutely positioned siblings stack in source order, so none of this
+        needs a z-index.
       */}
-      <div className="relative h-36 overflow-hidden bg-media sm:h-44 lg:h-55">
+      <div className="relative aspect-square overflow-hidden bg-media">
+        {/* Underlay, not decoration: it is what shows while the photo loads. */}
         <div className="absolute inset-0 grid-bg-dense" />
 
-        <svg
-          className="absolute inset-0 size-full opacity-5"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <line x1="0" y1="0" x2="100%" y2="100%" stroke={accent} strokeWidth="1" />
-          <line x1="100%" y1="0" x2="0" y2="100%" stroke={accent} strokeWidth="1" />
-        </svg>
+        {/*
+          `alt=""`: the stretched button below carries the name and role, so a
+          real alt would announce the member twice — the same call AlbumCard
+          makes for the covers, and it documents `draggable` there too.
+        */}
+        <img
+          src={memberAvatarUrl(member)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="absolute inset-0 size-full object-cover"
+        />
 
-        <div className="absolute top-3 left-3 font-body text-xs text-ink-dim">
+        {/*
+          The number sits on a `bg-media` chip now. It used to be bare
+          `text-ink-dim` — the brand colour at 40-50% alpha, which read fine on
+          the old flat grid and disappears against a photographic background.
+        */}
+        <div className="absolute top-3 left-3 bg-media px-1.5 py-0.5 font-body text-xs text-ink-label">
           {String(index + 1).padStart(2, '0')}
-        </div>
-
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div
-            className="font-title text-[56px] leading-none text-(--member-accent) opacity-20
-              [text-shadow:0_0_40px_var(--member-accent)] sm:text-[72px] lg:text-[96px]"
-            aria-hidden="true"
-          >
-            {member.initials}
-          </div>
         </div>
 
         {/* Sweep, idle until hover */}
@@ -131,6 +137,41 @@ function MemberCard({ member, index, onOpen, buttonRef }: MemberCardProps) {
   )
 }
 
+/**
+ * Decorative measurement rail flanking the card grid at xl and above.
+ *
+ * Purely chrome: `aria-hidden`, and it renders nothing below xl, where the page
+ * is narrow enough that the margins beside the grid are not worth dressing. The
+ * card width is set by --member-card-w, not by the rails — they no longer buy
+ * width back from the grid, they just fill the space a centred, capped grid
+ * leaves on either side.
+ *
+ * Symmetric by construction: the ruler is centred in the rail rather than
+ * anchored to an edge, so one component serves both sides with no mirrored
+ * variant and no `side` prop.
+ */
+function MemberRail({ label }: { label: string }) {
+  return (
+    <div
+      className="relative hidden w-36 shrink-0 items-center justify-center xl:flex"
+      aria-hidden="true"
+    >
+      <div
+        className="absolute inset-y-0 left-1/2 -ml-px w-px
+          bg-linear-to-b from-transparent via-line-soft to-transparent"
+      />
+      <div className="rail-ticks absolute inset-y-0 left-1/2 -ml-2 w-4" />
+
+      {/* Legend, breaking the rule at its centre — `bg-page` is what masks it. */}
+      <div className="relative flex flex-col items-center gap-3 bg-page py-4">
+        <Dot glow />
+        <GridLabel text={label} className="[writing-mode:vertical-rl]" />
+        <Dot glow />
+      </div>
+    </div>
+  )
+}
+
 export function MembersSection() {
   const [selected, setSelected] = useState<number | null>(null)
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -174,7 +215,7 @@ export function MembersSection() {
             num="03"
             eyebrow="SECTION 03 :: MEMBER UNITS"
             title="TEAMMATES"
-            accentTitle="INFO"
+            accentTitle="DATA"
             aside={
               <>
                 <GridLabel text="TOTAL UNITS" className="mb-1 block" />
@@ -186,18 +227,44 @@ export function MembersSection() {
           />
         </Reveal>
 
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
-          {MEMBERS.map((member, index) => (
-            <MemberCard
-              key={member.name}
-              member={member}
-              index={index}
-              onOpen={open}
-              buttonRef={(node) => {
-                cardRefs.current[index] = node
-              }}
-            />
-          ))}
+        {/*
+          `xl:flex` and nothing below it: at every smaller width this wrapper is
+          a plain block and the grid is exactly what it always was. The rails
+          are `shrink-0`, so the card width stays predictable, and the grid needs
+          `min-w-0` because a grid inside a flex item will otherwise refuse to
+          shrink below its content's intrinsic width.
+        */}
+        <div className="xl:flex xl:items-stretch xl:gap-8">
+          <MemberRail label="요즘에는 ✦ 별별별" />
+
+          {/*
+            The tracks are capped at --member-card-w from sm up, so a card never
+            grows past 250px no matter how much room the container offers, and
+            `justify-center` centres the capped group in whatever is left. Both
+            are inert below sm, where the two 1fr columns already fill the row.
+            minmax(0, ...) rather than a flat width: the tracks must still be
+            allowed to shrink, or the grid overflows a narrow sm viewport.
+          */}
+          <div
+            className="grid grid-cols-2 justify-center gap-4 sm:gap-6
+              sm:grid-cols-[repeat(2,minmax(0,var(--member-card-w)))]
+              lg:grid-cols-[repeat(3,minmax(0,var(--member-card-w)))]
+              xl:min-w-0 xl:flex-1"
+          >
+            {MEMBERS.map((member, index) => (
+              <MemberCard
+                key={member.name}
+                member={member}
+                index={index}
+                onOpen={open}
+                buttonRef={(node) => {
+                  cardRefs.current[index] = node
+                }}
+              />
+            ))}
+          </div>
+
+          <MemberRail label="이런저런 ✦ 별별별" />
         </div>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border border-line-soft bg-overlay-faint p-4">

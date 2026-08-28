@@ -16,6 +16,8 @@ export interface Member {
   born: string
   initials: string
   accent: Accent
+  /** Avatar filename in `public/img/avatars/`. Resolved by `memberAvatarUrl()`. */
+  avatar: string
   /** Body copy for the detail modal. Two or three sentences. */
   bio: string
 }

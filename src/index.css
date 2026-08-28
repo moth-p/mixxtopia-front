@@ -146,6 +146,13 @@
   --chrome-h: 108px; /* --nav-h + --sectionbar-h */
 
   /*
+   * Members grid. A ceiling on the grid TRACK, not a width on the card: below
+   * sm the two columns still fill the row, and the arbitrary grid-template in
+   * MembersSection wraps this in minmax(0, ...) so the tracks can still shrink.
+   */
+  --member-card-w: 250px;
+
+  /*
    * Album carousel. The ring's geometry lives here rather than in the TSX, so
    * the only number the component computes is each card's angle (i * 360/n),
    * which is geometry rather than a design value.
@@ -558,6 +565,29 @@ body {
     linear-gradient(var(--grid-3) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-3) 1px, transparent 1px);
   background-size: 80px 80px;
+}
+
+/*
+ * Ruler ticks for the measurement rails flanking the members grid at xl.
+ *
+ * Minor ticks every 24px — the same module `grid-bg-dense` uses — with a longer
+ * major tick every 96px. Two gradient layers on ONE element rather than a stack
+ * of <div>s, the same economy `wire-corners` makes.
+ *
+ * The mask is what makes the ruler sit right on the hairline beside it: that
+ * line is a plain `to-b from-transparent` gradient, so a ruler running hard to
+ * both edges would read as a different object. Ticks are `--line-*` tokens, so
+ * the whole thing follows the theme with no new token.
+ */
+@utility rail-ticks {
+  background-image:
+    linear-gradient(to bottom, var(--line-faint) 0 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line-soft) 0 1px, transparent 1px);
+  background-size:
+    8px 24px,
+    16px 96px;
+  background-repeat: repeat-y;
+  mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
 }
 
 /*
