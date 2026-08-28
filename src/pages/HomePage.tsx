@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { MarqueeBand } from '@/components/layout/MarqueeBand'
 import { SectionBar } from '@/components/layout/SectionBar'
 import { SECTION_TABS } from '@/data/site'
 import { useActiveSection } from '@/hooks/useActiveSection'
@@ -32,6 +33,7 @@ export function HomePage() {
       <AnimationSection />
       <ConceptSection />
       <MembersSection />
+      <MarqueeBand />
       <AlbumsSection />
       <YouTubeSection />
     </>

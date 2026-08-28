@@ -65,3 +65,6 @@ export const HUD_LABELS = {
   bottomLeft: 'SECTOR: VISUAL',
   bottomRight: 'STATUS: ACTIVE',
 } as const
+
+/** The divider band between ALBUMS and MEDIA. Repeated, not read once. */
+export const MARQUEE_PHRASE = 'N ! MIXX ! Change Up'

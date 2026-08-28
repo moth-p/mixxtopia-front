@@ -58,6 +58,13 @@
    * the same 0.7s reads as lag between the click and the panel.
    */
   --rise-duration: 0.28s;
+
+  /*
+   * One full pass of the marquee band's duplicated track. Slow on purpose: the
+   * band is a divider between ALBUMS and MEDIA, not a headline, and anything
+   * under ~15s reads as urgent rather than as a breath between two sections.
+   */
+  --marquee-duration: 26s;
 }
 
 /* --------------------------------------------------------------------------
@@ -351,6 +358,8 @@
   /* Typography -> font-title, font-body */
   --font-title: 'Pixelify Sans', ui-monospace, monospace;
   --font-body: 'Orbitron', ui-monospace, monospace;
+  /* Fontshare's Array, loaded in index.html. Falls back to the title face. */
+  --font-marquee: 'Array', 'Pixelify Sans', ui-monospace, monospace;
 
   /* Tracking -> tracking-label, tracking-wordmark, ... */
   --tracking-label: 0.15em;
@@ -372,6 +381,7 @@
   --animate-horz-scan: horzScan 3s linear infinite;
   --animate-hint-down: hintDown 1.4s ease-in-out infinite;
   --animate-rise-in: riseIn var(--rise-duration) ease-out both;
+  --animate-marquee: marqueeShift var(--marquee-duration) linear infinite;
 }
 
 /* --------------------------------------------------------------------------
@@ -459,6 +469,24 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/*
+ * The ALBUMS -> MEDIA divider band. Exactly -50% because the track renders its
+ * phrase list twice: at the end of one pass the second copy sits precisely
+ * where the first began, so the loop has no seam.
+ *
+ * No fill mode, and none is wanted. Reduced motion cuts this to 0.01ms with
+ * `animation-iteration-count: 1`, so the track lands back on translateX(0) --
+ * the first copy, filling the band, legible and still.
+ */
+@keyframes marqueeShift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
   }
 }
 
@@ -601,6 +629,21 @@ body {
     linear-gradient(var(--grid-3) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-3) 1px, transparent 1px);
   background-size: 80px 80px;
+}
+
+/*
+ * The marquee band's track, and its hover pause.
+ *
+ * The pause is a utility rather than an arbitrary `[animation-play-state:...]`
+ * property so that no motion value lands in a .tsx -- same split as the flight
+ * and the carousel, whose knobs live outside the components too.
+ */
+@utility marquee-track {
+  animation: var(--animate-marquee);
+  will-change: transform;
+}
+@utility marquee-hold {
+  animation-play-state: paused;
 }
 
 /*
