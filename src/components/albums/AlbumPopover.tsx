@@ -90,7 +90,7 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
           </button>
         </div>
 
-        <div className="max-h-64 overflow-y-auto track-fade px-4 py-3">
+        <div className="max-h-40 overflow-y-auto track-fade px-4 py-3 sm:max-h-64">
           <GridLabel text="TRACK LIST" className="mb-2 block" />
           <ol className="space-y-1">
             {album.tracks.map((track) => (

@@ -51,9 +51,9 @@ export function AlbumCard({ album, index, step, isFront, onSelect }: AlbumCardPr
       >
         <div className="absolute inset-0 grid-bg-dense" />
 
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center sm:px-4">
           <div
-            className="font-title text-3xl leading-tight text-(--album-accent)
+            className="font-title text-xl leading-tight text-(--album-accent) sm:text-3xl
               [text-shadow:0_0_28px_var(--album-accent)]"
           >
             {album.title}
@@ -65,7 +65,7 @@ export function AlbumCard({ album, index, step, isFront, onSelect }: AlbumCardPr
           )}
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-3 py-2">
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-2 py-1 sm:px-3 sm:py-2">
           <GridLabel text={album.released} />
           <GridLabel text={String(index + 1).padStart(2, '0')} />
         </div>
