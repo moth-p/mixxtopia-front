@@ -14,29 +14,37 @@ import { useEffect, useRef, useState } from 'react'
  * `isIntersecting: false` for anything below the fold) writes `false` over
  * `false` and React renders nothing. No mount flash to guard against.
  *
- * `rootMargin` pulls the trigger line up off the bottom edge, so text starts
- * moving once it is properly on screen rather than the instant a pixel of it
- * clears the fold.
+ * `rootMargin` pushes the trigger line *below* the fold, so the fade is already
+ * running by the time the element arrives on screen. That matters because the
+ * animation is not instant: `--animate-duration` is 0.7s and the CONCEPT panels
+ * add up to three stagger steps on top. Triggering at the fold meant a scroll
+ * carried the copy to mid-screen before it had finished fading in, which read as
+ * the panels showing up late. The lead-in absorbs that. Only the bottom edge is
+ * grown — the top is left alone so the reset still happens at the real edge.
  */
-const ROOT_MARGIN = '0px 0px -12% 0px'
+const ROOT_MARGIN = '0px 0px 10% 0px'
 
 /**
- * Asymmetric on purpose: reveal at 15% visible, reset only at 0%. The band
+ * Asymmetric on purpose: reveal at 10% visible, reset only at 0%. The band
  * between them is a dead zone, so jitter while parked on the trigger line
  * cannot blink the copy in and out — and it puts the reset off screen, which is
  * why the element is never *seen* disappearing.
  *
  * The ratio is relative to the element's own box, so something taller than the
- * viewport could never reach 15%. Every call site is a section header or a
+ * viewport could never reach 10%. Every call site is a section header or a
  * concept panel, all a few hundred pixels tall.
+ *
+ * It must also stay comfortably above RATIO_EPSILON: at or below it, the
+ * `ratio ~= 0` callback fired for every target on first observe would read as a
+ * reveal and the whole page would animate in at once, on mount.
  */
-const REVEAL_RATIO = 0.15
+const REVEAL_RATIO = 0.1
 
 /**
  * A threshold-crossing callback is allowed to report a ratio a hair *below* the
  * threshold it just crossed, so a strict `>=` can miss the crossing — and if
  * the scroll then stops dead on that line, no further callback comes and the
- * copy stays invisible. Far smaller than the 0.15 gap from the other threshold,
+ * copy stays invisible. Far smaller than the 0.1 gap from the other threshold,
  * so the `ratio ~= 0` entry callback still cannot be mistaken for a reveal.
  */
 const RATIO_EPSILON = 0.01

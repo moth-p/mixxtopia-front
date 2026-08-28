@@ -9,7 +9,7 @@
  * the horizontal delta zero and the whole move vertical.
  */
 
-/** Carried by the hero's panel; looked up the way `useActiveSection` looks up sections. */
+/** Carried by the hero's panel; looked up the way `flight/anchors.ts` looks up its markers. */
 export const DOCK_TARGET_ID = 'sys-log-dock'
 
 /** Travel time. Must match the `duration-*` utility on the travelling panel. */

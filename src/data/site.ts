@@ -1,23 +1,13 @@
-import type { SectionTab } from '@/types'
-
 export const SITE = {
   wordmark: 'NMIXX',
   tagline: 'NOW · NEW · NEXT · THE UNKNOWN VARIABLE N',
-  meta: 'JYP · 2022 · MIXX POP',
+  status: 'LIVE',
   debutLine: 'DEBUT 2022.02.22',
   badge: 'MIXXTOPIA',
   copyright: '© 2022 JYP Entertainment. All rights reserved.',
   credit: 'NMIXX :: JYP ENTERTAINMENT :: ALL RIGHTS RESERVED',
   footerNote: 'NSWER FOREVER',
 } as const
-
-export const SECTION_TABS: SectionTab[] = [
-  { key: 'animation', label: 'VISUAL', num: '01' },
-  { key: 'concept', label: 'CONCEPT', num: '02' },
-  { key: 'members', label: 'MEMBERS', num: '03' },
-  { key: 'albums', label: 'ALBUMS', num: '04' },
-  { key: 'youtube', label: 'MEDIA', num: '05' },
-]
 
 export const LOADING = {
   label: 'LOADING',

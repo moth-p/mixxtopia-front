@@ -19,7 +19,7 @@ function MainGate({ children }: { children: ReactNode }) {
   const { phase } = useLoadingStatus()
   const sealed = phase !== 'reveal'
 
-  // Offset clears both bars: the nav and the home page's section bar.
+  // Offset clears the fixed nav.
   return (
     <main inert={sealed || undefined} className="pt-(--chrome-h)">
       {children}

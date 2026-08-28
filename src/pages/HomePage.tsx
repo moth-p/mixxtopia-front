@@ -1,22 +1,12 @@
-import { SectionBar } from '@/components/layout/SectionBar'
-import { SECTION_TABS } from '@/data/site'
-import { useActiveSection } from '@/hooks/useActiveSection'
 import { AlbumsSection } from '@/sections/AlbumsSection'
 import { AnimationSection } from '@/sections/AnimationSection'
 import { ConceptSection } from '@/sections/ConceptSection'
 import { MembersSection } from '@/sections/MembersSection'
 import { YouTubeSection } from '@/sections/YouTubeSection'
-import type { SectionKey } from '@/types'
-
-/** Module-level constant so the observer effect has a stable dependency. */
-const SECTION_KEYS: readonly SectionKey[] = SECTION_TABS.map((tab) => tab.key)
 
 export function HomePage() {
-  const { active, jumpTo } = useActiveSection(SECTION_KEYS)
-
   return (
     <>
-      <SectionBar active={active} onJump={jumpTo} />
       <AnimationSection />
       <ConceptSection />
       <MembersSection />

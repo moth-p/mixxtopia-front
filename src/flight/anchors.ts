@@ -22,7 +22,7 @@ export const FLIGHT_ORIGIN_ID = 'sub-flight-origin'
 export const FLIGHT_DOCK_ID = 'mixx-diagram-dock'
 
 /** Only used if the token is somehow unreadable; keep in step with --chrome-h. */
-const CHROME_FALLBACK = 108
+const CHROME_FALLBACK = 60
 
 function chromeHeight(): number {
   const raw = getComputedStyle(document.documentElement).getPropertyValue('--chrome-h')
@@ -81,7 +81,7 @@ export function measureFlight(): FlightAnchors | null {
   const by = dockRect.top + scrollY + dockRect.height / 2
 
   // Arrival is when the diagram's centre reaches DOCK_VIEWPORT_FRACTION of the
-  // way down the viewport, discounting the fixed nav + section bar. Clamped so
+  // way down the viewport, discounting the fixed nav. Clamped so
   // a short document can never produce a zero or negative span to divide by.
   const chrome = chromeHeight()
   const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerH)

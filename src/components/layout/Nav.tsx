@@ -1,17 +1,18 @@
+import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { SITE } from '@/data/site'
 import { ThemeToggle } from './ThemeToggle'
 
 /**
- * The site's one piece of top chrome: wordmark, meta label, theme toggle.
+ * The site's one piece of top chrome: wordmark, live status, theme toggle.
  *
  * There are no page links — the site is a single page — so the wordmark just
  * returns you to the top.
  *
  * Hidden until the boot gate lifts, through the `loaded:` variant rather than
- * React state, so the reveal costs no re-render (the same trick the section bar
- * and the footer play). `invisible` and not merely `opacity-0`: a header faded
- * to nothing must also be out of the tab order.
+ * React state, so the reveal costs no re-render (the same trick the footer
+ * plays). `invisible` and not merely `opacity-0`: a header faded to nothing
+ * must also be out of the tab order.
  */
 export function Nav() {
   return (
@@ -29,7 +30,10 @@ export function Nav() {
           {SITE.wordmark}
         </button>
 
-        <GridLabel text={SITE.meta} className="hidden md:block" />
+        <div className="hidden items-center gap-2 md:flex">
+          <Dot blink size={6} />
+          <GridLabel text={SITE.status} />
+        </div>
 
         <ThemeToggle />
       </div>

@@ -129,13 +129,12 @@ src/
   types.ts         shared types
   theme/           ThemeProvider.tsx, accent.ts
   data/            ★ all copy — site.ts, members.ts, albums.ts
-  hooks/           useActiveSection.ts (scroll-spy), useReveal.ts (scroll reveal),
-                   useCarousel.ts (album ring rotation)
+  hooks/           useReveal.ts (scroll reveal), useCarousel.ts (album ring rotation)
   flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
   components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal
   components/albums/  AlbumCarousel, AlbumCard, AlbumPopover (the 3D ring)
   components/three/   SubmarineCanvas (WebGL sub — rendered from App, not a section)
-  components/layout/  Nav, SectionBar, Footer, ThemeToggle
+  components/layout/  Nav, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, AlbumsSection,
                    YouTubeSection
   pages/           HomePage
@@ -174,9 +173,11 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
   `SubmarineCanvas.tsx`). `vite.config.ts` derives `base` from `GITHUB_REPOSITORY`, so this
   only bites in production — a local build looks fine. Deploy via the `deploy-pages` skill.
 - **There is no navigation.** One page, no routes, no router, no URLs, no deep links. The
-  nav bar is a wordmark (scroll-to-top) and the theme toggle. Adding a second page is a real
-  decision, not a drive-by change.
-- **Chrome hides behind the boot gate.** Nav, section bar and footer are all `opacity-0`
+  nav bar is a wordmark (scroll-to-top), a blinking LIVE status dot in the middle, and the
+  theme toggle — nothing more. It used to sit above a second sticky bar of section-jump
+  tabs; that bar and its scroll-spy hook were deleted, and `--chrome-h` is now just
+  `--nav-h`. Adding a second page is a real decision, not a drive-by change.
+- **Chrome hides behind the boot gate.** Nav and footer are both `opacity-0`
   until `loaded:` flips (see `index.css`'s `@custom-variant loaded`). Nav also carries
   `invisible`, to stay out of the tab order while the loading screen is up.
 - **Scrollbars are hidden globally** (`scrollbar-width: none`) — a deliberate design choice
@@ -206,18 +207,26 @@ the viewport. One `IntersectionObserver` per element, **never disconnected**.
 `opacity-0`, which strips the animation entirely, so the next approach restarts `fadeInUp` from
 the top instead of finding it already played out. Scroll up, scroll down, it animates again.
 
-Four details are load-bearing:
+Five details are load-bearing:
 
 - **There is no exit animation, and that is deliberate.** An earlier version played
   `animate__fadeOutDown` on the way out; it was rejected. The reset is an instant snap that
   happens off screen, so nothing is ever *seen* disappearing. Do not add an exit animation back.
-- **The thresholds are asymmetric, and that is the anti-flicker.** Reveal at `ratio >= 0.15`,
+- **The trigger line sits *below* the fold, and that is what stops the copy reading as late.**
+  `ROOT_MARGIN` grows the root's bottom edge by 10% of the viewport, so the fade is already
+  running by the time the element arrives on screen. The animation is not instant — 0.7s, plus up
+  to three stagger steps for the CONCEPT panels — so triggering at the fold let a scroll carry the
+  copy to mid-screen before it had finished appearing. Only the bottom edge is grown; the top is
+  left alone so the reset still lands at the real edge.
+- **The thresholds are asymmetric, and that is the anti-flicker.** Reveal at `ratio >= 0.1`,
   reset only at `ratio === 0`. The band between them is a dead zone, so jitter while parked on the
   trigger line cannot blink the copy in and out — and it is what guarantees the reset lands off
   screen. Note the ratio is relative to the element's *own* box: something taller than the
-  viewport could never reach 15%. A small `RATIO_EPSILON` absorbs the float slop a
+  viewport could never reach 10%. A small `RATIO_EPSILON` absorbs the float slop a
   threshold-crossing callback is permitted to report, which would otherwise strand copy invisible
-  if the scroll stopped exactly on the line.
+  if the scroll stopped exactly on the line — and the reveal ratio must stay well clear of it, or
+  the `ratio ~= 0` callback fired for every target on first observe would animate the whole page
+  in at once.
 - **`opacity-0` is dropped at the same moment the animation is added**, rather than letting the
   animation raise it. Animate.css cuts its animations to 1 ms under `prefers-reduced-motion`
   (and `index.css` does the same globally) — leaning on the keyframes would leave the copy
