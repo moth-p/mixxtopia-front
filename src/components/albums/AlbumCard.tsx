@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
-import { GridLabel } from '@/components/ui/GridLabel'
 import { WireBox } from '@/components/ui/WireBox'
+import { albumCoverUrl } from '@/data/albums'
 import { accentVar } from '@/theme/accent'
 import type { Album } from '@/types'
 
@@ -15,8 +15,15 @@ interface AlbumCardProps {
 }
 
 /**
- * One album on the ring: a blueprint placeholder cover rather than real
- * artwork, drawn from the same tokens the member cards use.
+ * One album on the ring: the bare square cover, framed by wire-corner chrome.
+ *
+ * Nothing is drawn over the artwork. Both a gradient scrim and an opaque bar
+ * were tried and neither earned its place — the covers already carry their own
+ * wordmarks, so a caption was restating them on top of them.
+ *
+ * The <img> is `alt=""`. The button's aria-label carries the title and date, so
+ * the card is still fully identified to assistive tech; a real alt would just
+ * announce the name twice.
  *
  * Placement is the `album-slot` utility — `rotateY(angle) translateZ(radius)`
  * puts the card on the rim already facing outward, which is just how a ring
@@ -39,36 +46,38 @@ export function AlbumCard({ album, index, step, isFront, onSelect }: AlbumCardPr
       // back ones aria-hidden would both violate the rule against hiding
       // focusable elements and put most of the discography out of reach —
       // focusing a back card and activating it simply turns it to the front.
-      aria-label={`${album.title} — ${album.kind}, released ${album.released}`}
+      aria-label={`${album.title} — released ${album.released}`}
       aria-current={isFront ? 'true' : undefined}
       style={vars}
       className="album-slot cursor-pointer"
     >
+      {/*
+        `before:z-10` keeps the corner brackets on top. `wire-corners` draws them
+        on a ::before, which is the box's FIRST child in paint order — the old
+        blueprint grid was transparent so they showed through it, but an opaque
+        cover would bury them.
+      */}
       <WireBox
         cornerSize={12}
-        className={`relative size-full border bg-media transition-[border-color,box-shadow,opacity]
+        className={`relative size-full overflow-hidden border bg-media before:z-10
+          transition-[border-color,box-shadow,opacity]
           ${isFront ? 'border-(--album-accent) shadow-lift' : 'border-line opacity-55'}`}
       >
+        {/* Underlay, not decoration: it is what shows while the cover loads. */}
         <div className="absolute inset-0 grid-bg-dense" />
 
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center sm:px-4">
-          <div
-            className="font-title text-xl leading-tight text-(--album-accent) sm:text-3xl
-              [text-shadow:0_0_28px_var(--album-accent)]"
-          >
-            {album.title}
-          </div>
-          {album.korean && (
-            <div className="mt-2 font-body text-[10px] tracking-label text-ink-dim">
-              {album.korean}
-            </div>
-          )}
-        </div>
-
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-2 py-1 sm:px-3 sm:py-2">
-          <GridLabel text={album.released} />
-          <GridLabel text={String(index + 1).padStart(2, '0')} />
-        </div>
+        <img
+          src={albumCoverUrl(album)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          // An <img> is natively draggable, and the ring does not take pointer
+          // capture until the gesture passes its 4px threshold — so without this
+          // the browser starts its own drag inside those first few pixels and
+          // peels a ghost of the cover off the card.
+          draggable={false}
+          className="absolute inset-0 size-full object-cover"
+        />
       </WireBox>
     </button>
   )

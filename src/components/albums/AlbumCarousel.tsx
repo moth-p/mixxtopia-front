@@ -148,7 +148,8 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="album-stage relative cursor-grab overflow-hidden active:cursor-grabbing"
+        className="album-stage relative cursor-grab overflow-hidden select-none
+          active:cursor-grabbing"
       >
         <div ref={ringRef} className="album-ring size-full">
           {albums.map((album, index) => (

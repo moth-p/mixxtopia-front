@@ -118,9 +118,9 @@ Also out of scope today:
 
 ## 6. Content ownership
 
-All NMIXX names, imagery references, and the embedded video belong to **JYP Entertainment**.
-This is a fan/branding exercise. The `data/` directory is the single source of truth for all
-copy — see §7 of `tech-stack.md`.
+All NMIXX names, the album cover art in `public/img/albums/`, and the embedded video belong
+to **JYP Entertainment**. This is a fan/branding exercise. The `data/` directory is the
+single source of truth for all copy — see §7 of `tech-stack.md`.
 
 ## 7. Constraints
 

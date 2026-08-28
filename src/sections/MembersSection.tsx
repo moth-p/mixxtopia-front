@@ -173,8 +173,8 @@ export function MembersSection() {
           <SectionHeader
             num="03"
             eyebrow="SECTION 03 :: MEMBER UNITS"
-            title="UNIT"
-            accentTitle="ROSTER"
+            title="TEAMMATES"
+            accentTitle="INFO"
             aside={
               <>
                 <GridLabel text="TOTAL UNITS" className="mb-1 block" />

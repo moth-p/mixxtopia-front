@@ -144,3 +144,15 @@
 *.stl                filter=lfs diff=lfs merge=lfs -text
 *.nc                 filter=lfs diff=lfs merge=lfs -text
 *.mat                filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Exceptions — small UI assets committed as ordinary blobs
+# ---------------------------------------------------------------------------
+# The album covers are ~110 KB each, 1 MB for all nine. LFS buys nothing at that
+# size, and it would actively break the deploy: .github/workflows checks out with
+# actions/checkout@v4 and no `lfs: true`, so CI would copy pointer stubs into
+# dist/ and the live site would serve nine broken images. It would also make
+# git-lfs a hard requirement for anyone cloning. Note public/models/*.glb is
+# already 5.9 MB of plain blob, so this is the repo's existing convention, not a
+# new one. Later rules win, so this overrides the *.jpg / *.jpeg lines above.
+public/img/**        !filter !diff !merge -text

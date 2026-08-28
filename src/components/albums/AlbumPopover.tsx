@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { WireBox } from '@/components/ui/WireBox'
+import { useScrollHint } from '@/hooks/useScrollHint'
 import { accentVar } from '@/theme/accent'
 import type { Album } from '@/types'
 
@@ -23,6 +23,9 @@ interface AlbumPopoverProps {
  */
 export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
+  // Keyed on the album: the panel can be handed a different track list while it
+  // stays mounted, and that reflow fires no scroll event to re-measure from.
+  const { ref: trackListRef, showHint, overflows } = useScrollHint<HTMLDivElement>(album.id)
 
   useEffect(() => {
     panelRef.current?.focus()
@@ -69,10 +72,6 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
       >
         <div className="flex items-start justify-between border-b border-line-muted px-4 py-3">
           <div>
-            <div className="mb-1 flex items-center gap-2">
-              <Dot blink />
-              <GridLabel text={album.kind} />
-            </div>
             <h3 id={titleId} className="font-title text-2xl text-(--album-accent)">
               {album.title}
             </h3>
@@ -90,28 +89,69 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
           </button>
         </div>
 
-        <div className="max-h-40 overflow-y-auto track-fade px-4 py-3 sm:max-h-64">
-          <GridLabel text="TRACK LIST" className="mb-2 block" />
-          <ol className="space-y-1">
-            {album.tracks.map((track) => (
-              <li
-                key={track.no}
-                className="flex items-baseline gap-3 border-b border-line-faint py-1.5 last:border-b-0"
-              >
-                <span className="font-body text-[10px] text-ink-ghost">
-                  {String(track.no).padStart(2, '0')}
-                </span>
-                <span
-                  className={`font-body text-sm ${
-                    track.isTitle ? 'font-semibold text-(--album-accent)' : 'text-ink-muted'
-                  }`}
+        {/*
+          The hint sits BELOW the scroller rather than over it. Floating it on
+          top always left a track underneath the arrow mid-scroll, however much
+          bottom padding the list carried — the arrow tracks the viewport edge,
+          and there is always content at that edge until the very last row. It
+          also has to stay out of `track-fade`, which is a mask-image and would
+          fade the arrow along with everything else inside it.
+        */}
+        <div>
+          <div
+            ref={trackListRef}
+            className="max-h-56 overflow-y-auto track-fade px-4 py-4 sm:max-h-80"
+          >
+            <GridLabel text="TRACK LIST" className="mb-2 block" />
+            <ol className="space-y-1">
+              {album.tracks.map((track) => (
+                <li
+                  key={track.no}
+                  className="flex items-baseline gap-3 border-b border-line-faint py-1.5 last:border-b-0"
                 >
-                  {track.title}
-                </span>
-                {track.isTitle && <GridLabel text="TITLE" className="ml-auto" />}
-              </li>
-            ))}
-          </ol>
+                  <span className="font-body text-[10px] text-ink-ghost">
+                    {String(track.no).padStart(2, '0')}
+                  </span>
+                  <span
+                    className={`font-body text-sm ${
+                      track.isTitle ? 'font-semibold text-(--album-accent)' : 'text-ink-muted'
+                    }`}
+                  >
+                    {track.title}
+                  </span>
+                  {track.isTitle && <GridLabel text="TITLE" className="ml-auto" />}
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/*
+            Keyed off `overflows`, not `showHint`, so the row keeps its height
+            once you reach the bottom and the panel does not jump a rank shorter
+            under the cursor. A list that never scrolls renders no row at all.
+          */}
+          {overflows && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none flex h-7 items-center justify-center pb-1"
+            >
+              <svg
+                width="14"
+                height="9"
+                viewBox="0 0 14 9"
+                fill="none"
+                stroke="currentColor"
+                // text-ink-label, not the album accent: three albums resolve
+                // their accent to `brand-light`, which on the panel's near-white
+                // fill would leave a 14px chevron all but invisible in light
+                // theme.
+                className={`text-ink-label transition-opacity
+                  ${showHint ? 'animate-hint-down opacity-100' : 'opacity-0'}`}
+              >
+                <path d="M1 1.5 L7 7 L13 1.5" strokeWidth="2" />
+              </svg>
+            </div>
+          )}
         </div>
       </WireBox>
     </div>

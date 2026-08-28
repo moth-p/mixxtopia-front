@@ -32,10 +32,10 @@ export interface Album {
   id: string
   title: string
   korean?: string
-  /** Release format, e.g. '1ST SINGLE ALBUM'. */
-  kind: string
   released: string
   accent: Accent
+  /** Cover filename in `public/img/albums/`. Resolved by `albumCoverUrl()`. */
+  cover: string
   tracks: Track[]
 }
 

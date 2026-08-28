@@ -175,9 +175,14 @@
    * the ~580px it would need with the ring left on centre — and stops the
    * front card being clipped, which it was at 520px.
    *
-   * Both are derived from --album-radius, --album-tilt and --album-perspective.
-   * Change any of those and these need recomputing:
-   *   y = -r·cos(φ)·sin(tilt),  z = r·cos(φ)·cos(tilt),  scale = P / (P - z)
+   * Derived from --album-radius, --album-tilt, --album-perspective AND
+   * --album-card-h. Change any of those and these need recomputing:
+   *   E     = r * |sin(tilt)| + h/2 = 400 * 0.30902 + 90 = 213.6
+   *   z     = r * cos(tilt)         = 400 * 0.95106      = 380.4
+   *   front = P / (P - z)           = 1500 / 1119.6      = 1.340
+   *   back  = P / (P + z)           = 1500 / 1880.4      = 0.798
+   *   lift  = E * (front - back) / 2                     = 58px
+   *   stage = E * (front + back) = 457px                 -> 480px with headroom
    */
   --album-lift: 58px;
   --album-stage-h: 480px;
@@ -194,7 +199,7 @@
  * rim overlap: neighbours sit 2 * r * sin(step/2) apart, which at nine cards
  * and r = 220 is ~150px against a 120px card — still a clear gap.
  *
- * --album-lift and --album-stage-h are DERIVED from the three above, by the
+ * --album-lift and --album-stage-h are DERIVED from the four above, by the
  * formula in the block above this one:
  *   E     = r * |sin(tilt)| + h/2 = 220 * 0.30902 + 60 = 128.0
  *   z     = r * cos(tilt)         = 220 * 0.95106      = 209.2
@@ -342,6 +347,7 @@
   --animate-rotate-reverse: rotateSlow 30s linear infinite reverse;
   --animate-rotate-inner: rotateSlow 15s linear infinite reverse;
   --animate-horz-scan: horzScan 3s linear infinite;
+  --animate-hint-down: hintDown 1.4s ease-in-out infinite;
 }
 
 /* --------------------------------------------------------------------------
@@ -388,6 +394,23 @@
     transform: translateX(2px);
   }
 }
+/*
+ * The track list's "there is more below" nudge. Small on purpose — it sits over
+ * the list's own fade, and anything larger reads as an error state rather than
+ * an affordance.
+ */
+@keyframes hintDown {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+}
+
 @keyframes horzScan {
   0% {
     left: -100%;
