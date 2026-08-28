@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } 
 import { AlbumCard } from '@/components/albums/AlbumCard'
 import { AlbumPopover } from '@/components/albums/AlbumPopover'
 import { useCarousel } from '@/hooks/useCarousel'
+import { useScrollToCentre } from '@/hooks/useScrollToCentre'
 import type { Album } from '@/types'
 
 interface AlbumCarouselProps {
@@ -39,10 +40,17 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
     useCarousel(albums.length)
   const [selected, setSelected] = useState<number | null>(null)
 
+  const stageRef = useRef<HTMLDivElement | null>(null)
   const originRef = useRef(0)
   const draggingRef = useRef(false)
   const movedRef = useRef(false)
   const capturedRef = useRef<number | null>(null)
+
+  // Centre the stage, not the clicked card: the card's own box is mid-rotation
+  // at this point — `select` is turning it to the front — so measuring it would
+  // be chasing a moving target. Centring the stage lands the front of the ring
+  // in the middle of the visible area, which is where that card is arriving.
+  const { centreThen, cancel } = useScrollToCentre()
 
   const open = useCallback(
     (index: number) => {
@@ -52,10 +60,13 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
         movedRef.current = false
         return
       }
-      setSelected(index)
+      // The ring starts turning straight away and the page scrolls underneath
+      // it; only the popover waits for the scroll to settle, so the two
+      // movements read as one gesture instead of a queue.
       select(index)
+      centreThen(stageRef.current, () => setSelected(index))
     },
-    [select],
+    [select, centreThen],
   )
 
   const close = useCallback(() => {
@@ -66,6 +77,10 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (event.button !== 0) return
+      // Drop any popover still waiting on a scroll. `select` already paused the
+      // ring, so letting that callback land after a drag has begun would open a
+      // popover pointing at a card that has since turned away.
+      cancel()
       draggingRef.current = true
       movedRef.current = false
       originRef.current = event.clientX
@@ -76,7 +91,7 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
       // which point that click is being swallowed anyway.
       dragStart()
     },
-    [dragStart],
+    [cancel, dragStart],
   )
 
   const onPointerMove = useCallback(
@@ -122,10 +137,11 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
     (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
       event.preventDefault()
+      cancel()
       setSelected(null)
       nudge(event.key === 'ArrowRight' ? 1 : -1)
     },
-    [nudge],
+    [cancel, nudge],
   )
 
   if (albums.length === 0) return null
@@ -139,6 +155,7 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
         on narrow viewports — the cards swing well past the content column.
       */}
       <div
+        ref={stageRef}
         role="group"
         aria-label="Album carousel"
         aria-roledescription="carousel"

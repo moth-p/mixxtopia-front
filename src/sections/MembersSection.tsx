@@ -7,6 +7,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { WireBox } from '@/components/ui/WireBox'
 import { MEMBERS, memberAvatarUrl } from '@/data/members'
 import { SITE } from '@/data/site'
+import { useScrollToCentre } from '@/hooks/useScrollToCentre'
 import { accentVar } from '@/theme/accent'
 import type { Member } from '@/types'
 
@@ -190,10 +191,22 @@ export function MembersSection() {
   // React is free to run those twice.
   const lastOpened = useRef<number | null>(null)
 
-  const open = useCallback((index: number) => {
-    lastOpened.current = index
-    setSelected(index)
-  }, [])
+  // Bring the card the click landed on to the middle of the visible area
+  // BEFORE the modal opens. It has to be in that order: the effect below locks
+  // the page scroll the moment `selected` is set, which would cancel a scroll
+  // still in flight.
+  const { centreThen } = useScrollToCentre()
+
+  const open = useCallback(
+    (index: number) => {
+      lastOpened.current = index
+      // The stretched button is `absolute inset-0` inside the card's
+      // `wire-corners` box, which is `position: relative` — so its rect is the
+      // card's rect, and no second ref is needed.
+      centreThen(cardRefs.current[index], () => setSelected(index))
+    },
+    [centreThen],
+  )
 
   // Focus goes back to the card that opened the modal — otherwise closing from
   // the keyboard drops focus onto <body> and the tab order restarts at the nav.

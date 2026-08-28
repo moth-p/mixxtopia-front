@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { chromeHeight } from '@/hooks/viewport'
 import type { SectionKey } from '@/types'
-
-/** Only used if the token is somehow unreadable; keep in step with --chrome-h. */
-const CHROME_FALLBACK = 108
-
-function chromeHeight(): number {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--chrome-h')
-  return Number.parseFloat(raw) || CHROME_FALLBACK
-}
 
 /**
  * Tracks which section is currently in view and exposes a smooth-scroll jump.

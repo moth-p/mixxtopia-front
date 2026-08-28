@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from '@/hooks/viewport'
 
 /**
  * Ring rotation for the album carousel.
@@ -31,10 +32,6 @@ const MAX_FRAME_MS = 100
 
 /** Drag sensitivity: a full turn is roughly a 1200px sweep. */
 const DRAG_DEG_PER_PX = 0.3
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 /**
  * The angle nearest `from` at which card `index` faces the viewer.

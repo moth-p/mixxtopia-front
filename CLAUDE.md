@@ -148,7 +148,9 @@ src/
   theme/           ThemeProvider.tsx, accent.ts
   data/            ★ all copy — site.ts, members.ts, albums.ts
   hooks/           useReveal.ts (scroll reveal), useCarousel.ts (album ring rotation),
-                   useActiveSection.ts (scroll spy + jump), useHideOnScroll.ts
+                   useActiveSection.ts (scroll spy + jump), useHideOnScroll.ts,
+                   useScrollToCentre.ts (centre a card before its panel opens),
+                   viewport.ts (chromeHeight / prefersReducedMotion — not hooks)
   flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
   components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal
   components/albums/  AlbumCarousel, AlbumCard, AlbumPopover (the 3D ring)
@@ -362,7 +364,10 @@ Four things a future change could easily break:
 - **Paused iff a popover is open.** That invariant is what makes the ×, an outside click, and
   Escape behave identically — all three run through the carousel's one `onClose`. `snapTo`'s
   `hold` flag is where it is enforced; an arrow-key nudge snaps *without* holding, so it eases
-  into place and drifts on.
+  into place and drifts on. The one window where it does not hold is between a card click and
+  the popover: `select()` pauses immediately while the popover waits on the centring scroll
+  (below). That is why `onPointerDown` and `onKeyDown` both `cancel()` — a gesture landing in
+  that window must not be followed by a popover for a card that has since turned away.
 - **The frame that finishes a snap must hand over to the drift.** `busy` is computed after the
   snap resolves for exactly this reason; reading it earlier parks the loop and freezes the ring.
 - **Motion constants live in the hook, not in `index.css`** — same split as `flight/path.ts`,
@@ -388,6 +393,37 @@ turn it. The stage carries `touch-action: pan-y` so a horizontal drag spins whil
 still scrolls the page.
 
 ---
+
+---
+
+## Clicking a card centres it first
+
+Clicking a MEMBERS card or an ALBUMS cover smooth-scrolls it to the middle of the visible
+area and *then* opens its panel. `useScrollToCentre.ts` owns the sequencing; both call sites
+pass an element and a callback.
+
+- **The order is forced on the members side.** `MembersSection` writes `data-member-modal` on
+  `<html>` the moment `selected` is set, and `index.css` turns that into `overflow-y: hidden`.
+  Set the state first and the scroll is cancelled in the next frame. `open()` must centre,
+  then `setSelected` — never both at once.
+- **"Centre" means the middle of the area below `--chrome-h`,** not of `innerHeight`. The top
+  108px is covered by the nav and section bar, so centring on the raw viewport parks the card
+  ~54px high. `chromeHeight()` moved to `hooks/viewport.ts` so this and `useActiveSection`
+  share one reader.
+- **The target is clamped to the scroll range *before* the "already there?" test.** A card at
+  the very bottom of the document cannot reach the centre; testing an unclamped target would
+  leave the panel waiting out `MAX_WAIT_MS` for a scroll that is never going to happen.
+- **Settling is an idle timer re-armed by each scroll event**, the same mechanism
+  `useHideOnScroll`'s `hold()` uses, so it tracks the real smooth scroll rather than a guessed
+  duration. `MAX_WAIT_MS` is only the backstop for a user who keeps scrolling by hand.
+- **Reduced motion is read in JS, not left to CSS.** An explicit `behavior: 'smooth'` passed to
+  `scrollTo` beats the `scroll-behavior: auto` the media query sets, so `prefersReducedMotion()`
+  has to pick `'auto'` — otherwise the one global rule that is supposed to kill motion is the
+  one thing that does not.
+- **ALBUMS centres the stage, not the clicked card.** The card is mid-rotation on click —
+  `select()` is turning it to the front — so its rect is a moving target. The stage is a stable
+  box, the front of the ring is what lands in the middle, and the popover anchored to the
+  stage's bottom-right stays on screen.
 
 ## Deliberately absent
 
