@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 /**
  * Small uppercase HUD caption used throughout the blueprint UI.
  *
@@ -9,10 +11,18 @@
  */
 export function GridLabel({
   text,
+  children,
   className = '',
   tone = 'dim',
 }: {
   text: string
+  /**
+   * Rendered instead of `text`, for a caller that needs to wrap the string —
+   * `<ScrambleText>`, in the gallery. `text` stays required and is what that
+   * wrapper is given, so the label always has its real content to fall back on
+   * and no call site can pass markup with nothing to read.
+   */
+  children?: ReactNode
   className?: string
   /** 'strong' for captions that sit on their own surface and must carry weight. */
   tone?: 'dim' | 'strong'
@@ -21,7 +31,7 @@ export function GridLabel({
 
   return (
     <span className={`font-body text-[10px] tracking-[0.15em] uppercase ${ink} ${className}`}>
-      {text}
+      {children ?? text}
     </span>
   )
 }

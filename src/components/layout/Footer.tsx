@@ -8,10 +8,10 @@ export function Footer() {
         transition-opacity duration-600 loaded:opacity-100"
     >
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="font-title text-lg tracking-[0.15em] text-brand">{SITE.wordmark}</div>
         <GridLabel text={SITE.copyright} />
         <GridLabel text={SITE.footerNote} />
       </div>
     </footer>
   )
 }
+

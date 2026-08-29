@@ -298,15 +298,6 @@ export function MembersSection() {
 
           <MemberRail label="이런저런 ✦ 별별별" />
         </div>
-
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border border-line-soft bg-overlay-faint p-4">
-          <GridLabel text={SITE.credit} />
-          <div className="flex gap-2">
-            {MEMBERS.map((member) => (
-              <Dot key={member.name} accent={member.accent} title={member.name} className="opacity-70" />
-            ))}
-          </div>
-        </div>
       </div>
 
       {/*

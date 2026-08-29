@@ -11,8 +11,8 @@ Companion docs: **`project-scope.md`** (what exists / what doesn't) and
 A single-page NMIXX brand site: React 19 + TypeScript + Tailwind CSS v4 + Vite 8.
 Blueprint / terminal-HUD aesthetic. Light and dark themes.
 
-One page, four scroll-linked sections (VISUAL, CONCEPT, MEMBERS, MEDIA), behind a boot
-loading gate. There are no other routes — see `project-scope.md` §5 for what is out of scope.
+One page, five scroll-linked sections (VISUAL, CONCEPT, MEMBERS, ALBUMS, GALLERY), behind a
+boot loading gate. There are no other routes — see `project-scope.md` §5 for what is out of scope.
 
 ---
 
@@ -145,21 +145,29 @@ src/
   App.tsx          ThemeProvider + Shell (page state, nav, main, footer)
   index.css        ★ the entire design system
   types.ts         shared types
-  theme/           ThemeProvider.tsx, accent.ts
-  data/            ★ all copy — site.ts, members.ts, albums.ts
+  theme/           ThemeProvider.tsx, accent.ts (accentVar + slideTone)
+  data/            ★ all copy — site.ts, members.ts, albums.ts, gallery.ts
   hooks/           useReveal.ts (scroll reveal), useCarousel.ts (album ring rotation),
                    useActiveSection.ts (scroll spy + jump), useHideOnScroll.ts,
                    useScrollToCentre.ts (centre a card before its panel opens),
+                   useReel.ts (scroll -> the gallery strip's transform),
+                   useTypewriter.ts (word-by-word reveal clock),
                    viewport.ts (chromeHeight / prefersReducedMotion — not hooks)
   flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
-  components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal
+  gallery/         reel.ts (the dwell staircase — pure, no DOM, path.ts's sibling)
+  components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal,
+                   ScrambleText, ScrambleWords
   components/albums/  AlbumCarousel, AlbumCard, AlbumPopover (the 3D ring)
+  components/gallery/ GalleryStrip, GallerySlide, GalleryTitle, PhotoPlate (the pinned reel)
+    slides/           Cover, Split, Duo, Statement, Layers + SlideCopyBlock
   components/three/   SubmarineCanvas (WebGL sub — rendered from App, not a section)
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, AlbumsSection,
-                   YouTubeSection
+                   GallerySection
   pages/           HomePage
 public/
+  img/             albums/ · avatars/ · gallery/ — resolved through BASE_URL, never
+                   a leading slash
   models/          mechanical-submarine.glb — 3D assets live here, not in src/
 ```
 
@@ -184,8 +192,13 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
 ## Gotchas
 
 - **Utility collisions.** A component default (`size-2`) and a caller override (`size-1.5`)
-  are resolved by CSS source order, *not* prop order. Expose a prop instead — this bit us
-  once already with `Dot`.
+  are resolved by CSS source order, *not* prop order. Expose a prop instead — this has now bitten
+  us twice. `Dot` was the first. The second was `PhotoPlate`, which hardcoded `relative` while
+  the cover slide passed `absolute inset-0 size-full` through `className`: Tailwind emits
+  position utilities in the order `static, fixed, absolute, relative, sticky`, so `.relative`
+  came last and won, the plate stayed in flow at full height, and the slide's copy was pushed a
+  whole screen below the fold. It looked exactly like text that had failed to render. The plate
+  takes a `fill` prop now.
 - **The dev server.** `npm run dev` starts Vite on `$PORT` (default 8443). Check whether one
   is already running before starting another — the port is `strictPort`.
 - **Production is served from a subpath.** GitHub Pages hosts this at
@@ -311,12 +324,14 @@ Six details are load-bearing:
   screen. That is the point, not a bug.
 
 Applied to `ConceptSection`'s header plus its three panels (one `RevealGroup`, staggered `0|1|2`),
-to the headers of `MembersSection` and `YouTubeSection`, and to `MembersSection`'s card grid —
+to the header of `MembersSection`, and to `MembersSection`'s card grid —
 one `RevealGroup` over the whole grid, staggered `0`–`5` from a module-scope `CARD_DELAYS`
 table. (A table rather than `index as RevealDelay`: the slots stop at 5, and a seventh member
 would index past `DELAY_CLASS` and write a literal `undefined` into the className.)
 `AnimationSection` is the hero and is deliberately left alone — it is above the fold and
-already owns the boot reveal.
+already owns the boot reveal. So is `GallerySection`: its copy is revealed by the reel's own
+`[data-active]`, and a `Reveal` wrapper's `animation-fill-mode: both` transform would land on
+an ancestor of a `sticky` panel.
 
 Two things the card grid needs that the panel columns did not. The `<Reveal>` wrapper becomes
 the grid item, so it is what stretches to the row height — `h-full` on the card's `WireBox` is
@@ -424,6 +439,206 @@ pass an element and a callback.
   `select()` is turning it to the front — so its rect is a moving target. The stage is a stable
   box, the front of the ring is what lands in the middle, and the popover anchored to the
   stage's bottom-right stays on screen.
+
+## The gallery reel
+
+Section 05 is a horizontal filmstrip driven by the page's **vertical** scroll. The section is
+a tall track (`--gallery-frames x --gallery-frame-scroll`, ~420vh at six slides) whose inner
+panel is `position: sticky` at viewport height; `useReel` maps scroll progress onto a
+`transform` on the strip through the staircase in `gallery/reel.ts`.
+
+**A slide is one full screen, and they butt against each other with no gap.** Each paints its
+own background from a `tone` slot and the tones alternate, so the change of ground is what
+announces a new slide. `gallery-rail`'s `gap: 0` is load-bearing: any gap shows the section
+through the seam and the wipe stops reading as one continuous surface.
+
+**`tone` is optional, and omitting it is a state, not an oversight.** A slide with no tone
+paints nothing and the section's own ground shows through — which is what the title slide
+wants. `slideTone()` returns `undefined` rather than resolving a default, so that state is
+reachable from the data. Two untoned neighbours would have no edge between them.
+
+**`--gallery-slide-w` is a length, not `100%`.** The rail is `width: max-content`, so a
+percentage flex-basis resolves against an indefinite width, falls back to content sizing, and
+every slide silently shrinks to fit its contents — a unit bug that looks like a layout bug.
+
+**Slides are a discriminated union, not one template.** `kind` picks the layout — `title`,
+`cover`, `split`, `duo`, `statement`, `layers` — and different kinds genuinely take different
+numbers of photographs, which is what lets TypeScript insist a `duo` has exactly two. Adding a
+layout is a new `kind`, a component under `components/gallery/slides/`, and a case in
+`GallerySlide`'s switch. `GallerySlide` owns the ground and the accent so a layout never has to.
+
+**The dwell is the point, and it is why this is not a scroll-snap container.** Each frame owns
+one slice of progress. The first `DWELL_RATIO` (0.3) of that slice is a **plateau where the
+offset does not change at all** — you keep scrolling and the strip stays parked — and the rest
+eases it on to the next frame. CSS scroll-snap stops on a frame and releases it in the same
+instant; it can stop, it can never *hold*. Locking the scroller from JS after each snap was the
+other option and it fights trackpad momentum and touch flings.
+
+**The plateau comes first in the slice, not last.** Travel-then-dwell sets the strip moving
+the instant the panel pins, and the opening title is never still. And there are `count` slices,
+not `count - 1` gaps: give the last frame no slice of its own and it is reached only at p = 1,
+arriving exactly as the panel unpins — the one photograph that never gets held.
+
+**It is a pure function of scroll progress**, `flight/path.ts`'s rule and for the same reason:
+no accumulator anywhere, so scrubbing back up the page retraces the reel exactly. If it ever
+drifts, something started accumulating.
+
+**The loop writes a `transform`, and it used to write `scrollLeft` — the strip never moved.**
+`scrollLeft` is a request, not a command: the browser clamps it to a scroll range that only
+exists if the element genuinely became a scroll container, so it fails without erroring and
+leaves the reel looking dead. A transform is unconditional and composites. Two things fell out
+of the switch: the rail needs no `overflow` (clipping is `reel-panel`'s job, and the old
+`overflow-x: hidden` was also silently forcing `overflow-y` to `auto` — the trap `html, body`
+already documents), and it needs no `padding-inline: calc(50% - frame-w/2)`, because centring
+is now part of the offset. Transforming the rail is safe: the `sticky` panel is its *parent*,
+not a descendant, and nothing inside a frame is `fixed` or `sticky`.
+
+**Targets are measured with `offsetLeft`, not rects.** The rail is `position: relative` so it
+is the offset parent, and offsets are unaffected by the transform the loop is writing — so
+measuring never has to subtract the strip's own current position.
+
+**The loop is a rAF tick that sleeps off screen, not a `scroll` listener.** Sampling only
+inside a scroll listener is how the first version could end up delivering nothing at all;
+`onScroll` now just calls `play()`, the same arrangement as the submarine's flight. The
+`IntersectionObserver` gate watches the *track*, whose document position the loop never writes
+— gating on an element the loop moves is what once wedged the flight off screen permanently.
+
+**Parallax inside a slide is one number, not one per layer.** The loop writes `--reel-offset`
+(the strip's position in slide units) on the rail; `GalleryStrip` stamps each `<li>` with its
+own `--slide-i`; `.gallery-slide` subtracts them into `--slide-d`, its distance from centre;
+and each `reel-layer` scales that by its own `--depth`. One write per frame however many
+layers exist, and a layer cannot drift out of step with its slide because both come from the
+same number — the same argument `album-slot` rests on against `--ring-angle`.
+
+**`--slide-i` has to sit on the `.gallery-slide` element itself.** `--slide-d` is computed
+there, so an index set on a child arrives too late and every slide resolves the same distance —
+which looks like the parallax working on one slide and nowhere else.
+
+**Parallax is the one part reduced motion switches off.** The reel is scroll-linked and the
+reader controls every pixel of it; differential layer drift is the kind that actually makes
+people ill.
+
+**The HUD text decodes through `<ScrambleText>`** — the boot terminal's component, on the same
+shared GSAP promise, so there is still exactly one `registerPlugin` in the codebase. Only the
+eyebrows, labels and the title's words: a scramble at heading size is loud and a paragraph of
+it is unreadable while it runs. Each word is its own element because the tween rewrites its
+target's text content, so one span holding a whole line would lose its structure the moment
+GSAP touched it.
+
+**Copy over a photograph does not follow the theme.** The cover and layers slides have no scrim
+under their text, so `reel-copy-over` swaps `--copy-ink` / `--copy-ink-muted` — and `--ink-label`,
+which is how `GridLabel` resolves its colour — for a fixed light pair plus a soft shadow.
+`--ink-over*` is declared in `:root` and **deliberately not re-declared under `[data-theme='dark']`**:
+a picture does not get lighter because the reader chose light mode. Every other block leaves
+`--copy-ink` at its default of `var(--ink)` and renders exactly as it always did, so no colour
+value has to reach a `.tsx`.
+
+**Every copy block types itself out word by word, and each word decodes as it lands.** There is
+no fade and no transform — the entry used to be a staggered CSS fall driven by `[data-active]`
+and this replaced it outright. `ScrambleWords` renders a run of words, `useTypewriter` owns the
+clock, `ScrambleText` owns each decode.
+
+**One clock per block, not one per part.** The eyebrow, heading, body and label share a single
+`useTypewriter` and each `ScrambleWords` is given its `offset` into that sequence — separate
+clocks would restart the count at every part and the heading would open on the same beat as the
+eyebrow, which is the thing the stagger exists to avoid.
+
+**The step scales with the length of the thing.** `TITLE_STEP_MS` is 200ms for four words of
+display type; `COPY_STEP_MS` is 45ms because a block runs to ~35 words, and at the title's pace
+it would still be typing seven seconds later — long after its slide had gone. The copy's decode
+is shortened to match (0.5s against the boot log's 1.1s), or a couple of dozen words churn glyphs
+at once and the paragraph is unreadable while it runs.
+
+On a phone the cover slide keeps its composition — a landscape 16:9 photograph with the copy
+*on* it — while every other slide flattens into a column. Its overrides have to come after the
+blanket fallback rules and undo them one at a time, and the slide takes its height from the
+picture's ratio rather than the 70vh floor the others use.
+
+Nothing about the entry is passed down the tree any more. Each block watches its own box with
+`useReveal` and runs when it comes into view — which is also the only thing that works on a
+phone, where the reel does not run at all. That left `useReel`'s active-slide index with no
+readers, so it is gone too: **the reel now holds no React state and never triggers a render.**
+
+**The title types itself out word by word, and each word scrambles as it lands.**
+`useTypewriter` owns the clock, `ScrambleText` owns each decode, and `WORD_STEP_MS` (200ms) is
+deliberately shorter than the 0.8s scramble so the decodes overlap and the line rolls rather
+than stuttering word by finished word — the same call the boot log makes against its step.
+
+**Every word keeps its space from the start**, held at `opacity-0` rather than left unrendered.
+This is centred display type: adding a word to a centred line re-centres everything already on
+it, so the title would shuffle sideways on every beat. That is also why the caret is
+absolutely positioned — an inline one would widen the line and bring the shuffle straight back.
+
+**The title keys off the viewport, not the reel's `active` index**, and it is the only thing in
+the section that does. Two reasons: the words should run when you can see them, and on a phone
+the reel does not run at all, so an `active`-driven decode would never fire there. `useReveal`
+is repeatable, so scrolling away and back replays the whole line.
+
+**`active` is -1 until the panel begins its pin, and that is what makes the slide decodes work.**
+`frameAt` clamps, so it answers 0 for any negative progress — publishing that from first render
+fires the title's tween while the section is still screens below the fold, and it never runs
+again. The explicit `p < 0` test keeps "not reached yet" distinct from "on slide 0", and
+scrolling back above the section re-arms it.
+
+**The title is slide 0, not an overlay.** It is centred and carried out by exactly the
+machinery that moves every photograph, so there is no second mechanism to keep in step.
+
+**Nothing in a frame is focusable, deliberately.** The page's scroll owns the position, so a
+click could not centre anything — and a focusable child inside a horizontal scroller makes the
+browser scroll the rail to reveal it and fight the loop on every Tab. The frames are plain
+`<figure>`s and `alt` sits on the `<img>`. The copy's entry motion is CSS off `[data-active]`,
+which the strip sets on whichever frame holds the centre.
+
+On a phone the stack spaces itself with a **margin between siblings, not the rail's `gap`** — a
+gap is one value for every seam, and the title's seam is deliberately tighter than the rest.
+The title also drops the `min-height: 70vh` every photo slide keeps (`[data-kind='title']`),
+because stacked it is a few hundred pixels of type and that minimum left most of a screen empty
+between the words and the first photograph.
+
+**The static fallback is width-only, and that is deliberate.** Under `(width < 48rem)` the
+whole mechanism is unset — no track height, no pin, no transform — and the frames become a
+plain vertical stack, because a pinned filmstrip does not work on a phone. `prefers-reduced-
+motion` is **not** in that query: the reel is scroll-linked, so the reader controls every
+pixel and nothing plays on its own. An earlier version did switch the section off for it,
+which silently served those users a different page. What the preference should flatten is
+`.reel-copy`'s transition, and the global `transition-duration: 0.01ms` rule already does.
+`useReel` watches the same query string; it is duplicated between the hook and `index.css`, so
+change one and change the other.
+
+A photo whose file is missing drops its `<img>` and leaves a `bg-media` plate with a NO SIGNAL
+label — `PhotoPlate` owns that for every layout. `public/img/gallery/` ships empty, and that is
+what makes the reel reviewable before any photograph exists; it matters more with full-bleed
+slides, not less, since a missing cover is now a whole screen. The copy is lorem ipsum.
+
+---
+
+## ALBUMS is eaten by GALLERY
+
+`HomePage` wraps the two sections in **one containing block**, and that wrapper is the whole
+trick. `sticky` is bounded by its parent's box, so ALBUMS pins until the bottom of the wrapper
+— which is the end of GALLERY. GALLERY is the later sibling with `z-10` and an **opaque**
+background, so it rises over a section that has stopped moving and covers it. Split them back
+into two siblings and ALBUMS unpins the instant its own box ends, which is the moment the
+effect would have to start.
+
+- **`py-12`, not `py-20`.** A sticky box taller than its viewport slot pins its top and hides
+  its bottom. The header plus the 480px album stage has to fit inside
+  `calc(100vh - var(--chrome-h))`.
+- **Below 800px of viewport height the pin is dropped**, not clipped. The flourish is worth
+  less than being able to see the discography.
+- **`z-0` creates a stacking context.** Nothing inside ALBUMS can paint above GALLERY any
+  more. Nav (z-50), SectionBar (z-40) and MemberModal (z-60) all sit outside it.
+
+**The scroll spy had to change for this, and that is the easiest thing to miss.**
+`useActiveSection` used to pick the section with the highest intersection ratio, which both new
+behaviours defeat: a pinned ALBUMS reads as fully visible even while GALLERY is painted over it
+(IntersectionObserver knows nothing about occlusion), and GALLERY's eight-viewport track never
+gets near 10%. It now collapses the root margin to a 1px band at 40% of the space below the
+chrome and asks "does this section's box cross the probe line?", breaking ties towards the
+**last** section in key order — the one painted on top. The observer is rebuilt on resize,
+since the margin is computed from `innerHeight`.
+
+---
 
 ## Deliberately absent
 

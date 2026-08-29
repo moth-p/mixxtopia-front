@@ -16,7 +16,8 @@ Commerce is out of scope — see §5.
 | Establish the brand identity | Boot-sequence hero, wordmark, tagline, MIXX POP framing |
 | Explain the concept | Concept section: IDENTITY / MIXX POP PROTOCOL / NSWER panels |
 | Introduce the group | Member roster with six unit cards |
-| Surface media | Embedded featured music video |
+| Surface the discography | Album carousel with per-album track listings |
+| Surface the photography | Gallery reel — scroll-pinned full-bleed slides that hold on each one |
 
 ## 3. Information architecture
 
@@ -26,11 +27,15 @@ LoadingScreen (full viewport, covers everything below until the boot gate lifts)
 Nav (fixed, 60px)  ── NMIXX wordmark (scroll-to-top) · meta label · theme toggle
   │
   └─ HomePage
-       SectionBar (fixed, 48px) ── 01 VISUAL · 02 CONCEPT · 03 MEMBERS · 04 MEDIA
+       SectionBar (fixed, 48px) ── 01 VISUAL · 02 CONCEPT · 03 MEMBERS · 04 ALBUMS · 05 GALLERY
          ├─ 01 AnimationSection  Boot terminal, wordmark, tagline, badge, HUD readouts
          ├─ 02 ConceptSection    3 copy panels + orbital diagram + 6-cell stat bar
          ├─ 03 MembersSection    6 member cards + credit bar
-         └─ 04 YouTubeSection    Featured MV embed + 3 metadata cards
+         ├─ MarqueeBand          Full-bleed divider band (not a section, not a tab)
+         ├─ 04 AlbumsSection     3D album ring + track-listing popover
+         └─ 05 GallerySection    Pinned reel: vertical scroll drives six full-bleed
+                                 slides that dwell on each one, layouts varying per
+                                 slide. Rises over a pinned ALBUMS.
 
 Footer
 ```
@@ -51,8 +56,9 @@ state.
 - While no explicit choice is stored, the app keeps following live OS theme changes.
 
 ### Scroll tracking
-- One `IntersectionObserver` watches all four home sections and marks the **most visible**
-  one active in the section bar.
+- One `IntersectionObserver` watches all five home sections and marks whichever one
+  **crosses the probe line** active in the section bar. Not "most visible": a pinned ALBUMS
+  reads as fully visible even while GALLERY is painted over it.
 - Section tabs smooth-scroll to their target; `scroll-margin-top` offsets the fixed chrome.
 
 ### Motion

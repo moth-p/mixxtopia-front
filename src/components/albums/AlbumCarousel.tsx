@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { AlbumCard } from '@/components/albums/AlbumCard'
 import { AlbumPopover } from '@/components/albums/AlbumPopover'
+import { AlbumRingTitle } from '@/components/albums/AlbumRingTitle'
 import { useCarousel } from '@/hooks/useCarousel'
 import { useScrollToCentre } from '@/hooks/useScrollToCentre'
 import type { Album } from '@/types'
@@ -149,7 +150,7 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
   const current = selected === null ? null : albums[selected]
 
   return (
-    <div className="relative mb-20">
+    <div className="relative mb-8 sm:mb-20">
       {/*
         `overflow-hidden` keeps the rim of the ring from widening the document
         on narrow viewports — the cards swing well past the content column.
@@ -169,6 +170,14 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
           active:cursor-grabbing"
       >
         <div ref={ringRef} className="album-ring size-full">
+          {/*
+            First child, before the cards. Depth sorting makes DOM order
+            irrelevant for any cover off the Z = 0 plane; being first only
+            settles the tie for one passing exactly side-on, which happens at
+            the far left and right of the ring, where the text is not.
+          */}
+          <AlbumRingTitle />
+
           {albums.map((album, index) => (
             <AlbumCard
               key={album.id}

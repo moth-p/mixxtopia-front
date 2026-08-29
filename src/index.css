@@ -61,7 +61,7 @@
 
   /*
    * One full pass of the marquee band's duplicated track. Slow on purpose: the
-   * band is a divider between ALBUMS and MEDIA, not a headline, and anything
+   * band is a divider between MEMBERS and ALBUMS, not a headline, and anything
    * under ~15s reads as urgent rather than as a breath between two sections.
    */
   --marquee-duration: 26s;
@@ -112,6 +112,14 @@
   --ink: #080f28;
   --ink-muted: #2d3d70;
   --ink-label: #435bb4;
+  /*
+   * The album ring's wordmark. The --brand-* raws are theme-agnostic — declared
+   * once and never re-declared for dark — so this is the one place two of them
+   * are swapped BY theme, and that choice has to live in a token of its own
+   * rather than a `dark:` utility. The deep brand holds the light ground;
+   * --brand-light takes over below, where #435bb4 goes muddy on near-black.
+   */
+  --ink-disco: var(--brand);
   --ink-dim: rgb(var(--brand-rgb) / 0.5);
   --ink-faint: #6070a0;
   --ink-ghost: rgb(var(--brand-rgb) / 0.35);
@@ -189,6 +197,27 @@
   --album-perspective: 1500px;
 
   /*
+   * The wordmark sitting on the ring's axis. Clamped rather than stepped at a
+   * breakpoint because the ring itself shrinks at one (see the media query
+   * further down) and the two need to shrink together — a fixed size that fits
+   * the 400px ring buries the 220px one.
+   */
+  --album-title-size: clamp(4rem, 8vw, 6.5rem);
+
+  /*
+   * How far ABOVE the ring's axis the wordmark sits. On the axis the near cover
+   * buries its lower half: that cover's top edge is only 45px below the axis,
+   * while the word reaches 88px either side of it.
+   *   front = P / (P - r*cos t)            = 1500 / 1119.6 = 1.340
+   *   top   = front * (r*|sin t| - h/2)    = 1.340 * 33.6  = 45px below axis
+   *   half  = --album-title-size * leading = 104 * 0.85    = 88px
+   *   rise  = half - top                   = 43px          -> 48px, a little clear
+   * Derived from the same four knobs as --album-lift, so it is re-derived at
+   * the narrow breakpoint below rather than carried over.
+   */
+  --album-title-rise: 54px;
+
+  /*
    * NEGATIVE tilts the ring so you look DOWN on it: the near card drops low on
    * screen and the far card rides high. A positive value tips it the other way
    * and looks wrong. That vertical spread — 2 * radius * sin(tilt), about
@@ -216,6 +245,55 @@
    */
   --album-lift: 58px;
   --album-stage-h: 480px;
+
+  /*
+   * The GALLERY reel. Only the geometry is a token — the dwell ratio lives in
+   * `gallery/reel.ts`, the same split the carousel and the flight use.
+   *
+   * --gallery-frame-scroll is the reel's pace: how much vertical scroll one
+   * frame costs, travel plus dwell together. The section's whole height is this
+   * times the frame count, so raising it makes the reel longer, not slower in
+   * any other sense.
+   *
+   * One slide is one screen, and --gallery-slide-w is a LENGTH rather than
+   * 100%: the rail is `width: max-content`, so a percentage flex-basis resolves
+   * against an indefinite width, falls back to content sizing, and every slide
+   * silently shrinks to fit its contents. Scrollbars are hidden site-wide, so
+   * 100vw and the panel's client width agree.
+   */
+  --gallery-frame-scroll: 70vh;
+  --gallery-slide-w: 100vw;
+
+  /* Breathing room inside a slide, for the layouts that are not full bleed. */
+  --gallery-slide-pad: clamp(2rem, 5vw, 5rem);
+  --gallery-gap: 3rem;
+  --gallery-text-w: clamp(16rem, 26vw, 30rem);
+
+  /*
+   * How far a parallax layer travels per slide of scroll, at depth 1. Layers set
+   * their own --depth in `data/gallery.ts`; this is the one design value here,
+   * and being a viewport unit is what keeps the drift proportional to the screen
+   * rather than to a pixel count that only looks right on one.
+   */
+  --reel-parallax-span: 14vw;
+
+  /*
+   * Copy that sits ON a photograph, and so cannot follow the theme: a picture
+   * does not get lighter because the reader chose light mode. Declared here and
+   * deliberately NOT re-declared under [data-theme='dark'] — that omission is
+   * the point, not an oversight.
+   */
+  --ink-over: rgb(245 248 255 / 0.96);
+  --ink-over-muted: rgb(245 248 255 / 0.78);
+  --shadow-over: rgb(2 6 16 / 0.55);
+
+  /*
+   * What a copy block actually paints with. Defaults to the ordinary theme inks,
+   * so every layout that is NOT over a photograph is untouched; `reel-copy-over`
+   * swaps them for the pair above.
+   */
+  --copy-ink: var(--ink);
+  --copy-ink-muted: var(--ink-muted);
 }
 
 /*
@@ -237,6 +315,11 @@
  *   back  = P / (P + z)           = 900 / 1109.2       = 0.811
  *   lift  = E * (front - back) / 2                     = 31px
  *   stage = E * (front + back) = 271px                 -> 288px with headroom
+ *
+ * --album-title-rise likewise, against the smaller card and the clamp's floor:
+ *   top   = front * (r*|sin t| - h/2) = 1.303 * 8.0    = 10px below axis
+ *   half  = 36 * 0.85 (the 2.25rem floor)              = 31px
+ *   rise  = half - top                = 21px           -> 24px
  */
 @media (width < 40rem) {
   :root {
@@ -247,6 +330,7 @@
 
     --album-lift: 31px;
     --album-stage-h: 288px;
+    --album-title-rise: 24px;
   }
 }
 
@@ -274,6 +358,7 @@
   --ink: #e8eeff;
   --ink-muted: #a0b0d8;
   --ink-label: #768ad6;
+  --ink-disco: var(--brand-light);
   --ink-dim: rgb(var(--brand-rgb) / 0.4);
   --ink-faint: #4a5a80;
   --ink-ghost: #2e3d66;
@@ -339,6 +424,7 @@
   --color-scrim: var(--surface-scrim);
 
   --color-ink: var(--ink);
+  --color-disco: var(--ink-disco);
   --color-ink-muted: var(--ink-muted);
   --color-ink-label: var(--ink-label);
   --color-ink-dim: var(--ink-dim);
@@ -473,7 +559,7 @@
 }
 
 /*
- * The ALBUMS -> MEDIA divider band. Exactly -50% because the track renders its
+ * The MEMBERS -> ALBUMS divider band. Exactly -50% because the track renders its
  * phrase list twice: at the end of one pass the second copy sits precisely
  * where the first began, so the loop has no seam.
  *
@@ -784,9 +870,397 @@ body {
 }
 
 /*
+ * The DISCOGRAPHY wordmark, on the ring's axis rather than above the section.
+ *
+ * `inset: 0` makes this box the ring's own, so its transform-origin IS the
+ * ring's centre. The two rotations are the inverses of the ring's, in reverse
+ * order, and with no translateZ the whole chain collapses to a pure translate:
+ *
+ *   translateY(-lift) . rotateX(t) . rotateY(a) . rotateY(-a) . rotateX(-t)
+ *     == translateY(-lift)
+ *
+ * So the plane ends up exactly parallel to the screen at Z = 0, with zero
+ * extent in Z. Every card is a billboarded plane parallel to it, and
+ * `preserve-3d` sorts parallel planes by depth — which is what makes the covers
+ * at the front of the ring paint OVER the word and the ones at the back paint
+ * behind it, with no z-index and nothing written per frame. `--ring-angle`
+ * inherits from `album-ring`, so it tracks the spin for free.
+ *
+ * The same "every term has its inverse" argument `album-slot` rests on: get the
+ * order backwards and the word leans instead of facing the camera.
+ *
+ * `--album-title-rise` lifts the word clear of the near cover, and its
+ * translateY is LAST for the same reason. By that point the rotations have
+ * already cancelled the ring's own, so the translate happens in screen space
+ * and the chain stays a pure vertical translation at Z = 0:
+ *
+ *   T(-lift) . Rx(t) . Ry(a) . Ry(-a) . Rx(-t) . T(-rise) == T(-(lift + rise))
+ *
+ * Put it FIRST and it lands inside the ring's rotations instead, moving along
+ * the ring's tilted, spinning Y axis — an axis with a Z component that varies
+ * with --ring-angle. The word would then drift towards and away from the camera
+ * as the ring turns and the occlusion would flicker, which reads as a bug in
+ * the depth sorting rather than a misplaced transform term.
+ *
+ * Deliberately NOT `transform-style: preserve-3d` — the subtree has to flatten
+ * into this plane. That is also what makes the reveal's leftover transform
+ * harmless (see AlbumRingTitle).
+ *
+ * `pointer-events: none` or this plane, which covers the whole stage, swallows
+ * every drag and card click meant for the ring beneath it.
+ */
+@utility album-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform:
+    rotateY(calc(-1 * var(--ring-angle, 0deg)))
+    rotateX(calc(-1 * var(--album-tilt)))
+    translateY(calc(-1 * var(--album-title-rise)));
+  pointer-events: none;
+  font-size: var(--album-title-size);
+}
+
+/*
  * The track list can outrun its box, and scrollbars are hidden site-wide — so
  * fade the last rows out to show there is more below.
  */
 @utility track-fade {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent 100%);
+}
+
+/*
+ * ALBUMS pins so GALLERY can rise over it. Bounded by the wrapper HomePage puts
+ * around the pair, so it releases at the end of GALLERY rather than sticking
+ * for the rest of the document.
+ *
+ * A sticky box taller than its viewport slot pins its top and hides its bottom,
+ * and the album ring is ~700px before padding — so on a short viewport the pin
+ * is dropped entirely rather than clipping the carousel. The effect is a
+ * flourish; being able to see the discography is not.
+ */
+@utility albums-pin {
+  position: sticky;
+  top: var(--chrome-h);
+}
+
+/*
+ * `top: auto` here is load-bearing, not tidying. `albums-pin` sets BOTH
+ * `position: sticky` and `top: var(--chrome-h)`; switching only the position
+ * leaves that `top` in force, and on a relative element it is an OFFSET rather
+ * than a sticky threshold — the section slides 108px down its own flow position and
+ * the wrapper shows through above it as a blank band. That is what this looked
+ * like on every phone.
+ *
+ * And `relative` rather than `static`: `z-index` applies only to positioned
+ * elements, so `static` would throw away the stacking context the section's
+ * `z-0` creates, and things inside ALBUMS could paint above GALLERY again.
+ */
+@media (height < 800px) {
+  .albums-pin {
+    position: relative;
+    top: auto;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   The GALLERY reel
+
+   A tall scroll track with a pinned panel inside it. `useReel` maps the page's
+   vertical scroll onto a `transform` on the strip through the staircase in
+   `gallery/reel.ts`, so the strip advances between frames and then holds still
+   while the page keeps scrolling. That hold is the dwell, and it is the reason
+   this is not a scroll-snap container: a snap stops on a frame and releases it
+   in the same instant, it can never pause on one.
+   -------------------------------------------------------------------------- */
+
+/*
+ * The scroll the reel is spent against. --gallery-frames is a count written by
+ * the component, because only React knows how many frames there are; every
+ * other number in here is a design value and stays in this file.
+ */
+@utility reel-track {
+  height: calc(var(--gallery-frames, 1) * var(--gallery-frame-scroll));
+}
+
+@utility reel-panel {
+  position: sticky;
+  top: var(--chrome-h);
+  height: calc(100vh - var(--chrome-h));
+  overflow: hidden;
+}
+
+@utility gallery-rail {
+  display: flex;
+  align-items: center;
+
+  /*
+   * Zero, and load-bearing. The slides paint their own backgrounds edge to edge
+   * and butt straight against each other — any gap here shows the section's
+   * ground through the seam, and the wipe from one slide to the next stops
+   * reading as one continuous surface.
+   */
+  gap: 0;
+
+  height: 100%;
+  width: max-content;
+
+  /*
+   * The offset parent for the slides. `useReel` measures each frame's centre
+   * with `offsetLeft`, which a transform does not disturb — so it never has to
+   * subtract the translation it is itself writing.
+   */
+  position: relative;
+
+  /*
+   * The strip is moved by `transform`, written from the loop, and there is
+   * deliberately no `overflow` and no `padding-inline` here any more.
+   *
+   * It used to be a scroll container the loop drove with `scrollLeft`, and the
+   * strip never moved: `scrollLeft` is clamped to a scroll range that only
+   * exists if the element really became scrollable, so it can fail silently.
+   * Centring came from `padding-inline: calc(50% - frame-w/2)` then; it is part
+   * of the offset now, which is one fewer thing to resolve wrongly. Clipping is
+   * `reel-panel`'s job and always was.
+   *
+   * No `transition` either — the loop writes the transform every frame and a
+   * transition would lag one behind and fight it, the same reason `album-ring`
+   * carries none.
+   */
+  will-change: transform;
+}
+
+@utility gallery-slide {
+  flex: 0 0 var(--gallery-slide-w);
+  height: 100%;
+
+  /*
+   * This slide's distance from the centre of the panel, in slide units: 0 while
+   * it is the one being held, growing as the reel moves past it.
+   *
+   * The loop writes ONE number, --reel-offset, on the rail. `GallerySlide`
+   * stamps each slide with its own --slide-i. Anything inside a slide that wants
+   * to move at its own rate derives from the subtraction below — the same
+   * arrangement `album-slot` uses against --ring-angle, and for the same reason:
+   * a derived value cannot drift out of step with the one it derives from,
+   * however many of them there are.
+   */
+  --slide-d: calc(var(--reel-offset, 0) - var(--slide-i, 0));
+}
+
+/*
+ * A photograph floating over a slide's backdrop, drifting at its own rate.
+ *
+ * depth 0 moves with the slide, positive lags behind it, negative runs ahead.
+ * Layers sharing a depth move as one and read as a single flat sheet, so spread
+ * them.
+ */
+@utility reel-layer {
+  transform: translate3d(
+    calc(var(--slide-d, 0) * var(--depth, 0) * var(--reel-parallax-span)),
+    0,
+    0
+  );
+  will-change: transform;
+}
+
+/*
+ * The reel itself stays under reduced motion — it is scroll-linked, so the
+ * reader controls every pixel of it. Differential layer drift is the part that
+ * genuinely makes people ill, so that is the part that stops.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .reel-layer {
+    transform: none;
+  }
+}
+
+/*
+ * The copy's entry is not CSS any more.
+ *
+ * It used to be a staggered fall driven by `[data-active]`. Every block now
+ * types itself out word by word with each word decoding as it lands, watched
+ * into view by `useReveal` and clocked by `useTypewriter` — see
+ * `SlideCopyBlock`. `.reel-copy` survives as the group's hook for
+ * `reel-copy-over` and for the phone fallback's width.
+ */
+/*
+ * Copy laid straight over a photograph, with no scrim under it.
+ *
+ * It stops following the theme and takes a fixed light pair plus a soft shadow,
+ * because legibility here depends on the picture, not on the reader's mode. The
+ * shadow is doing real work: on a pale image the light text would otherwise
+ * vanish, and this is cheaper and less intrusive than putting a panel back.
+ */
+@utility reel-copy-over {
+  --copy-ink: var(--ink-over);
+  --copy-ink-muted: var(--ink-over-muted);
+
+  /*
+   * GridLabel resolves its colour through `--ink-label`, so redefining that
+   * here carries the eyebrow and the label over with the rest of the block.
+   * Without it the heading goes light and the two HUD lines stay theme-dark,
+   * which reads as a mistake rather than a choice.
+   */
+  --ink-label: var(--ink-over);
+
+  text-shadow: 0 1px 12px var(--shadow-over);
+}
+
+/*
+ * The static fallback — and it is not optional.
+ *
+ * A pinned filmstrip several viewports tall does not work on a phone, so below
+ * 48rem the whole mechanism is unset: no track height, no pin, no transform.
+ * The frames become a plain vertical stack the page scrolls through normally.
+ *
+ * `prefers-reduced-motion` is deliberately NOT part of this query. The reel is
+ * scroll-linked — the reader controls every pixel and nothing plays on its own
+ * — so switching the section off for that preference silently served those
+ * users a different page. What it should flatten is `.reel-copy`'s transition,
+ * and the global `transition-duration: 0.01ms` rule already does.
+ *
+ * `useReel` watches this exact query string and stops driving when it matches.
+ * The two have to agree — change one and change the other.
+ */
+@media (width < 48rem) {
+  .reel-track {
+    height: auto;
+  }
+
+  .reel-panel {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+
+  .gallery-rail {
+    flex-direction: column;
+    align-items: stretch;
+    width: auto;
+    height: auto;
+    /* Less air above: the title no longer takes a screenful on its own. */
+    padding-block: 2.5rem 5rem;
+    padding-inline: 1.5rem;
+
+    /*
+     * Spacing is a MARGIN between siblings, not the rail's `gap`. A gap is one
+     * value for every seam, and the whole point here is that the seam after the
+     * title is smaller than the rest.
+     */
+    gap: 0;
+
+    /* The hook clears the inline transform too; this is the belt to that brace. */
+    transform: none;
+    will-change: auto;
+  }
+
+  .gallery-slide {
+    flex-basis: auto;
+    width: auto;
+    height: auto;
+    min-height: 70vh;
+  }
+
+  .gallery-slide + .gallery-slide {
+    margin-top: 4rem;
+  }
+
+  /*
+   * The title stacked is a heading, a label and a rule — a few hundred pixels.
+   * Holding it to the 70vh every photo slide gets left most of a screen empty
+   * and put the first photograph a scroll away from the words introducing it.
+   */
+  .gallery-slide[data-kind='title'] {
+    min-height: 0;
+  }
+
+  .gallery-slide[data-kind='title'] + .gallery-slide {
+    margin-top: 1.5rem;
+  }
+
+  /*
+   * Absolute placement tuned for a 100vw slide means nothing in a column, so the
+   * layers slide becomes its backdrop followed by its photographs in a grid.
+   */
+  .reel-layer {
+    position: static;
+    width: auto;
+    transform: none;
+  }
+
+  /*
+   * Every layout is a row of full-height parts on a wide screen. Stacked, a part
+   * has no height to size itself from, so the rows become columns and the plates
+   * go back to a plain block with an aspect ratio.
+   */
+  .gallery-slide > * {
+    height: auto;
+    min-height: inherit;
+  }
+
+  .gallery-slide .flex {
+    flex-wrap: wrap;
+    gap: 1.5rem;
+  }
+
+  .gallery-slide [class*='w-1/2'],
+  .gallery-slide [class*='w-['] {
+    width: 100%;
+  }
+
+  .gallery-slide .bg-media {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  /*
+   * The cover slide keeps its composition on a phone: a landscape photograph
+   * with the copy ON it, not a portrait crop with the copy underneath.
+   *
+   * It has to come after the blanket rules above and undo them one by one —
+   * they turn every layout's row into a column and force every plate portrait,
+   * which is right for the other four and wrong for this one. The slide takes
+   * its height from the picture's own ratio rather than the 70vh floor, so it
+   * stays a band rather than a screenful.
+   */
+  .gallery-slide[data-kind='cover'] {
+    min-height: 0;
+  }
+
+  .gallery-slide[data-kind='cover'] > * {
+    min-height: 0;
+  }
+
+  .gallery-slide[data-kind='cover'] .bg-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  /*
+   * `aspect-ratio` on the flex box that holds the copy is what gives the slide
+   * its height — the plate behind it is absolute and contributes none.
+   */
+  .gallery-slide[data-kind='cover'] .flex {
+    flex-wrap: nowrap;
+    aspect-ratio: 16 / 9;
+    height: auto;
+  }
+
+  /* The copy stays a column beside the picture's edge, not a full-width block. */
+  .gallery-slide[data-kind='cover'] .reel-copy {
+    width: 62%;
+  }
+
+  .reel-copy {
+    width: 100%;
+  }
+
 }

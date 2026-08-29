@@ -189,10 +189,11 @@ src/
     AnimationSection.tsx      01 VISUAL  — boot terminal + wordmark
     ConceptSection.tsx        02 CONCEPT — copy panels + orbital diagram + stats
     MembersSection.tsx        03 MEMBERS — roster grid
-    YouTubeSection.tsx        04 MEDIA   — MV embed
+    AlbumsSection.tsx         04 ALBUMS  — 3D album ring
+    GallerySection.tsx        05 GALLERY — scroll-pinned full-bleed slide reel
 
   pages/
-    HomePage.tsx              SectionBar + the four sections — the only page
+    HomePage.tsx              SectionBar + the five sections — the only page
 ```
 
 **Layering rule:** `pages → sections → components → {data, theme, hooks, types}`.
@@ -225,8 +226,10 @@ app.
 | Hover via `group-hover:` | No re-render on pointer move |
 | Fonts via `<link rel="preconnect">` in `index.html` | CSS `@import` is render-blocking and serialises the font fetch behind the stylesheet fetch |
 | Inline pre-paint theme script | No flash of wrong theme |
-| Single shared `IntersectionObserver` | One observer instead of four |
-| `loading="lazy"` on the YouTube iframe | The embed is below the fold |
+| Single shared `IntersectionObserver`, collapsed to a probe line | One observer instead of five, and immune to an occluded sticky section |
+| `loading="lazy"` on the gallery and roster images | Both sit below the fold |
+| The reel samples scroll into one rAF and stores only the active index in React | Six renders across the section, not sixty a second |
+| Parallax derived in CSS from one `--reel-offset` | One property write a frame however many layers |
 | `prefers-reduced-motion` guard | Stops seven infinite animations for users who ask |
 
 Production output is ~214 KB JS (67 KB gzip) and ~33 KB CSS (7 KB gzip).

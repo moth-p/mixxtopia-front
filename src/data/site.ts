@@ -6,9 +6,8 @@ export const SITE = {
   status: 'LIVE',
   debutLine: 'DEBUT 2022.02.22',
   badge: 'MIXXTOPIA',
-  copyright: '© 2022 JYP Entertainment. All rights reserved.',
-  credit: 'NMIXX :: JYP ENTERTAINMENT :: ALL RIGHTS RESERVED',
-  footerNote: 'NSWER FOREVER',
+  copyright: '© 2026 · All rights reserved.',
+  footerNote: 'FROM TAIWAN NSWER',
 } as const
 
 export const SECTION_TABS: SectionTab[] = [
@@ -16,7 +15,7 @@ export const SECTION_TABS: SectionTab[] = [
   { key: 'concept', label: 'CONCEPT', num: '02' },
   { key: 'members', label: 'MEMBERS', num: '03' },
   { key: 'albums', label: 'ALBUMS', num: '04' },
-  { key: 'youtube', label: 'MEDIA', num: '05' },
+  { key: 'gallery', label: 'GALLERY', num: '05' },
 ]
 
 export const LOADING = {
@@ -45,20 +44,6 @@ export const STATS = [
   { label: 'COLOR', value: '-' },
 ] as const
 
-export const FEATURED_VIDEO = {
-  id: 'x3QYXVN3Jnk',
-  title: 'DICE',
-  artist: 'NMIXX',
-  channel: 'JYP Entertainment',
-  barLabel: 'NMIXX OFFICIAL MV :: DICE',
-} as const
-
-export const VIDEO_META = [
-  { label: 'TITLE', value: FEATURED_VIDEO.title },
-  { label: 'ARTIST', value: FEATURED_VIDEO.artist },
-  { label: 'CHANNEL', value: FEATURED_VIDEO.channel },
-] as const
-
 export const HUD_LABELS = {
   topLeft: 'X: 0000 · Y: 0000',
   topRight: 'NMIXX :: UNIT 06',
@@ -66,5 +51,11 @@ export const HUD_LABELS = {
   bottomRight: 'STATUS: ACTIVE',
 } as const
 
-/** The divider band between ALBUMS and MEDIA. Repeated, not read once. */
+/** The divider band between MEMBERS and ALBUMS. Repeated, not read once. */
 export const MARQUEE_PHRASE = 'N ! MIXX ! Change Up'
+
+/**
+ * The ALBUMS wordmark, split across the two lines that sit on the ring's axis.
+ * Two lines rather than one so it clears the covers swinging past either side.
+ */
+export const ALBUMS_WORDMARK = ['DISCO', 'GRAPHY'] as const

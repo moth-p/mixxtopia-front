@@ -2,7 +2,7 @@ import { SkaterIcon } from '@/components/ui/SkaterIcon'
 import { MARQUEE_PHRASE } from '@/data/site'
 
 /**
- * The divider band between ALBUMS and MEDIA.
+ * The divider band between MEMBERS and ALBUMS.
  *
  * Deliberately not a section: it has no `id`, no `section-anchor`, and no entry
  * in SECTION_TABS. Those five tabs drive HomePage's scroll spy and are sized to
