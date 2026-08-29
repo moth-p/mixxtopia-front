@@ -109,7 +109,7 @@
   --surface-scrim: rgb(6 12 28 / 0.55);
 
   /*
-   * The veil over the GALLERY layers slide's backdrop, and deliberately NOT
+   * The veil over the EVENTS layers slide's backdrop, and deliberately NOT
    * --surface-scrim: that one is the member modal's, where 55% is right, and
    * this needs to leave a photograph readable as a photograph.
    *
@@ -262,26 +262,26 @@
   --album-stage-h: 480px;
 
   /*
-   * The GALLERY reel. Only the geometry is a token — the dwell ratio lives in
-   * `gallery/reel.ts`, the same split the carousel and the flight use.
+   * The EVENTS reel. Only the geometry is a token — the dwell ratio lives in
+   * `events/reel.ts`, the same split the carousel and the flight use.
    *
-   * --gallery-frame-scroll is the reel's pace: how much vertical scroll one
+   * --events-frame-scroll is the reel's pace: how much vertical scroll one
    * frame costs, travel plus dwell together. The section's whole height is this
    * times the frame count, so raising it makes the reel longer, not slower in
    * any other sense.
    *
-   * One slide is one screen, and --gallery-slide-w is a LENGTH rather than
+   * One slide is one screen, and --events-slide-w is a LENGTH rather than
    * 100%: the rail is `width: max-content`, so a percentage flex-basis resolves
    * against an indefinite width, falls back to content sizing, and every slide
    * silently shrinks to fit its contents. Scrollbars are hidden site-wide, so
    * 100vw and the panel's client width agree.
    */
-  --gallery-frame-scroll: 70vh;
-  --gallery-slide-w: 100vw;
+  --events-frame-scroll: 70vh;
+  --events-slide-w: 100vw;
 
   /* Breathing room inside a slide, for the layouts that are not full bleed. */
-  --gallery-slide-pad: clamp(2rem, 5vw, 5rem);
-  --gallery-gap: 3rem;
+  --events-slide-pad: clamp(2rem, 5vw, 5rem);
+  --events-gap: 3rem;
 
   /*
    * How far the layers slide's second plate sits below the first, stacked. Its
@@ -289,19 +289,19 @@
    * subject of the photograph behind it. The one number to change if the nudge
    * lands short or long.
    */
-  --gallery-layer-drop: 4rem;
+  --events-layer-drop: 4rem;
 
   /*
    * And how far the first plate is pulled in from the left edge, on top of the
    * slide's own padding — enough to sit closer to the middle than the plate
    * below it without becoming centred.
    */
-  --gallery-layer-nudge: 1.5rem;
-  --gallery-text-w: clamp(16rem, 26vw, 30rem);
+  --events-layer-nudge: 1.5rem;
+  --events-text-w: clamp(16rem, 26vw, 30rem);
 
   /*
    * How far a parallax layer travels per slide of scroll, at depth 1. Layers set
-   * their own --depth in `data/gallery.ts`; this is the one design value here,
+   * their own --depth in `data/events.ts`; this is the one design value here,
    * and being a viewport unit is what keeps the drift proportional to the screen
    * rather than to a pixel count that only looks right on one.
    */
@@ -855,7 +855,7 @@ body {
 }
 
 /*
- * Except the gallery, on a wide screen, where the reel is full-bleed.
+ * Except the events section, on a wide screen, where the reel is full-bleed.
  *
  * `jumpTo` scrolls with `scrollIntoView({ block: 'start' })`, which honours the
  * margin above — so a tab click would land the section's top 108px down, with
@@ -868,7 +868,7 @@ body {
  * its content, so the offset is right there.
  */
 @media (width >= 48rem) {
-  #gallery {
+  #events {
     scroll-margin-top: 0;
   }
 }
@@ -996,8 +996,8 @@ body {
 }
 
 /*
- * ALBUMS pins so GALLERY can rise over it. Bounded by the wrapper HomePage puts
- * around the pair, so it releases at the end of GALLERY rather than sticking
+ * ALBUMS pins so EVENTS can rise over it. Bounded by the wrapper HomePage puts
+ * around the pair, so it releases at the end of EVENTS rather than sticking
  * for the rest of the document.
  *
  * A sticky box taller than its viewport slot pins its top and hides its bottom,
@@ -1020,7 +1020,7 @@ body {
  *
  * And `relative` rather than `static`: `z-index` applies only to positioned
  * elements, so `static` would throw away the stacking context the section's
- * `z-0` creates, and things inside ALBUMS could paint above GALLERY again.
+ * `z-0` creates, and things inside ALBUMS could paint above EVENTS again.
  */
 @media (height < 800px) {
   .albums-pin {
@@ -1030,23 +1030,23 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   The GALLERY reel
+   The EVENTS reel
 
    A tall scroll track with a pinned panel inside it. `useReel` maps the page's
    vertical scroll onto a `transform` on the strip through the staircase in
-   `gallery/reel.ts`, so the strip advances between frames and then holds still
+   `events/reel.ts`, so the strip advances between frames and then holds still
    while the page keeps scrolling. That hold is the dwell, and it is the reason
    this is not a scroll-snap container: a snap stops on a frame and releases it
    in the same instant, it can never pause on one.
    -------------------------------------------------------------------------- */
 
 /*
- * The scroll the reel is spent against. --gallery-frames is a count written by
+ * The scroll the reel is spent against. --events-frames is a count written by
  * the component, because only React knows how many frames there are; every
  * other number in here is a design value and stays in this file.
  */
 @utility reel-track {
-  height: calc(var(--gallery-frames, 1) * var(--gallery-frame-scroll));
+  height: calc(var(--events-frames, 1) * var(--events-frame-scroll));
 }
 
 /*
@@ -1057,7 +1057,7 @@ body {
  * so when the bar slides away on a scroll down the strip it vacates is the
  * photograph you are looking at, and scrolling back up brings the bar over the
  * top of it. That works without any z-index here: the bar is `fixed z-40` and
- * `GallerySection` is `z-10`, with no stacking context between them and the
+ * `EventsSection` is `z-10`, with no stacking context between them and the
  * root, so the bar already outranks everything in the reel — and the section's
  * own `z-10` creates a context, so nothing inside can climb out over it.
  *
@@ -1076,7 +1076,7 @@ body {
   overflow: hidden;
 }
 
-@utility gallery-rail {
+@utility events-rail {
   display: flex;
   align-items: center;
 
@@ -1116,15 +1116,15 @@ body {
   will-change: transform;
 }
 
-@utility gallery-slide {
-  flex: 0 0 var(--gallery-slide-w);
+@utility events-slide {
+  flex: 0 0 var(--events-slide-w);
   height: 100%;
 
   /*
    * This slide's distance from the centre of the panel, in slide units: 0 while
    * it is the one being held, growing as the reel moves past it.
    *
-   * The loop writes ONE number, --reel-offset, on the rail. `GallerySlide`
+   * The loop writes ONE number, --reel-offset, on the rail. `EventsSlide`
    * stamps each slide with its own --slide-i. Anything inside a slide that wants
    * to move at its own rate derives from the subtraction below — the same
    * arrangement `album-slot` uses against --ring-angle, and for the same reason:
@@ -1254,7 +1254,7 @@ body {
     overflow: visible;
   }
 
-  .gallery-rail {
+  .events-rail {
     flex-direction: column;
     align-items: stretch;
     width: auto;
@@ -1275,14 +1275,14 @@ body {
     will-change: auto;
   }
 
-  .gallery-slide {
+  .events-slide {
     flex-basis: auto;
     width: auto;
     height: auto;
     min-height: 70vh;
   }
 
-  .gallery-slide + .gallery-slide {
+  .events-slide + .events-slide {
     margin-top: 4rem;
   }
 
@@ -1291,11 +1291,11 @@ body {
    * Holding it to the 70vh every photo slide gets left most of a screen empty
    * and put the first photograph a scroll away from the words introducing it.
    */
-  .gallery-slide[data-kind='title'] {
+  .events-slide[data-kind='title'] {
     min-height: 0;
   }
 
-  .gallery-slide[data-kind='title'] + .gallery-slide {
+  .events-slide[data-kind='title'] + .events-slide {
     margin-top: 1.5rem;
   }
 
@@ -1317,22 +1317,22 @@ body {
    * has no height to size itself from, so the rows become columns and the plates
    * go back to a plain block with an aspect ratio.
    */
-  .gallery-slide > * {
+  .events-slide > * {
     height: auto;
     min-height: inherit;
   }
 
-  .gallery-slide .flex {
+  .events-slide .flex {
     flex-wrap: wrap;
     gap: 1.5rem;
   }
 
-  .gallery-slide [class*='w-1/2'],
-  .gallery-slide [class*='w-['] {
+  .events-slide [class*='w-1/2'],
+  .events-slide [class*='w-['] {
     width: 100%;
   }
 
-  .gallery-slide .bg-media {
+  .events-slide .bg-media {
     position: relative;
     inset: auto;
     width: 100%;
@@ -1349,11 +1349,11 @@ body {
    * later positioned elements, painted above it. It looked like one broken
    * picture rather than a ground.
    *
-   * `.gallery-slide .reel-backdrop` MATCHES the specificity of the rule above
+   * `.events-slide .reel-backdrop` MATCHES the specificity of the rule above
    * and comes after it, which is the entire reason the plate carries a hook
    * class: `.reel-backdrop` alone loses the tie and nothing happens.
    */
-  .gallery-slide .reel-backdrop {
+  .events-slide .reel-backdrop {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -1367,7 +1367,7 @@ body {
    * across the slide at three different depths.
    *
    * Left, left, centred — the first plate pulled in from its edge by
-   * `--gallery-layer-nudge` so the two left-hand ones sit at different distances
+   * `--events-layer-nudge` so the two left-hand ones sit at different distances
    * from the column's edge rather than lining up as one block, and the last
    * centred in the column.
    *
@@ -1384,27 +1384,27 @@ body {
    * of the slide — behind the backdrop and the veil — so a positional selector
    * would silently swap sides the day anything is inserted before them.
    */
-  .gallery-slide[data-kind='layers'] .reel-layer {
+  .events-slide[data-kind='layers'] .reel-layer {
     width: 62%;
-    margin-inline: auto var(--gallery-slide-pad);
+    margin-inline: auto var(--events-slide-pad);
   }
 
-  .gallery-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
-    margin-inline: var(--gallery-slide-pad) auto;
+  .events-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
+    margin-inline: var(--events-slide-pad) auto;
   }
 
   /* `auto` both ends: centred in the column, whatever the plate's width is. */
-  .gallery-slide[data-kind='layers'] .reel-layer[data-layer='2'] {
+  .events-slide[data-kind='layers'] .reel-layer[data-layer='2'] {
     margin-inline: auto;
   }
 
   /* Clear of the slide's top edge, then spaced from each other. */
-  .gallery-slide[data-kind='layers'] .reel-layer[data-layer='0'] {
-    margin-top: var(--gallery-slide-pad);
-    margin-inline: calc(var(--gallery-slide-pad) + var(--gallery-layer-nudge)) auto;
+  .events-slide[data-kind='layers'] .reel-layer[data-layer='0'] {
+    margin-top: var(--events-slide-pad);
+    margin-inline: calc(var(--events-slide-pad) + var(--events-layer-nudge)) auto;
   }
 
-  .gallery-slide[data-kind='layers'] .reel-layer + .reel-layer {
+  .events-slide[data-kind='layers'] .reel-layer + .reel-layer {
     margin-top: 1.5rem;
   }
 
@@ -1421,8 +1421,8 @@ body {
    * plate where it is and eaten the gap between them; a margin keeps the
    * column's rhythm and costs only a little more slide height.
    */
-  .gallery-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
-    margin-top: var(--gallery-layer-drop);
+  .events-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
+    margin-top: var(--events-layer-drop);
   }
 
   /*
@@ -1443,7 +1443,7 @@ body {
    * `--float-y` defaults to 0, so with no hook running this is the identity
    * transform and the plates sit exactly where the layout puts them.
    */
-  .gallery-slide .reel-layer {
+  .events-slide .reel-layer {
     transform: translate3d(
       0,
       calc(var(--float-y, 0) * var(--depth, 0) * var(--reel-float-span)),
@@ -1461,7 +1461,7 @@ body {
    * writes `--float-y` under the preference); this is the brace to that belt.
    */
   @media (prefers-reduced-motion: reduce) {
-    .gallery-slide .reel-layer {
+    .events-slide .reel-layer {
       transform: none;
     }
   }
@@ -1479,18 +1479,18 @@ body {
    * its height from the picture's own ratio rather than the 70vh floor, so it
    * stays a band rather than a screenful.
    */
-  .gallery-slide[data-kind='cover'],
-  .gallery-slide[data-kind='video'] {
+  .events-slide[data-kind='cover'],
+  .events-slide[data-kind='video'] {
     min-height: 0;
   }
 
-  .gallery-slide[data-kind='cover'] > *,
-  .gallery-slide[data-kind='video'] > * {
+  .events-slide[data-kind='cover'] > *,
+  .events-slide[data-kind='video'] > * {
     min-height: 0;
   }
 
-  .gallery-slide[data-kind='cover'] .bg-media,
-  .gallery-slide[data-kind='video'] .bg-media {
+  .events-slide[data-kind='cover'] .bg-media,
+  .events-slide[data-kind='video'] .bg-media {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -1513,16 +1513,16 @@ body {
    * step. That read as the photograph zooming as the slide came into view, and
    * it is why `ScrambleWords` holds each word's box through its decode.
    */
-  .gallery-slide[data-kind='cover'] .flex,
-  .gallery-slide[data-kind='video'] .flex {
+  .events-slide[data-kind='cover'] .flex,
+  .events-slide[data-kind='video'] .flex {
     flex-wrap: nowrap;
     aspect-ratio: 16 / 9;
     height: auto;
   }
 
   /* The copy stays a column beside the picture's edge, not a full-width block. */
-  .gallery-slide[data-kind='cover'] .reel-copy,
-  .gallery-slide[data-kind='video'] .reel-copy {
+  .events-slide[data-kind='cover'] .reel-copy,
+  .events-slide[data-kind='video'] .reel-copy {
     width: 62%;
   }
 

@@ -32,7 +32,7 @@ export function StatementSlide({ copy }: { copy: SlideCopy }) {
   const typed = useTypewriter(running, revealed, COPY_STEP_MS)
 
   return (
-    <div className="grid size-full place-items-center p-(--gallery-slide-pad)">
+    <div className="grid size-full place-items-center p-(--events-slide-pad)">
       <div ref={ref} className="reel-copy max-w-4xl text-center">
         {copy.eyebrow && (
           <GridLabel text={copy.eyebrow} tone="strong" className="mb-6 block">

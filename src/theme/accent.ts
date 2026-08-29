@@ -6,10 +6,10 @@ export function accentVar(accent: Accent): string {
 }
 
 /**
- * Resolve a gallery slide's background tone to a CSS custom property.
+ * Resolve a events slide's background tone to a CSS custom property.
  *
  * The same slot-not-a-string arrangement as `accentVar`, for the same reason:
- * `data/gallery.ts` says which ground a slide sits on, never what colour that
+ * `data/events.ts` says which ground a slide sits on, never what colour that
  * is. `deep` maps to the card-deep surface, which is the darkest of the three
  * in both themes — the tones have to stay distinguishable either way round,
  * since it is the change of ground that separates one slide from the next.

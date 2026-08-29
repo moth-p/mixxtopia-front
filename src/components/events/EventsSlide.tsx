@@ -1,13 +1,13 @@
 import type { CSSProperties } from 'react'
-import { GalleryTitle } from '@/components/gallery/GalleryTitle'
-import { CoverSlide } from '@/components/gallery/slides/CoverSlide'
-import { DuoSlide } from '@/components/gallery/slides/DuoSlide'
-import { LayersSlide } from '@/components/gallery/slides/LayersSlide'
-import { SplitSlide } from '@/components/gallery/slides/SplitSlide'
-import { StatementSlide } from '@/components/gallery/slides/StatementSlide'
-import { VideoSlide } from '@/components/gallery/slides/VideoSlide'
+import { EventsTitle } from '@/components/events/EventsTitle'
+import { CoverSlide } from '@/components/events/slides/CoverSlide'
+import { DuoSlide } from '@/components/events/slides/DuoSlide'
+import { LayersSlide } from '@/components/events/slides/LayersSlide'
+import { SplitSlide } from '@/components/events/slides/SplitSlide'
+import { StatementSlide } from '@/components/events/slides/StatementSlide'
+import { VideoSlide } from '@/components/events/slides/VideoSlide'
 import { accentVar, slideTone } from '@/theme/accent'
-import type { Accent, GallerySlide as Slide } from '@/types'
+import type { Accent, EventsSlide as Slide } from '@/types'
 
 /** The accent a slide's rules and dividers take: its first photograph's. */
 function slideAccent(slide: Slide): Accent {
@@ -29,7 +29,7 @@ function slideAccent(slide: Slide): Accent {
 function SlideBody({ slide }: { slide: Slide }) {
   switch (slide.kind) {
     case 'title':
-      return <GalleryTitle />
+      return <EventsTitle />
     case 'cover':
       return <CoverSlide photo={slide.photo} copy={slide.copy} />
     case 'split':
@@ -55,8 +55,8 @@ function SlideBody({ slide }: { slide: Slide }) {
  *   slide. A slide with no `tone` paints nothing and the section shows through —
  *   deliberate for the title, and the reason `slideTone()` returns `undefined`
  *   rather than resolving a default.
- * The slide's index is NOT set here — it has to sit on the `.gallery-slide`
- * element itself, which `GalleryStrip` owns, because that is where `--slide-d`
+ * The slide's index is NOT set here — it has to sit on the `.events-slide`
+ * element itself, which `EventsStrip` owns, because that is where `--slide-d`
  * is computed.
  *
  * - **`--slide-accent`,** so a layout's rules and dividers pick up the colour of
@@ -65,7 +65,7 @@ function SlideBody({ slide }: { slide: Slide }) {
  * box with `useReveal` and runs its decode when it comes into view — which is
  * also the only thing that works on a phone, where the reel does not run.
  */
-export function GallerySlide({ slide }: { slide: Slide }) {
+export function EventsSlide({ slide }: { slide: Slide }) {
   const vars = {
     '--slide-accent': accentVar(slideAccent(slide)),
     background: slideTone(slide.tone),

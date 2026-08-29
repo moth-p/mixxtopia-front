@@ -10,13 +10,13 @@ import type { SectionKey } from '@/types'
  * see". The root margin collapses the viewport to a 1px band, so an entry is
  * intersecting exactly when the probe falls inside it.
  *
- * The ratio test this replaced could not survive the ALBUMS/GALLERY pair, in
+ * The ratio test this replaced could not survive the ALBUMS/EVENTS pair, in
  * two separate ways:
  *
- *   - A pinned ALBUMS reads as fully visible even while GALLERY is painted over
+ *   - A pinned ALBUMS reads as fully visible even while EVENTS is painted over
  *     the top of it. IntersectionObserver knows nothing about occlusion, so the
  *     tab stayed on 04 for the whole of 05.
- *   - GALLERY's scroll track is eight viewports tall, so its ratio never gets
+ *   - EVENTS's scroll track is eight viewports tall, so its ratio never gets
  *     near 10% and it could not have won a "most visible" contest at all.
  *
  * Ties are broken towards the LAST section in key order, which is the one

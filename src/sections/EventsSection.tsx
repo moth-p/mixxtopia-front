@@ -1,7 +1,7 @@
-import { GalleryStrip } from '@/components/gallery/GalleryStrip'
+import { EventsStrip } from '@/components/events/EventsStrip'
 
 /**
- * Section 05 — GALLERY. Replaced the MEDIA section's embedded music video.
+ * Section 05 — EVENTS. Replaced the MEDIA section's embedded music video.
  *
  * Two things about this element are load-bearing and neither is cosmetic.
  *
@@ -16,10 +16,10 @@ import { GalleryStrip } from '@/components/gallery/GalleryStrip'
  * land in the middle of the screen. The title lives inside the strip as slide
  * 0, which is why there is no `SectionHeader` here at all.
  */
-export function GallerySection() {
+export function EventsSection() {
   return (
-    <section id="gallery" className="section-anchor relative z-10 grid-bg-dense bg-alt">
-      <GalleryStrip />
+    <section id="events" className="section-anchor relative z-10 grid-bg-dense bg-alt">
+      <EventsStrip />
     </section>
   )
 }

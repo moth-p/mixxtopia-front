@@ -11,7 +11,7 @@ Companion docs: **`project-scope.md`** (what exists / what doesn't) and
 A single-page NMIXX brand site: React 19 + TypeScript + Tailwind CSS v4 + Vite 8.
 Blueprint / terminal-HUD aesthetic. Light and dark themes.
 
-One page, five scroll-linked sections (VISUAL, CONCEPT, MEMBERS, ALBUMS, GALLERY), behind a
+One page, five scroll-linked sections (VISUAL, CONCEPT, MEMBERS, ALBUMS, EVENTS), behind a
 boot loading gate. There are no other routes — see `project-scope.md` §5 for what is out of scope.
 
 ---
@@ -146,27 +146,27 @@ src/
   index.css        ★ the entire design system
   types.ts         shared types
   theme/           ThemeProvider.tsx, accent.ts (accentVar + slideTone)
-  data/            ★ all copy — site.ts, members.ts, albums.ts, gallery.ts
+  data/            ★ all copy — site.ts, members.ts, albums.ts, events.ts
   hooks/           useReveal.ts (scroll reveal), useCarousel.ts (album ring rotation),
                    useActiveSection.ts (scroll spy + jump), useHideOnScroll.ts,
                    useScrollToCentre.ts (centre a card before its panel opens),
-                   useReel.ts (scroll -> the gallery strip's transform),
+                   useReel.ts (scroll -> the events reel's transform),
                    useTypewriter.ts (word-by-word reveal clock),
                    viewport.ts (chromeHeight / prefersReducedMotion — not hooks)
   flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
-  gallery/         reel.ts (the dwell staircase — pure, no DOM, path.ts's sibling)
+  events/         reel.ts (the dwell staircase — pure, no DOM, path.ts's sibling)
   components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal,
                    ScrambleText, ScrambleWords
   components/albums/  AlbumCarousel, AlbumCard, AlbumPopover (the 3D ring)
-  components/gallery/ GalleryStrip, GallerySlide, GalleryTitle, PhotoPlate (the pinned reel)
+  components/events/ EventsStrip, EventsSlide, EventsTitle, PhotoPlate (the pinned reel)
     slides/           Cover, Split, Duo, Statement, Layers + SlideCopyBlock
   components/three/   SubmarineCanvas (WebGL sub — rendered from App, not a section)
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, AlbumsSection,
-                   GallerySection
+                   EventsSection
   pages/           HomePage
 public/
-  img/             albums/ · avatars/ · gallery/ — resolved through BASE_URL, never
+  img/             albums/ · avatars/ · events/ — resolved through BASE_URL, never
                    a leading slash
   models/          mechanical-submarine.glb — 3D assets live here, not in src/
 ```
@@ -329,7 +329,7 @@ one `RevealGroup` over the whole grid, staggered `0`–`5` from a module-scope `
 table. (A table rather than `index as RevealDelay`: the slots stop at 5, and a seventh member
 would index past `DELAY_CLASS` and write a literal `undefined` into the className.)
 `AnimationSection` is the hero and is deliberately left alone — it is above the fold and
-already owns the boot reveal. So is `GallerySection`: its copy is revealed by the reel's own
+already owns the boot reveal. So is `EventsSection`: its copy is revealed by the reel's own
 `[data-active]`, and a `Reveal` wrapper's `animation-fill-mode: both` transform would land on
 an ancestor of a `sticky` panel.
 
@@ -440,19 +440,19 @@ pass an element and a callback.
   box, the front of the ring is what lands in the middle, and the popover anchored to the
   stage's bottom-right stays on screen.
 
-## The gallery reel
+## The events reel
 
 Section 05 is a horizontal filmstrip driven by the page's **vertical** scroll. The section is
-a tall track (`--gallery-frames x --gallery-frame-scroll`, ~490vh at seven slides) whose inner
+a tall track (`--events-frames x --events-frame-scroll`, ~490vh at seven slides) whose inner
 panel is `position: sticky` at the **top of the viewport and a full `100vh` tall**; `useReel`
 maps scroll progress onto a `transform` on the strip through the staircase in
-`gallery/reel.ts`.
+`events/reel.ts`.
 
 **The panel is full-bleed under the chrome, and `useReel`'s span is that decision restated in
 JS.** The reel owns the whole screen: the nav and the section bar ride over it, so when the
 bar slides away on a scroll down the strip it vacates is the photograph, and scrolling back up
 brings the bar over the top of it. No z-index was needed for that — the bar is `fixed z-40`
-against `GallerySection`'s `z-10`, with no stacking context between them and the root, and
+against `EventsSection`'s `z-10`, with no stacking context between them and the root, and
 that `z-10` also means nothing inside the reel can climb out over the bar. What the change
 *did* need is the loop: `p` is derived from where the panel pins and how long it stays
 pinned (`track.offsetHeight - innerHeight`, and `-track.top`), and a sticky threshold cannot
@@ -460,16 +460,16 @@ be read back out of the DOM. Change `reel-panel`'s `top` or `height` and change 
 the same breath, or the strip finishes its travel before the panel releases and the last frame
 is snatched away early. Both used to subtract `--chrome-h`.
 
-**GALLERY is the one section whose landing offset is zero.** `section-anchor` gives every
+**EVENTS is the one section whose landing offset is zero.** `section-anchor` gives every
 section `scroll-margin-top: var(--chrome-h)` so a jump does not park a heading under the
 chrome, and `jumpTo`'s `scrollIntoView({ block: 'start' })` honours it — which for a
 full-bleed reel would land the section 108px down, unpinned, showing a strip of ALBUMS above
-the first frame as soon as the bar hid. `#gallery` overrides it to 0 above `48rem` only; on a
+the first frame as soon as the bar hid. `#events` overrides it to 0 above `48rem` only; on a
 phone the reel is a plain stack and the chrome really does cover its content.
 
 **A slide is one full screen, and they butt against each other with no gap.** Each paints its
 own background from a `tone` slot and the tones alternate, so the change of ground is what
-announces a new slide. `gallery-rail`'s `gap: 0` is load-bearing: any gap shows the section
+announces a new slide. `events-rail`'s `gap: 0` is load-bearing: any gap shows the section
 through the seam and the wipe stops reading as one continuous surface.
 
 **`tone` is optional, and omitting it is a state, not an oversight.** A slide with no tone
@@ -477,27 +477,27 @@ paints nothing and the section's own ground shows through — which is what the 
 wants. `slideTone()` returns `undefined` rather than resolving a default, so that state is
 reachable from the data. Two untoned neighbours would have no edge between them.
 
-**`--gallery-slide-w` is a length, not `100%`.** The rail is `width: max-content`, so a
+**`--events-slide-w` is a length, not `100%`.** The rail is `width: max-content`, so a
 percentage flex-basis resolves against an indefinite width, falls back to content sizing, and
 every slide silently shrinks to fit its contents — a unit bug that looks like a layout bug.
 
 **Slides are a discriminated union, not one template.** `kind` picks the layout — `title`,
 `cover`, `split`, `duo`, `statement`, `layers`, `video` — and different kinds genuinely take
 different numbers of photographs, which is what lets TypeScript insist a `duo` has exactly two.
-Adding a layout is a new `kind`, a component under `components/gallery/slides/`, and a case in
-`GallerySlide`'s switch. `GallerySlide` owns the ground and the accent so a layout never has to.
+Adding a layout is a new `kind`, a component under `components/events/slides/`, and a case in
+`EventsSlide`'s switch. `EventsSlide` owns the ground and the accent so a layout never has to.
 
 **The `video` frame is the cover slide with footage in it**, and `VideoPlate` is `PhotoPlate`'s
 sibling — same `bg-media` plate, same blueprint underlay, same `NO SIGNAL` fallback, which is
 what lets the frame exist before its file does. The file goes in **`public/video/`** (resolved
-through `galleryVideoUrl`, `BASE_URL` like every other asset) and must be **`.mp4`/H.264**:
+through `eventsVideoUrl`, `BASE_URL` like every other asset) and must be **`.mp4`/H.264**:
 Firefox will not play a `.mov` at all and Chrome is inconsistent, so a QuickTime file here is
 a video that works only on the machine it was tested on. Watch the size too — `public/` is
 copied verbatim into `dist`, and **GitHub rejects any file over 100 MB**, so an unconverted
 camera master fails the Pages push rather than merely being slow. The current frame came in at
 124 MB for 17 seconds and ships as 35 MB at 1920x1204.
 
-**Gallery filenames carry their frame number** — `slide-4-video.mp4` is frame 04,
+**Events filenames carry their frame number** — `slide-4-video.mp4` is frame 04,
 `slide-5-photo-*.jpg` is frame 05 — and that convention has a cost worth knowing before you
 insert a frame: everything after it shifts, so the files have to be renamed on disk and their
 `file` values updated with them. The eyebrows are hand-written copy and need renumbering by
@@ -549,13 +549,13 @@ inside a scroll listener is how the first version could end up delivering nothin
 — gating on an element the loop moves is what once wedged the flight off screen permanently.
 
 **Parallax inside a slide is one number, not one per layer.** The loop writes `--reel-offset`
-(the strip's position in slide units) on the rail; `GalleryStrip` stamps each `<li>` with its
-own `--slide-i`; `.gallery-slide` subtracts them into `--slide-d`, its distance from centre;
+(the strip's position in slide units) on the rail; `EventsStrip` stamps each `<li>` with its
+own `--slide-i`; `.events-slide` subtracts them into `--slide-d`, its distance from centre;
 and each `reel-layer` scales that by its own `--depth`. One write per frame however many
 layers exist, and a layer cannot drift out of step with its slide because both come from the
 same number — the same argument `album-slot` rests on against `--ring-angle`.
 
-**`--slide-i` has to sit on the `.gallery-slide` element itself.** `--slide-d` is computed
+**`--slide-i` has to sit on the `.events-slide` element itself.** `--slide-d` is computed
 there, so an index set on a child arrives too late and every slide resolves the same distance —
 which looks like the parallax working on one slide and nowhere else.
 
@@ -574,16 +574,16 @@ easing out of a stale value played a visible catch-up slide on the way back.
 
 **ScrollSmoother was considered for this and rejected.** It transforms `#smooth-content`,
 which makes it a containing block: `position: fixed` has to move outside the wrapper and
-`position: sticky` inside stops behaving. The reel's pinned panel, ALBUMS-eaten-by-GALLERY,
+`position: sticky` inside stops behaving. The reel's pinned panel, ALBUMS-eaten-by-EVENTS,
 Nav, SectionBar and MemberModal are all one or the other, so the plugin costs a rebuild of
 every scroll mechanism on the page to buy one attribute.
 
 **The float is an opt-in, not a property of one slide.** Any plate that carries `reel-layer`
 and a `--depth` trails the scroll and settles: on a wide screen it rides `--slide-d-float`,
-which `.gallery-slide` computes for *every* slide from the damped offset, and at phone width
+which `.events-slide` computes for *every* slide from the damped offset, and at phone width
 it rides `--float-y` — but that half is per-slide, so a slide also has to mount
 `useLayerFloat` on its root to get it there. Frames 03 and 05 both do. The layers slide's
-depths are authored in `data/gallery.ts` because that slide authors its plates; the duo's are
+depths are authored in `data/events.ts` because that slide authors its plates; the duo's are
 constants in `DuoSlide`, because its composition is fixed in the component beside the widths
 and heights they scale against.
 
@@ -672,7 +672,7 @@ scrambling word is not the word: ScrambleText preserves the character *count*, n
 so a word left in flow rewrote its line's breaks on every frame it churned and the block's
 height oscillated for as long as the block was typing. Each word is sized by an invisible copy
 of itself now, with the decode laid over the top out of flow. What made that visible was the
-GALLERY cover slide on a phone: its `aspect-ratio: 16/9` band is floored by its min-content
+EVENTS cover slide on a phone: its `aspect-ratio: 16/9` band is floored by its min-content
 height, so the band is as tall as the copy, and the photograph is `inset: 0` behind it — every
 reflow re-cropped the picture and the whole slide appeared to zoom as it scrolled in.
 
@@ -713,17 +713,17 @@ which silently served those users a different page. What the preference should f
 change one and change the other.
 
 A photo whose file is missing drops its `<img>` and leaves a `bg-media` plate with a NO SIGNAL
-label — `PhotoPlate` owns that for every layout. `public/img/gallery/` ships empty, and that is
+label — `PhotoPlate` owns that for every layout. `public/img/events/` ships empty, and that is
 what makes the reel reviewable before any photograph exists; it matters more with full-bleed
 slides, not less, since a missing cover is now a whole screen. The copy is lorem ipsum.
 
 ---
 
-## ALBUMS is eaten by GALLERY
+## ALBUMS is eaten by EVENTS
 
 `HomePage` wraps the two sections in **one containing block**, and that wrapper is the whole
 trick. `sticky` is bounded by its parent's box, so ALBUMS pins until the bottom of the wrapper
-— which is the end of GALLERY. GALLERY is the later sibling with `z-10` and an **opaque**
+— which is the end of EVENTS. EVENTS is the later sibling with `z-10` and an **opaque**
 background, so it rises over a section that has stopped moving and covers it. Split them back
 into two siblings and ALBUMS unpins the instant its own box ends, which is the moment the
 effect would have to start.
@@ -733,13 +733,13 @@ effect would have to start.
   `calc(100vh - var(--chrome-h))`.
 - **Below 800px of viewport height the pin is dropped**, not clipped. The flourish is worth
   less than being able to see the discography.
-- **`z-0` creates a stacking context.** Nothing inside ALBUMS can paint above GALLERY any
+- **`z-0` creates a stacking context.** Nothing inside ALBUMS can paint above EVENTS any
   more. Nav (z-50), SectionBar (z-40) and MemberModal (z-60) all sit outside it.
 
 **The scroll spy had to change for this, and that is the easiest thing to miss.**
 `useActiveSection` used to pick the section with the highest intersection ratio, which both new
-behaviours defeat: a pinned ALBUMS reads as fully visible even while GALLERY is painted over it
-(IntersectionObserver knows nothing about occlusion), and GALLERY's eight-viewport track never
+behaviours defeat: a pinned ALBUMS reads as fully visible even while EVENTS is painted over it
+(IntersectionObserver knows nothing about occlusion), and EVENTS's eight-viewport track never
 gets near 10%. It now collapses the root margin to a 1px band at 40% of the space below the
 chrome and asks "does this section's box cross the probe line?", breaking ties towards the
 **last** section in key order — the one painted on top. The observer is rebuilt on resize,

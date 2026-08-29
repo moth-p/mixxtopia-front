@@ -1,11 +1,11 @@
 import { useState, type CSSProperties } from 'react'
 import { GridLabel } from '@/components/ui/GridLabel'
-import { galleryPhotoUrl } from '@/data/gallery'
+import { eventsPhotoUrl } from '@/data/events'
 import { accentVar } from '@/theme/accent'
-import type { GalleryPhoto } from '@/types'
+import type { EventsPhoto } from '@/types'
 
 interface PhotoPlateProps {
-  photo: GalleryPhoto
+  photo: EventsPhoto
   /**
    * Stretch to the whole positioned ancestor instead of sitting in flow.
    *
@@ -30,7 +30,7 @@ interface PhotoPlateProps {
 /**
  * One photograph, with the fallback that lets the reel exist before the photos do.
  *
- * `public/img/gallery/` ships empty, and a missing file would otherwise render
+ * `public/img/events/` ships empty, and a missing file would otherwise render
  * the browser's broken-image glyph. Dropping the `<img>` on `onError` leaves the
  * `bg-media` plate with its blueprint underlay and a NO SIGNAL label — which
  * matters more now than it did, not less: a missing cover is a whole screen.
@@ -66,7 +66,7 @@ export function PhotoPlate({
         </div>
       ) : (
         <img
-          src={galleryPhotoUrl(photo)}
+          src={eventsPhotoUrl(photo)}
           alt={photo.alt}
           loading="lazy"
           decoding="async"

@@ -18,7 +18,7 @@ export function GridLabel({
   text: string
   /**
    * Rendered instead of `text`, for a caller that needs to wrap the string —
-   * `<ScrambleText>`, in the gallery. `text` stays required and is what that
+   * `<ScrambleText>`, in the events reel. `text` stays required and is what that
    * wrapper is given, so the label always has its real content to fall back on
    * and no call site can pass markup with nothing to read.
    */

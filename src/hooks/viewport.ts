@@ -26,7 +26,7 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * Below this width the GALLERY reel is off and `index.css` stacks the frames
+ * Below this width the EVENTS reel is off and `index.css` stacks the frames
  * instead: a pinned horizontal filmstrip several viewports tall does not work on
  * a phone. Every mechanism that has to know which arrangement is live reads this
  * one string — `useReel`, which stops driving, and `useLayerFloat`, which only

@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '@/hooks/viewport'
  * Reveals `count` items one at a time while `active` is true.
  *
  * Returns how many have landed so far. The caller decides what an item is —
- * `GalleryTitle` uses one word — and what "landed" looks like; this only owns
+ * `EventsTitle` uses one word — and what "landed" looks like; this only owns
  * the clock.
  *
  * Motion constants live here rather than in `index.css`, the same split
@@ -14,7 +14,7 @@ import { prefersReducedMotion } from '@/hooks/viewport'
  */
 
 /**
- * Milliseconds between words for a short display line — the gallery's title.
+ * Milliseconds between words for a short display line — the events reel's title.
  *
  * Deliberately shorter than the scramble each word runs on arrival, so the
  * decodes overlap and the line rolls out rather than stuttering word by

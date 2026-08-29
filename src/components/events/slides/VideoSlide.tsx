@@ -1,6 +1,6 @@
-import { VideoPlate } from '@/components/gallery/VideoPlate'
-import { SlideCopyBlock } from '@/components/gallery/slides/SlideCopyBlock'
-import type { GalleryVideo, SlideCopy } from '@/types'
+import { VideoPlate } from '@/components/events/VideoPlate'
+import { SlideCopyBlock } from '@/components/events/slides/SlideCopyBlock'
+import type { EventsVideo, SlideCopy } from '@/types'
 
 /**
  * Footage filling the whole slide, with the copy laid over its right side.
@@ -18,13 +18,13 @@ import type { GalleryVideo, SlideCopy } from '@/types'
  * position of its own and two of those on one element are resolved by CSS source
  * order, not by the order they appear in the string.
  */
-export function VideoSlide({ video, copy }: { video: GalleryVideo; copy: SlideCopy }) {
+export function VideoSlide({ video, copy }: { video: EventsVideo; copy: SlideCopy }) {
   return (
     <div className="relative size-full">
       <VideoPlate video={video} fill />
 
-      <div className="relative flex size-full items-center justify-end p-(--gallery-slide-pad)">
-        <SlideCopyBlock copy={copy} over align="right" className="w-(--gallery-text-w)" />
+      <div className="relative flex size-full items-center justify-end p-(--events-slide-pad)">
+        <SlideCopyBlock copy={copy} over align="right" className="w-(--events-text-w)" />
       </div>
     </div>
   )

@@ -1,7 +1,7 @@
-import type { GalleryPhoto, GallerySlide, GalleryVideo } from "@/types";
+import type { EventsPhoto, EventsSlide, EventsVideo } from "@/types";
 
 /**
- * The GALLERY reel, as authored slides.
+ * The EVENTS reel, as authored slides.
  *
  * Each entry is one full-bleed screen. `kind` picks the layout, and different
  * kinds take different numbers of photographs — that is the whole reason this
@@ -13,7 +13,7 @@ import type { GalleryPhoto, GallerySlide, GalleryVideo } from "@/types";
  * gap, so the change of ground is what announces a new one.
  *
  * The copy is LOREM IPSUM placeholder. The photographs are not: every one of
- * them names a real file in `public/img/gallery/`, and the numbered placeholders
+ * them names a real file in `public/img/events/`, and the numbered placeholders
  * the reel was built against are gone. A missing file still renders as a
  * `NO SIGNAL` plate (see `PhotoPlate`) rather than the browser's broken-image
  * glyph — that fallback is the guard against a bad path now, rather than the
@@ -29,7 +29,7 @@ import type { GalleryPhoto, GallerySlide, GalleryVideo } from "@/types";
  * track's height and the reel's pacing both derive from `SLIDES.length`.
  */
 
-export const SLIDES: GallerySlide[] = [
+export const SLIDES: EventsSlide[] = [
   {
     /*
      * No `tone`, deliberately: the title is type on its own and sits on the
@@ -46,7 +46,7 @@ export const SLIDES: GallerySlide[] = [
     photo: {
       id: "slide-1",
       file: "slide-1-photo.jpg",
-      alt: "NMIXX, the opening photograph of the gallery",
+      alt: "NMIXX, the opening photograph of the events reel",
       accent: "brand",
     },
     copy: {
@@ -68,7 +68,7 @@ export const SLIDES: GallerySlide[] = [
     photo: {
       id: "slide-2",
       file: "slide-2-photo.JPG",
-      alt: "NMIXX, the second photograph of the gallery",
+      alt: "NMIXX, the second photograph of the events reel",
       accent: "brand-mid",
     },
     copy: {
@@ -169,7 +169,7 @@ export const SLIDES: GallerySlide[] = [
      * treatment.
      *
      * The number in the filename is this slide's FRAME number, which every file
-     * in the gallery follows. It is a convention with a cost: inserting this
+     * in the events reel follows. It is a convention with a cost: inserting this
      * frame made the duo's photographs frame 05, and they had to be renamed on
      * disk to match. Insert another and the same is true again — the rename is
      * part of the change, not an afterthought.
@@ -184,7 +184,7 @@ export const SLIDES: GallerySlide[] = [
     video: {
       id: "film",
       file: "slide-4-video.mp4",
-      alt: "NMIXX in motion, the gallery's moving frame",
+      alt: "NMIXX in motion, the events reel's moving frame",
       accent: "brand",
     },
     copy: {
@@ -237,21 +237,21 @@ export const SLIDES: GallerySlide[] = [
  * GitHub Pages. The same trap `albumCoverUrl` and `MODEL_URL` document — it
  * only shows in production, so a local build looks fine either way.
  */
-export const galleryPhotoUrl = (photo: GalleryPhoto) =>
-  galleryPosterUrl(photo.file);
+export const eventsPhotoUrl = (photo: EventsPhoto) =>
+  eventsPosterUrl(photo.file);
 
 /**
  * The same directory by filename rather than by photograph, for a video's
- * poster — a still that belongs beside the gallery's images but is not itself a
- * slide's photograph. `galleryPhotoUrl` goes through here, so there is one place
+ * poster — a still that belongs beside the events reel's images but is not itself a
+ * slide's photograph. `eventsPhotoUrl` goes through here, so there is one place
  * that knows where these files live.
  */
-export const galleryPosterUrl = (file: string) =>
-  `${import.meta.env.BASE_URL}img/gallery/${file}`;
+export const eventsPosterUrl = (file: string) =>
+  `${import.meta.env.BASE_URL}img/events/${file}`;
 
 /**
  * And the video, which lives in `public/video/` rather than under `img/`.
  * Same `BASE_URL` rule and the same trap it avoids.
  */
-export const galleryVideoUrl = (video: GalleryVideo) =>
+export const eventsVideoUrl = (video: EventsVideo) =>
   `${import.meta.env.BASE_URL}video/${video.file}`;

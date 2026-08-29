@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { lerp, reelOffset } from '@/gallery/reel'
+import { lerp, reelOffset } from '@/events/reel'
 import { STATIC_REEL_QUERY } from '@/hooks/viewport'
 
 /**
- * Drives the GALLERY reel: the page's vertical scroll moves the strip sideways.
+ * Drives the EVENTS reel: the page's vertical scroll moves the strip sideways.
  *
  * A rAF loop that runs while the section is on screen and sleeps when it is
  * not, the shape `SubmarineCanvas` uses for the flight. An earlier version
@@ -130,7 +130,7 @@ export function useReel() {
     /*
      * The strip's position in SLIDE UNITS, for anything inside a slide that
      * wants to move at its own rate. One write, however many slides and layers
-     * there are: `GallerySlide` gives each slide its own `--slide-i`, CSS
+     * there are: `EventsSlide` gives each slide its own `--slide-i`, CSS
      * subtracts to get `--slide-d`, and each `reel-layer` scales that by its own
      * `--depth`. The same arrangement `--ring-angle` uses for the album ring,
      * and for the same reason — derived values cannot drift out of step with the

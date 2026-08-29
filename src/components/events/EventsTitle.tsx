@@ -5,7 +5,7 @@ import { ScrambleWords } from '@/components/ui/ScrambleWords'
 import { useReveal } from '@/hooks/useReveal'
 import { TITLE_STEP_MS, useTypewriter } from '@/hooks/useTypewriter'
 
-const EYEBROW = 'SECTION 05 :: GALLERY'
+const EYEBROW = 'SECTION 05 :: EVENTS'
 const LINES = ["I'll Be", 'Moving', 'On'] as const
 
 /** Shorter than the boot log's 1.1s: four words at display size, not eight rows. */
@@ -42,7 +42,7 @@ const WORD_COUNT = LINES.reduce((n, line) => n + line.split(' ').length, 0)
  * does not run at all, so a reel-driven decode would never fire there.
  * `useReveal` is repeatable, so scrolling away and back replays it.
  */
-export function GalleryTitle() {
+export function EventsTitle() {
   const { ref, revealed } = useReveal<HTMLDivElement>()
   const typed = useTypewriter(WORD_COUNT, revealed, TITLE_STEP_MS)
 

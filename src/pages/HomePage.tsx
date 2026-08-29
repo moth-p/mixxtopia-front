@@ -7,7 +7,7 @@ import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { AlbumsSection } from "@/sections/AlbumsSection";
 import { AnimationSection } from "@/sections/AnimationSection";
 import { ConceptSection } from "@/sections/ConceptSection";
-import { GallerySection } from "@/sections/GallerySection";
+import { EventsSection } from "@/sections/EventsSection";
 import { MembersSection } from "@/sections/MembersSection";
 import type { SectionKey } from "@/types";
 
@@ -36,9 +36,9 @@ export function HomePage() {
 
       {/*
         One containing block for the pair, and that is the whole trick behind
-        GALLERY eating ALBUMS. `sticky` is bounded by its parent's box, so
+        EVENTS eating ALBUMS. `sticky` is bounded by its parent's box, so
         ALBUMS pins until the bottom of this wrapper — which is the end of
-        GALLERY. GALLERY is the later sibling with the higher z-index and an
+        EVENTS. EVENTS is the later sibling with the higher z-index and an
         opaque background, so it rises over a section that has stopped moving
         and covers it completely. Split them back into two siblings and ALBUMS
         unpins the instant its own box ends, which is the moment the effect
@@ -47,7 +47,7 @@ export function HomePage() {
       <div className="relative">
         <AlbumsSection />
         <MarqueeBand />
-        <GallerySection />
+        <EventsSection />
       </div>
     </>
   );

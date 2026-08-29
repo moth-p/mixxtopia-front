@@ -1,6 +1,6 @@
-import { PhotoPlate } from '@/components/gallery/PhotoPlate'
-import { SlideCopyBlock } from '@/components/gallery/slides/SlideCopyBlock'
-import type { GalleryPhoto, SlideCopy } from '@/types'
+import { PhotoPlate } from '@/components/events/PhotoPlate'
+import { SlideCopyBlock } from '@/components/events/slides/SlideCopyBlock'
+import type { EventsPhoto, SlideCopy } from '@/types'
 
 /**
  * One photograph filling the whole slide, with the copy laid over its right side.
@@ -17,13 +17,13 @@ import type { GalleryPhoto, SlideCopy } from '@/types'
  * slide's copy a full screen below the fold, where it looked like it had simply
  * never rendered, and it is the same collision `Dot` hit before it.
  */
-export function CoverSlide({ photo, copy }: { photo: GalleryPhoto; copy: SlideCopy }) {
+export function CoverSlide({ photo, copy }: { photo: EventsPhoto; copy: SlideCopy }) {
   return (
     <div className="relative size-full">
       <PhotoPlate photo={photo} fill />
 
-      <div className="relative flex size-full items-center justify-end p-(--gallery-slide-pad)">
-        <SlideCopyBlock copy={copy} over align="right" className="w-(--gallery-text-w)" />
+      <div className="relative flex size-full items-center justify-end p-(--events-slide-pad)">
+        <SlideCopyBlock copy={copy} over align="right" className="w-(--events-text-w)" />
       </div>
     </div>
   )

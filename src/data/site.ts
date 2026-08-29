@@ -15,7 +15,7 @@ export const SECTION_TABS: SectionTab[] = [
   { key: 'concept', label: 'CONCEPT', num: '02' },
   { key: 'members', label: 'MEMBERS', num: '03' },
   { key: 'albums', label: 'ALBUMS', num: '04' },
-  { key: 'gallery', label: 'GALLERY', num: '05' },
+  { key: 'events', label: 'EVENTS', num: '05' },
 ]
 
 export const LOADING = {

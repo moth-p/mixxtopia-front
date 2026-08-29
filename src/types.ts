@@ -1,7 +1,7 @@
 export type Theme = 'light' | 'dark'
 
 /** Scroll-linked sections of the home page. */
-export type SectionKey = 'animation' | 'concept' | 'members' | 'albums' | 'gallery'
+export type SectionKey = 'animation' | 'concept' | 'members' | 'albums' | 'events'
 
 /**
  * Brand accent slot. Components resolve this to `var(--brand-*)` via
@@ -41,11 +41,11 @@ export interface Album {
   tracks: Track[]
 }
 
-/** One image in the gallery. The words belong to the slide that arranges it. */
-export interface GalleryPhoto {
+/** One image in the events reel. The words belong to the slide that arranges it. */
+export interface EventsPhoto {
   /** Stable React key. */
   id: string
-  /** Filename in `public/img/gallery/`. Resolved by `galleryPhotoUrl()`. */
+  /** Filename in `public/img/events/`. Resolved by `eventsPhotoUrl()`. */
   file: string
   /** Real alt text. It sits on the <img>: nothing in a slide is interactive. */
   alt: string
@@ -63,17 +63,17 @@ export interface SlideCopy {
 }
 
 /**
- * One video in the gallery. Silent, looping, and played only while on screen —
- * see `VideoPlate` for the contract, and `data/gallery.ts` for where the file
+ * One video in the events reel. Silent, looping, and played only while on screen —
+ * see `VideoPlate` for the contract, and `data/events.ts` for where the file
  * lives.
  */
-export interface GalleryVideo {
+export interface EventsVideo {
   /** Stable React key. Also what the file is named after — see the data file. */
   id: string
-  /** Filename in `public/video/`. Resolved by `galleryVideoUrl()`. */
+  /** Filename in `public/video/`. Resolved by `eventsVideoUrl()`. */
   file: string
   /**
-   * Still frame, a filename in `public/img/gallery/`. Optional, and worth
+   * Still frame, a filename in `public/img/events/`. Optional, and worth
    * supplying: it is what a reader who asked for reduced motion sees instead of
    * the footage, and what shows before the first frame has decoded.
    */
@@ -94,7 +94,7 @@ export interface GalleryVideo {
  * further behind it, negative values run ahead. Placement is given as CSS
  * lengths so a layout can be tuned without touching the component.
  */
-export interface LayerPhoto extends GalleryPhoto {
+export interface LayerPhoto extends EventsPhoto {
   depth: number
   x: string
   y: string
@@ -117,20 +117,20 @@ export interface LayerPhoto extends GalleryPhoto {
 export type SlideTone = 'page' | 'alt' | 'deep'
 
 /**
- * One full-bleed slide of the GALLERY reel.
+ * One full-bleed slide of the EVENTS reel.
  *
  * A discriminated union rather than one template with optional fields: the
  * layouts genuinely differ in how many photographs they take, and `kind` is
  * what lets TypeScript insist a `duo` has exactly two.
  */
-export type GallerySlide =
+export type EventsSlide =
   | { id: string; kind: 'title'; tone?: SlideTone }
-  | { id: string; kind: 'cover'; tone?: SlideTone; photo: GalleryPhoto; copy: SlideCopy }
+  | { id: string; kind: 'cover'; tone?: SlideTone; photo: EventsPhoto; copy: SlideCopy }
   | {
       id: string
       kind: 'split'
       tone?: SlideTone
-      photo: GalleryPhoto
+      photo: EventsPhoto
       copy: SlideCopy
       /** Which side the photograph takes. Defaults to the left. */
       side?: 'left' | 'right'
@@ -139,7 +139,7 @@ export type GallerySlide =
       id: string
       kind: 'duo'
       tone?: SlideTone
-      photos: [GalleryPhoto, GalleryPhoto]
+      photos: [EventsPhoto, EventsPhoto]
       copy: SlideCopy
     }
   | { id: string; kind: 'statement'; tone?: SlideTone; copy: SlideCopy }
@@ -147,14 +147,14 @@ export type GallerySlide =
       id: string
       kind: 'video'
       tone?: SlideTone
-      video: GalleryVideo
+      video: EventsVideo
       copy: SlideCopy
     }
   | {
       id: string
       kind: 'layers'
       tone?: SlideTone
-      backdrop: GalleryPhoto
+      backdrop: EventsPhoto
       layers: LayerPhoto[]
       copy: SlideCopy
     }

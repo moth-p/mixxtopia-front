@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { GridLabel } from '@/components/ui/GridLabel'
-import { galleryPosterUrl, galleryVideoUrl } from '@/data/gallery'
+import { eventsPosterUrl, eventsVideoUrl } from '@/data/events'
 import { useReveal } from '@/hooks/useReveal'
 import { prefersReducedMotion } from '@/hooks/viewport'
 import { accentVar } from '@/theme/accent'
-import type { GalleryVideo } from '@/types'
+import type { EventsVideo } from '@/types'
 
 interface VideoPlateProps {
-  video: GalleryVideo
+  video: EventsVideo
   /**
    * Stretch to the whole positioned ancestor instead of sitting in flow.
    *
@@ -100,8 +100,8 @@ export function VideoPlate({ video, fill = false, className = '', style }: Video
       ) : (
         <video
           ref={videoRef}
-          src={galleryVideoUrl(video)}
-          poster={video.poster ? galleryPosterUrl(video.poster) : undefined}
+          src={eventsVideoUrl(video)}
+          poster={video.poster ? eventsPosterUrl(video.poster) : undefined}
           aria-label={video.alt}
           muted
           loop

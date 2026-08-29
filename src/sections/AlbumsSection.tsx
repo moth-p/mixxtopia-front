@@ -4,9 +4,9 @@ import { ALBUMS } from '@/data/albums'
 export function AlbumsSection() {
   return (
     /*
-      `sticky` + `z-0`: ALBUMS holds still while GALLERY rises over it. The pin
+      `sticky` + `z-0`: ALBUMS holds still while EVENTS rises over it. The pin
       is bounded by the wrapper HomePage puts around the two, so it releases at
-      the end of GALLERY.
+      the end of EVENTS.
 
       `py-12` rather than `py-20` because a sticky box taller than its viewport
       slot pins its top and hides its bottom — the 480px stage has to fit inside
@@ -15,7 +15,7 @@ export function AlbumsSection() {
       freed ~200px here, so this has more headroom than it used to, not less.
 
       `z-0` creates a stacking context. Nothing inside this section can paint
-      above GALLERY any more; the nav (z-50), section bar (z-40) and member
+      above EVENTS any more; the nav (z-50), section bar (z-40) and member
       modal (z-60) all sit outside it and are unaffected. `sticky` is a
       positioned value, so `z-0` bites without needing `relative`.
 

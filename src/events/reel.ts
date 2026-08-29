@@ -1,7 +1,7 @@
 import { clamp01, smoothstep } from '@/flight/path'
 
 /**
- * The GALLERY reel's choreography maths.
+ * The EVENTS reel's choreography maths.
  *
  * A peer of `flight/path.ts`, and deliberately the same shape: pure functions,
  * no DOM, no React, and every tuning knob in this one file. The section's

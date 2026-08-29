@@ -1,18 +1,18 @@
 import type { CSSProperties } from 'react'
-import { PhotoPlate } from '@/components/gallery/PhotoPlate'
-import { SlideCopyBlock } from '@/components/gallery/slides/SlideCopyBlock'
+import { PhotoPlate } from '@/components/events/PhotoPlate'
+import { SlideCopyBlock } from '@/components/events/slides/SlideCopyBlock'
 import { useLayerFloat } from '@/hooks/useLayerFloat'
-import type { GalleryPhoto, SlideCopy } from '@/types'
+import type { EventsPhoto, SlideCopy } from '@/types'
 
 interface DuoSlideProps {
-  photos: [GalleryPhoto, GalleryPhoto]
+  photos: [EventsPhoto, EventsPhoto]
   copy: SlideCopy
 }
 
 /**
  * How far each plate trails the scroll, as a multiple of the float's span.
  *
- * These live HERE rather than in `data/gallery.ts`, which is where the layers
+ * These live HERE rather than in `data/events.ts`, which is where the layers
  * slide keeps its depths, and the difference is the point: a `layers` slide
  * authors its plates in the data — how many, where, how big, how deep — while
  * this composition is fixed in the component, which already hard-codes the two
@@ -25,7 +25,7 @@ interface DuoSlideProps {
  *
  * The size is chosen against the GAP, not the slide. What could collide is the
  * difference between them: (0.3 - 0.18) x --reel-parallax-span is about 24px at
- * 1440, against a --gallery-gap of 48px. Roughly twice these values and the
+ * 1440, against a --events-gap of 48px. Roughly twice these values and the
  * plates would start closing the space between them at the extremes.
  */
 const SMALL_DEPTH = 0.18
@@ -54,7 +54,7 @@ export function DuoSlide({ photos, copy }: DuoSlideProps) {
   return (
     <div
       ref={rootRef}
-      className="flex size-full items-center gap-(--gallery-gap) p-(--gallery-slide-pad)"
+      className="flex size-full items-center gap-(--events-gap) p-(--events-slide-pad)"
     >
       <PhotoPlate
         photo={first}
@@ -66,7 +66,7 @@ export function DuoSlide({ photos, copy }: DuoSlideProps) {
         className="reel-layer h-[72%] w-[30%] shrink-0 self-end"
         style={{ '--depth': LARGE_DEPTH } as CSSProperties}
       />
-      <SlideCopyBlock copy={copy} className="w-(--gallery-text-w) shrink-0" />
+      <SlideCopyBlock copy={copy} className="w-(--events-text-w) shrink-0" />
     </div>
   )
 }

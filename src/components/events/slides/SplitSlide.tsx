@@ -1,9 +1,9 @@
-import { PhotoPlate } from '@/components/gallery/PhotoPlate'
-import { SlideCopyBlock } from '@/components/gallery/slides/SlideCopyBlock'
-import type { GalleryPhoto, SlideCopy } from '@/types'
+import { PhotoPlate } from '@/components/events/PhotoPlate'
+import { SlideCopyBlock } from '@/components/events/slides/SlideCopyBlock'
+import type { EventsPhoto, SlideCopy } from '@/types'
 
 interface SplitSlideProps {
-  photo: GalleryPhoto
+  photo: EventsPhoto
   copy: SlideCopy
   side?: 'left' | 'right'
 }
@@ -23,7 +23,7 @@ export function SplitSlide({ photo, copy, side = 'left' }: SplitSlideProps) {
         className={`h-full w-1/2 shrink-0 ${side === 'right' ? 'order-2' : ''}`}
       />
 
-      <div className="flex w-1/2 items-center p-(--gallery-slide-pad)">
+      <div className="flex w-1/2 items-center p-(--events-slide-pad)">
         <SlideCopyBlock copy={copy} />
       </div>
     </div>
