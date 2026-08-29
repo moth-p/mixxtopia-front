@@ -108,6 +108,21 @@
    */
   --surface-scrim: rgb(6 12 28 / 0.55);
 
+  /*
+   * The veil over the GALLERY layers slide's backdrop, and deliberately NOT
+   * --surface-scrim: that one is the member modal's, where 55% is right, and
+   * this needs to leave a photograph readable as a photograph.
+   *
+   * Two stops of one colour because a FLAT veil cannot serve both things on
+   * that slide. The copy sits at its foot in `reel-copy-over`'s fixed light
+   * ink: strong enough to carry that ink and the picture is gone, light enough
+   * to show the picture and the white text lands on a pale ground at about
+   * 2.5:1. Heavy at the bottom where the words are, light across the top where
+   * the plates float, and both get what they need.
+   */
+  --surface-veil-top: rgb(6 12 28 / 0.18);
+  --surface-veil-bottom: rgb(6 12 28 / 0.66);
+
   /* Text, brightest -> dimmest */
   --ink: #080f28;
   --ink-muted: #2d3d70;
@@ -267,6 +282,14 @@
   /* Breathing room inside a slide, for the layouts that are not full bleed. */
   --gallery-slide-pad: clamp(2rem, 5vw, 5rem);
   --gallery-gap: 3rem;
+
+  /*
+   * How far the layers slide's second plate sits below the first, stacked. Its
+   * siblings get 1.5rem; this one is dropped further so it stops covering the
+   * subject of the photograph behind it. The one number to change if the nudge
+   * lands short or long.
+   */
+  --gallery-layer-drop: 4rem;
   --gallery-text-w: clamp(16rem, 26vw, 30rem);
 
   /*
@@ -276,6 +299,16 @@
    * rather than to a pixel count that only looks right on one.
    */
   --reel-parallax-span: 14vw;
+
+  /*
+   * And how far one drifts VERTICALLY per screen of scroll, at depth 1, in the
+   * narrow arrangement where the plates are stacked and there is no strip to
+   * ride. Smaller than the parallax span above on purpose: that one plays out
+   * over a slide of horizontal travel, this one over a whole screen of the
+   * reader's own scrolling, and on a phone a large differential drift is the
+   * kind that actually makes people ill.
+   */
+  --reel-float-span: 4rem;
 
   /*
    * Copy that sits ON a photograph, and so cannot follow the theme: a picture
@@ -354,6 +387,12 @@
   --overlay-faint: rgb(8 15 30 / 0.5);
 
   --surface-scrim: rgb(2 5 12 / 0.7);
+
+  /* Heavier than the light theme's at both ends: the slide's ground is dark
+     here, so a veil that stopped where the light one does would leave the
+     backdrop brighter than the surface it sits on. */
+  --surface-veil-top: rgb(2 5 12 / 0.38);
+  --surface-veil-bottom: rgb(2 5 12 / 0.8);
 
   --ink: #e8eeff;
   --ink-muted: #a0b0d8;
@@ -1047,6 +1086,19 @@ body {
    * however many of them there are.
    */
   --slide-d: calc(var(--reel-offset, 0) - var(--slide-i, 0));
+
+  /*
+   * The same distance, from the DAMPED offset — what the floating layers ride.
+   *
+   * `--slide-d` stays as it is: it is the honest, un-lagged distance, and it is
+   * the value anything that must not trail the scroll should use.
+   *
+   * The nested fallback is load-bearing. Before the loop's first frame, and on
+   * any width where it never runs, `--reel-offset-float` is unset and this
+   * resolves to the instant offset — so the layers simply do not float rather
+   * than collapsing to zero and jumping into place on the first frame.
+   */
+  --slide-d-float: calc(var(--reel-offset-float, var(--reel-offset, 0)) - var(--slide-i, 0));
 }
 
 /*
@@ -1058,7 +1110,7 @@ body {
  */
 @utility reel-layer {
   transform: translate3d(
-    calc(var(--slide-d, 0) * var(--depth, 0) * var(--reel-parallax-span)),
+    calc(var(--slide-d-float, 0) * var(--depth, 0) * var(--reel-parallax-span)),
     0,
     0
   );
@@ -1074,6 +1126,27 @@ body {
   .reel-layer {
     transform: none;
   }
+}
+
+/*
+ * The veil over the layers slide's backdrop.
+ *
+ * A gradient, not a flat fill — see --surface-veil-* for why. It is also why
+ * this is not `bg-scrim`: that token belongs to the member modal and is far too
+ * strong to leave a photograph looking like one.
+ *
+ * `.reel-backdrop` is the sibling half of this arrangement. The backdrop plate
+ * carries it as a bare hook class, the way `.reel-copy` does, so the narrow
+ * fallback below has something to override the blanket `.bg-media` rule with —
+ * without it the backdrop flattens into the column and reads as a fourth
+ * photograph rather than the ground the other three sit on.
+ */
+@utility reel-veil {
+  background-image: linear-gradient(
+    to bottom,
+    var(--surface-veil-top),
+    var(--surface-veil-bottom)
+  );
 }
 
 /*
@@ -1182,7 +1255,10 @@ body {
 
   /*
    * Absolute placement tuned for a 100vw slide means nothing in a column, so the
-   * layers slide becomes its backdrop followed by its photographs in a grid.
+   * layers slide's plates come out of their coordinates and back into flow. What
+   * they do NOT do is stack full width: see the layers block further down, which
+   * gives them half the column and alternating sides so they still read as
+   * photographs floating on the backdrop rather than a list of pictures.
    */
   .reel-layer {
     position: static;
@@ -1219,6 +1295,109 @@ body {
   }
 
   /*
+   * The backdrop stays a backdrop.
+   *
+   * The blanket rule above catches every plate on the page, this one included,
+   * and flattening it turned the layers slide into four stacked photographs —
+   * with the first of them darkened by the veil while the other three, being
+   * later positioned elements, painted above it. It looked like one broken
+   * picture rather than a ground.
+   *
+   * `.gallery-slide .reel-backdrop` MATCHES the specificity of the rule above
+   * and comes after it, which is the entire reason the plate carries a hook
+   * class: `.reel-backdrop` alone loses the tie and nothing happens.
+   */
+  .gallery-slide .reel-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  /*
+   * And the three plates float over it, half the column and alternating sides —
+   * the phone translation of the desktop composition, where they are spread
+   * across the slide at three different depths.
+   *
+   * `margin-inline` does the inset and the alignment in ONE declaration: a fixed
+   * start with `auto` after it parks a plate on the left, and the reverse pushes
+   * it right. Two properties would need the other one resetting on every rule.
+   *
+   * The side is chosen by `data-layer`, the index `LayersSlide` stamps on each
+   * wrapper, rather than by `:nth-child`. The plates are the 3rd to 5th children
+   * of the slide — behind the backdrop and the veil — so a positional selector
+   * would silently swap sides the day anything is inserted before them.
+   */
+  .gallery-slide[data-kind='layers'] .reel-layer {
+    width: 62%;
+    margin-inline: var(--gallery-slide-pad) auto;
+  }
+
+  .gallery-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
+    margin-inline: auto var(--gallery-slide-pad);
+  }
+
+  /* Clear of the slide's top edge, then spaced from each other. */
+  .gallery-slide[data-kind='layers'] .reel-layer[data-layer='0'] {
+    margin-top: var(--gallery-slide-pad);
+  }
+
+  .gallery-slide[data-kind='layers'] .reel-layer + .reel-layer {
+    margin-top: 1.5rem;
+  }
+
+  /*
+   * The second plate sits further down than its siblings: at 1.5rem it covered
+   * the walking figure in the backdrop behind it.
+   *
+   * This rule HAS to come after the one above. Both are four class-level
+   * selectors, so nothing but source order separates them — and the other
+   * `[data-layer='1']` rule, the one setting `margin-inline`, is above it and
+   * would lose the tie. A `position: relative` offset would have left the third
+   * plate where it is and eaten the gap between them; a margin keeps the
+   * column's rhythm and costs only a little more slide height.
+   */
+  .gallery-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
+    margin-top: var(--gallery-layer-drop);
+  }
+
+  /*
+   * And they float here too, vertically.
+   *
+   * There is no strip to ride at this width, so the input is each plate's own
+   * distance from the middle of the screen — `useLayerFloat` measures it, damps
+   * it, and writes `--float-y`. The per-layer `--depth` from `data/gallery.ts`
+   * gives the three different amplitudes and directions for free, which is what
+   * keeps them from drifting as one sheet.
+   *
+   * `--float-y` defaults to 0, so with no hook running this is the identity
+   * transform and the plates sit exactly where the layout puts them.
+   */
+  .gallery-slide[data-kind='layers'] .reel-layer {
+    transform: translate3d(
+      0,
+      calc(var(--float-y, 0) * var(--depth, 0) * var(--reel-float-span)),
+      0
+    );
+    will-change: transform;
+  }
+
+  /*
+   * Reduced motion needs its own rule at this specificity.
+   *
+   * The global neutraliser is `.reel-layer { transform: none }` — one class, so
+   * the rule above outranks it whatever the source order, and the usual
+   * arrangement silently would not apply. The hook is the real switch (it never
+   * writes `--float-y` under the preference); this is the brace to that belt.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .gallery-slide[data-kind='layers'] .reel-layer {
+      transform: none;
+    }
+  }
+
+  /*
    * The cover slide keeps its composition on a phone: a landscape photograph
    * with the copy ON it, not a portrait crop with the copy underneath.
    *
@@ -1247,6 +1426,17 @@ body {
   /*
    * `aspect-ratio` on the flex box that holds the copy is what gives the slide
    * its height — the plate behind it is absolute and contributes none.
+   *
+   * It is a FLOOR rather than the height, and that is worth knowing. A box with
+   * a preferred aspect ratio and `overflow: visible` is floored by its
+   * min-content size, so the band is 16:9 only while the copy fits inside it;
+   * at phone width the copy is taller and the band is as tall as the words.
+   *
+   * Which means the photograph is sized by the text. Anything that changes the
+   * copy's height while it is on screen — a word decoding, a webfont landing —
+   * moves this box, and `object-cover` re-crops the picture behind it on every
+   * step. That read as the photograph zooming as the slide came into view, and
+   * it is why `ScrambleWords` holds each word's box through its decode.
    */
   .gallery-slide[data-kind='cover'] .flex {
     flex-wrap: nowrap;

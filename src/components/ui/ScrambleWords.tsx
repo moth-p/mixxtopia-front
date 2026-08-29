@@ -31,6 +31,13 @@ interface ScrambleWordsProps {
  * the caret is absolutely positioned — an inline one would widen the line and
  * bring the shuffle straight back.
  *
+ * **And it keeps that space through the decode**, which is a second thing and
+ * was the harder bug. A word being scrambled is not the word: the plugin
+ * preserves the character count but not the widths, so a word left in flow
+ * rewrote its line's breaks on every frame it churned. Each word is therefore
+ * sized by an invisible copy of itself and the decode is laid over the top,
+ * out of flow — see the comments at the call site.
+ *
  * The words are plain inline-blocks separated by real spaces rather than flex
  * items, so wrapping, `text-align` and line-height all behave the way they do
  * for ordinary prose.
@@ -61,7 +68,38 @@ export function ScrambleWords({
                 landed ? 'opacity-100' : 'opacity-0'
               } ${wordClassName}`}
             >
-              <ScrambleText text={word} active={landed} duration={duration} />
+              {/*
+                The sizer. This invisible copy of the real word is what is in
+                flow, so the box never changes width — the decode below runs
+                out of flow on top of it. Without it the box is whatever
+                glyphs GSAP happens to be showing: the plugin keeps the
+                character COUNT but not their widths, so every word rewrote
+                its own line breaks for half a second and the paragraph's
+                height oscillated the whole way through a block. On the phone
+                cover slide that height is the slide's — the photograph is
+                `inset: 0` behind it — so the picture re-cropped on every
+                reflow and read as a zoom.
+
+                `invisible` rather than `opacity-0`: `visibility: hidden` is
+                out of the accessibility tree and out of a text selection, so
+                the word is still announced and copied exactly once, from the
+                span below.
+              */}
+              <span className="invisible">{word}</span>
+
+              {/*
+                `whitespace-nowrap` because a scramble is measured against a
+                box it can no longer widen. A run wider than its own word
+                overhangs for the half-second it plays instead of pushing the
+                line — deliberately not clipped, which at the title's display
+                size would cut ascenders and descenders.
+              */}
+              <ScrambleText
+                text={word}
+                active={landed}
+                duration={duration}
+                className="absolute top-0 left-0 whitespace-nowrap"
+              />
 
               {caret && typed === position + 1 && typed < end && (
                 <span

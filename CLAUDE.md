@@ -514,6 +514,50 @@ same number — the same argument `album-slot` rests on against `--ring-angle`.
 there, so an index set on a child arrives too late and every slide resolves the same distance —
 which looks like the parallax working on one slide and nowhere else.
 
+**The layers float onto their positions, and that is the reel's one accumulator.** The plates
+ride `--slide-d-float`, taken from a damped copy of `--reel-offset`, so each one trails the
+strip a little and settles instead of snapping — ScrollSmoother's `data-lag` feel. It is the
+same deliberate exception the flight's touchdown spring makes and for the same reason: a float
+that only floats as fast as you scroll is not a float. What keeps it honest is that the
+follower **converges** — it always eases onto the pure value, so the instant the scroll stops
+the plates sit exactly where the un-lagged version put them and scrubbing back up retraces the
+composition. A float that settles anywhere else means something has started accumulating.
+`--slide-d` survives unlagged beside it, for anything that must not trail. The damping is
+`1 - exp(-dt / TAU)`, not a per-frame fraction, so it takes the same *time* at 120Hz as at
+60Hz, and it snaps rather than eases when `dt` is large — the loop sleeps off screen, and
+easing out of a stale value played a visible catch-up slide on the way back.
+
+**ScrollSmoother was considered for this and rejected.** It transforms `#smooth-content`,
+which makes it a containing block: `position: fixed` has to move outside the wrapper and
+`position: sticky` inside stops behaving. The reel's pinned panel, ALBUMS-eaten-by-GALLERY,
+Nav, SectionBar and MemberModal are all one or the other, so the plugin costs a rebuild of
+every scroll mechanism on the page to buy one attribute.
+
+**Every plate scales ONE number, and mixing signs is what makes them gather.** The float's
+input is shared — `--slide-d-float` on a wide screen, `--float-y` on a narrow one — and
+`--depth` decides only how far each plate goes, so they all travel the same way along the
+scroll. Frame 03's depths are therefore all positive and spread by plate size, biggest
+drifting furthest: negative depth still works and `types.ts` still documents it, but a
+negative among positives sends the left and right plates towards each other and then apart,
+which reads as the photographs gathering rather than drifting. It is also why the phone
+driver measures the SLIDE and not each plate — see below.
+
+**On a phone the float has a second driver, because there is no strip to damp.** `useReel`
+stops below `48rem`, so `useLayerFloat` (`hooks/useLayerFloat.ts`) takes over for the stacked
+plates and damps the slide's distance from the middle of the screen into a single `--float-y`
+on the slide root, which the plates inherit and the narrow rules turn into a vertical drift
+over `--reel-float-span`. Measured per plate, as it was first written, the sign came from
+where each one happened to sit — above the middle one way, below it the other — so they
+gathered and parted however the depths were set. Exactly one of the two is
+ever live — both read `STATIC_REEL_QUERY` from `hooks/viewport.ts`, which is where that string
+now lives so a third copy of it cannot drift. It measures `offsetTop` against the slide root's
+rect, never the plate's own rect: the loop writes that element's transform, and a rect would
+include it, so the target would depend on the output and the float would settle on a fixed
+point of its own rather than on the layout. Same reason `useReel` measures with `offsetLeft`.
+Reduced motion is switched off in the hook, not in CSS — the narrow rule that applies the
+drift is more specific than the global `.reel-layer { transform: none }` and would win on
+specificity whatever the source order, so there is a matching-specificity guard after it too.
+
 **Parallax is the one part reduced motion switches off.** The reel is scroll-linked and the
 reader controls every pixel of it; differential layer drift is the kind that actually makes
 people ill.
@@ -568,6 +612,15 @@ than stuttering word by finished word — the same call the boot log makes again
 This is centred display type: adding a word to a centred line re-centres everything already on
 it, so the title would shuffle sideways on every beat. That is also why the caret is
 absolutely positioned — an inline one would widen the line and bring the shuffle straight back.
+
+**And it keeps that space through the decode**, which is the other half and was the real bug. A
+scrambling word is not the word: ScrambleText preserves the character *count*, not the widths,
+so a word left in flow rewrote its line's breaks on every frame it churned and the block's
+height oscillated for as long as the block was typing. Each word is sized by an invisible copy
+of itself now, with the decode laid over the top out of flow. What made that visible was the
+GALLERY cover slide on a phone: its `aspect-ratio: 16/9` band is floored by its min-content
+height, so the band is as tall as the copy, and the photograph is `inset: 0` behind it — every
+reflow re-cropped the picture and the whole slide appeared to zoom as it scrolled in.
 
 **The title keys off the viewport, not the reel's `active` index**, and it is the only thing in
 the section that does. Two reasons: the words should run when you can see them, and on a phone

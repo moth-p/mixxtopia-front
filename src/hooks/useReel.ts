@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { lerp, reelOffset } from '@/gallery/reel'
-import { chromeHeight } from '@/hooks/viewport'
+import { STATIC_REEL_QUERY, chromeHeight } from '@/hooks/viewport'
 
 /**
  * Drives the GALLERY reel: the page's vertical scroll moves the strip sideways.
@@ -23,18 +23,27 @@ import { chromeHeight } from '@/hooks/viewport'
  */
 
 /**
- * Below this width the reel is off and `index.css` stacks the frames instead: a
- * pinned horizontal filmstrip several viewports tall does not work on a phone.
- * The CSS media query and this string have to agree.
+ * Seconds for the layers slide's plates to catch up to the strip.
  *
- * Note what is NOT in here: `prefers-reduced-motion`. The reel is scroll-linked,
- * so the reader controls every pixel of it — nothing plays on its own. What that
- * preference should flatten is the copy's entry transition, and the global
- * `transition-duration: 0.01ms` rule already does. Switching the whole section
- * off for it, as an earlier version did, silently gave those users a different
- * page and made a real bug much harder to see.
+ * This is the ONE accumulator in the reel, and it is deliberate — the same
+ * exception the flight's touchdown spring makes, for the same reason: a float
+ * that only floats as fast as you scroll is not a float. The strip itself, the
+ * dwell and every other position here stay pure functions of scroll progress.
+ *
+ * What makes it safe is that the follower CONVERGES. It always eases onto the
+ * pure value, so the instant the scroll stops the plates sit exactly where the
+ * un-lagged version put them and scrubbing back up retraces the composition. A
+ * float that settles somewhere else means something has started accumulating.
  */
-const STATIC_QUERY = '(width < 48rem)'
+const FLOAT_TAU = 0.18
+
+/**
+ * Longer than any real frame, shorter than any real pause. Above it the follower
+ * snaps instead of easing: the loop sleeps while the section is off screen, and
+ * easing out of a stale value would play a visible catch-up slide the moment you
+ * scrolled back to it. It also covers a backgrounded tab and the first frame.
+ */
+const MAX_DT = 0.25
 
 export function useReel() {
   const trackRef = useRef<HTMLDivElement | null>(null)
@@ -46,6 +55,10 @@ export function useReel() {
   const frameRef = useRef<number | null>(null)
   const visibleRef = useRef(false)
   const staticRef = useRef(false)
+
+  /** The damped offset, and the clock it is damped against. `null` = snap. */
+  const floatRef = useRef<number | null>(null)
+  const lastRef = useRef(0)
 
   /**
    * How far the strip must travel for frame i to sit in the middle of the panel.
@@ -69,6 +82,9 @@ export function useReel() {
   const stop = useCallback(() => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
     frameRef.current = null
+    // Forget where the float was. Whatever wakes the loop next starts it from
+    // the true offset rather than easing out of a value from minutes ago.
+    floatRef.current = null
   }, [])
 
   const draw = useCallback(() => {
@@ -114,6 +130,23 @@ export function useReel() {
      * one they derive from.
      */
     rail.style.setProperty('--reel-offset', String(offset))
+
+    /*
+     * And the same number again, damped, so the layers float onto their
+     * positions rather than snapping to them.
+     *
+     * `1 - exp(-dt / TAU)` rather than a fixed per-frame fraction: the settle
+     * then takes the same amount of TIME on a 120Hz screen as on a 60Hz one,
+     * where a constant factor would make it twice as fast on the faster screen.
+     */
+    const now = performance.now()
+    const dt = (now - lastRef.current) / 1000
+    lastRef.current = now
+
+    if (floatRef.current === null || dt > MAX_DT) floatRef.current = offset
+    else floatRef.current += (offset - floatRef.current) * (1 - Math.exp(-dt / FLOAT_TAU))
+
+    rail.style.setProperty('--reel-offset-float', String(floatRef.current))
   }, [])
 
   const play = useCallback(() => {
@@ -155,7 +188,7 @@ export function useReel() {
 
   // Honour the fallback live — a window can be dragged across the breakpoint.
   useEffect(() => {
-    const query = window.matchMedia(STATIC_QUERY)
+    const query = window.matchMedia(STATIC_REEL_QUERY)
     const apply = () => {
       staticRef.current = query.matches
       if (query.matches) {

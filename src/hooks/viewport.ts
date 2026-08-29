@@ -24,3 +24,19 @@ export function chromeHeight(): number {
 export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
+
+/**
+ * Below this width the GALLERY reel is off and `index.css` stacks the frames
+ * instead: a pinned horizontal filmstrip several viewports tall does not work on
+ * a phone. Every mechanism that has to know which arrangement is live reads this
+ * one string — `useReel`, which stops driving, and `useLayerFloat`, which only
+ * runs there. `index.css` holds the one copy that cannot be shared; change it
+ * and change this.
+ *
+ * Note what is NOT in here: `prefers-reduced-motion`. The reel is scroll-linked,
+ * so the reader controls every pixel of it and nothing plays on its own.
+ * Switching the whole section off for that preference silently gave those users
+ * a different page and made a real bug much harder to see. What the preference
+ * does switch off is the float, and that is the float's own business.
+ */
+export const STATIC_REEL_QUERY = '(width < 48rem)'

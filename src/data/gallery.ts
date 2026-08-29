@@ -12,10 +12,12 @@ import type { GalleryPhoto, GallerySlide } from '@/types'
  * The tones deliberately alternate: the slides butt against each other with no
  * gap, so the change of ground is what announces a new one.
  *
- * The copy is LOREM IPSUM placeholder. So are the photographs —
- * `public/img/gallery/` ships empty apart from its `.gitkeep`, and a missing
- * file renders as a `NO SIGNAL` plate (see `PhotoPlate`), which is what makes
- * the layouts reviewable before there is anything to put in them.
+ * The copy is LOREM IPSUM placeholder. The photographs are no longer: frames
+ * 01, 02 and 03 name real files in `public/img/gallery/`. The `duo` slide still
+ * points at numbered placeholders that are not there, and a missing file
+ * renders as a `NO SIGNAL` plate (see `PhotoPlate`) rather than the browser's
+ * broken-image glyph — which is what kept the layouts reviewable before there
+ * was anything to put in them.
  *
  * To add a slide: pick a `kind`, give it an `id`, a `tone`, and whatever
  * photographs and copy that layout takes. Nothing else needs touching — the
@@ -95,17 +97,74 @@ export const SLIDES: GallerySlide[] = [
     id: 'layers',
     kind: 'layers',
     tone: 'deep',
-    backdrop: photo(3, 'brand-light', 'Studio backdrop photograph'),
+    /*
+     * Real files, so all four are written out rather than built by `photo()` —
+     * that helper only knows the numbered placeholder names the `duo` slide is
+     * still waiting on. Transcribed exactly as they sit on disk: GitHub Pages
+     * serves from a case-sensitive filesystem, the trap `slide-2-photo.JPG`
+     * documents above.
+     *
+     * The backdrop is pale and low-contrast, which is what `LayersSlide`'s
+     * scrim is for: it knocks this frame back so the three plates over it and
+     * the light copy on top both read.
+     */
+    backdrop: {
+      id: 'slide-3-bg',
+      file: 'slide-3-bg-photo.jpg',
+      alt: 'A member in a pale dress walking a white set through haze, a bowl of dried flowers in the foreground',
+      accent: 'brand-light',
+    },
     /*
      * Depth is a multiplier on --reel-parallax-span. Spread them: layers that
      * share a depth move as one and the effect reads as a single flat sheet.
-     * Negative runs ahead of the slide, which is what gives the nearest layer
-     * its sense of being closest to the reader.
+     *
+     * They are all one SIGN, and that is the correction to make if this ever
+     * regresses. Negative depth still works and `types.ts` still documents it —
+     * it runs a layer ahead of the slide rather than behind it — but mixing
+     * signs on one slide sends the left and right plates towards each other and
+     * then apart, which reads as the photographs gathering rather than drifting.
+     * Same direction, different rates.
+     *
+     * The rate follows the plate's SIZE: the biggest drifts furthest, so the
+     * depth cue agrees with the scale cue instead of arguing with it.
+     *
+     * The plates are a uniform `aspect-4/5` (`LayersSlide`), and these three
+     * are 2:3, 3:4 and 2:3 — so `object-cover` trims a few percent off each
+     * end of every one of them. Checked frame by frame: what goes is empty
+     * ground at the top and hems, hands or glass at the bottom, and no face is
+     * cut. Swap a photograph here and check that again.
      */
     layers: [
-      { ...photo(4, 'brand', 'Stage photograph'), depth: 0.55, x: '8vw', y: '14vh', w: '20vw' },
-      { ...photo(5, 'brand-mid', 'Set photograph'), depth: 0.28, x: '38vw', y: '46vh', w: '16vw' },
-      { ...photo(6, 'brand-light', 'Field photograph'), depth: -0.22, x: '64vw', y: '18vh', w: '24vw' },
+      {
+        id: 'slide-3-1',
+        file: 'slide-3-photo-1.jpg',
+        alt: 'Two members in white against a deep blue ground, holding a glass flower between them',
+        accent: 'brand',
+        depth: 0.42,
+        x: '8vw',
+        y: '14vh',
+        w: '20vw',
+      },
+      {
+        id: 'slide-3-2',
+        file: 'slide-3-photo-2.jpg',
+        alt: 'Two members against blue, one leaning over the other, a broken cake at the edge of the frame',
+        accent: 'brand-mid',
+        depth: 0.24,
+        x: '38vw',
+        y: '46vh',
+        w: '16vw',
+      },
+      {
+        id: 'slide-3-3',
+        file: 'slide-3-photo-3.jpg',
+        alt: 'A member kneeling on a blue floor beside a dark floral cake, broken glass scattered around her',
+        accent: 'brand-light',
+        depth: 0.6,
+        x: '64vw',
+        y: '18vh',
+        w: '24vw',
+      },
     ],
     copy: {
       eyebrow: 'FRAME 03',
