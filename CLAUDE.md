@@ -443,9 +443,29 @@ pass an element and a callback.
 ## The gallery reel
 
 Section 05 is a horizontal filmstrip driven by the page's **vertical** scroll. The section is
-a tall track (`--gallery-frames x --gallery-frame-scroll`, ~420vh at six slides) whose inner
-panel is `position: sticky` at viewport height; `useReel` maps scroll progress onto a
-`transform` on the strip through the staircase in `gallery/reel.ts`.
+a tall track (`--gallery-frames x --gallery-frame-scroll`, ~490vh at seven slides) whose inner
+panel is `position: sticky` at the **top of the viewport and a full `100vh` tall**; `useReel`
+maps scroll progress onto a `transform` on the strip through the staircase in
+`gallery/reel.ts`.
+
+**The panel is full-bleed under the chrome, and `useReel`'s span is that decision restated in
+JS.** The reel owns the whole screen: the nav and the section bar ride over it, so when the
+bar slides away on a scroll down the strip it vacates is the photograph, and scrolling back up
+brings the bar over the top of it. No z-index was needed for that — the bar is `fixed z-40`
+against `GallerySection`'s `z-10`, with no stacking context between them and the root, and
+that `z-10` also means nothing inside the reel can climb out over the bar. What the change
+*did* need is the loop: `p` is derived from where the panel pins and how long it stays
+pinned (`track.offsetHeight - innerHeight`, and `-track.top`), and a sticky threshold cannot
+be read back out of the DOM. Change `reel-panel`'s `top` or `height` and change that span in
+the same breath, or the strip finishes its travel before the panel releases and the last frame
+is snatched away early. Both used to subtract `--chrome-h`.
+
+**GALLERY is the one section whose landing offset is zero.** `section-anchor` gives every
+section `scroll-margin-top: var(--chrome-h)` so a jump does not park a heading under the
+chrome, and `jumpTo`'s `scrollIntoView({ block: 'start' })` honours it — which for a
+full-bleed reel would land the section 108px down, unpinned, showing a strip of ALBUMS above
+the first frame as soon as the bar hid. `#gallery` overrides it to 0 above `48rem` only; on a
+phone the reel is a plain stack and the chrome really does cover its content.
 
 **A slide is one full screen, and they butt against each other with no gap.** Each paints its
 own background from a `tone` slot and the tones alternate, so the change of ground is what
@@ -462,10 +482,35 @@ percentage flex-basis resolves against an indefinite width, falls back to conten
 every slide silently shrinks to fit its contents — a unit bug that looks like a layout bug.
 
 **Slides are a discriminated union, not one template.** `kind` picks the layout — `title`,
-`cover`, `split`, `duo`, `statement`, `layers` — and different kinds genuinely take different
-numbers of photographs, which is what lets TypeScript insist a `duo` has exactly two. Adding a
-layout is a new `kind`, a component under `components/gallery/slides/`, and a case in
+`cover`, `split`, `duo`, `statement`, `layers`, `video` — and different kinds genuinely take
+different numbers of photographs, which is what lets TypeScript insist a `duo` has exactly two.
+Adding a layout is a new `kind`, a component under `components/gallery/slides/`, and a case in
 `GallerySlide`'s switch. `GallerySlide` owns the ground and the accent so a layout never has to.
+
+**The `video` frame is the cover slide with footage in it**, and `VideoPlate` is `PhotoPlate`'s
+sibling — same `bg-media` plate, same blueprint underlay, same `NO SIGNAL` fallback, which is
+what lets the frame exist before its file does. The file goes in **`public/video/`** (resolved
+through `galleryVideoUrl`, `BASE_URL` like every other asset) and must be **`.mp4`/H.264**:
+Firefox will not play a `.mov` at all and Chrome is inconsistent, so a QuickTime file here is
+a video that works only on the machine it was tested on. Watch the size too — `public/` is
+copied verbatim into `dist`, and **GitHub rejects any file over 100 MB**, so an unconverted
+camera master fails the Pages push rather than merely being slow. The current frame came in at
+124 MB for 17 seconds and ships as 35 MB at 1920x1204.
+
+**Gallery filenames carry their frame number** — `slide-4-video.mp4` is frame 04,
+`slide-5-photo-*.jpg` is frame 05 — and that convention has a cost worth knowing before you
+insert a frame: everything after it shifts, so the files have to be renamed on disk and their
+`file` values updated with them. The eyebrows are hand-written copy and need renumbering by
+hand too. Inserting the video frame meant exactly this: the duo's photographs moved from
+`slide-4-*` to `slide-5-*`.
+
+It plays only while on screen, driven by `useReveal` — the same repeatable observer the copy
+blocks use — and it is **muted, which is not a style choice**: every browser blocks autoplay
+with sound, so an unmuted video would simply never start. `muted` is set on the DOM node as
+well as in JSX (React has never reflected that attribute reliably, and the failure mode is
+sound coming out of someone's laptop), and `play()`'s promise is caught, because it rejects on
+its own for reasons that are not errors. Reduced motion gets the poster and no playback, read
+live off `matchMedia` rather than once.
 
 **The dwell is the point, and it is why this is not a scroll-snap container.** Each frame owns
 one slice of progress. The first `DWELL_RATIO` (0.3) of that slice is a **plateau where the
@@ -532,6 +577,15 @@ which makes it a containing block: `position: fixed` has to move outside the wra
 `position: sticky` inside stops behaving. The reel's pinned panel, ALBUMS-eaten-by-GALLERY,
 Nav, SectionBar and MemberModal are all one or the other, so the plugin costs a rebuild of
 every scroll mechanism on the page to buy one attribute.
+
+**The float is an opt-in, not a property of one slide.** Any plate that carries `reel-layer`
+and a `--depth` trails the scroll and settles: on a wide screen it rides `--slide-d-float`,
+which `.gallery-slide` computes for *every* slide from the damped offset, and at phone width
+it rides `--float-y` — but that half is per-slide, so a slide also has to mount
+`useLayerFloat` on its root to get it there. Frames 03 and 05 both do. The layers slide's
+depths are authored in `data/gallery.ts` because that slide authors its plates; the duo's are
+constants in `DuoSlide`, because its composition is fixed in the component beside the widths
+and heights they scale against.
 
 **Every plate scales ONE number, and mixing signs is what makes them gather.** The float's
 input is shared — `--slide-d-float` on a wide screen, `--float-y` on a narrow one — and

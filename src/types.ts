@@ -63,6 +63,30 @@ export interface SlideCopy {
 }
 
 /**
+ * One video in the gallery. Silent, looping, and played only while on screen —
+ * see `VideoPlate` for the contract, and `data/gallery.ts` for where the file
+ * lives.
+ */
+export interface GalleryVideo {
+  /** Stable React key. Also what the file is named after — see the data file. */
+  id: string
+  /** Filename in `public/video/`. Resolved by `galleryVideoUrl()`. */
+  file: string
+  /**
+   * Still frame, a filename in `public/img/gallery/`. Optional, and worth
+   * supplying: it is what a reader who asked for reduced motion sees instead of
+   * the footage, and what shows before the first frame has decoded.
+   */
+  poster?: string
+  /**
+   * Describes the footage. It carries no sound and no controls, but it is not
+   * contentless — this becomes the element's `aria-label`.
+   */
+  alt: string
+  accent: Accent
+}
+
+/**
  * A photo laid over a backdrop, with its own parallax depth.
  *
  * `depth` is a multiplier on `--reel-parallax-span`, resolved in CSS from the
@@ -119,6 +143,13 @@ export type GallerySlide =
       copy: SlideCopy
     }
   | { id: string; kind: 'statement'; tone?: SlideTone; copy: SlideCopy }
+  | {
+      id: string
+      kind: 'video'
+      tone?: SlideTone
+      video: GalleryVideo
+      copy: SlideCopy
+    }
   | {
       id: string
       kind: 'layers'

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { lerp, reelOffset } from '@/gallery/reel'
-import { STATIC_REEL_QUERY, chromeHeight } from '@/hooks/viewport'
+import { STATIC_REEL_QUERY } from '@/hooks/viewport'
 
 /**
  * Drives the GALLERY reel: the page's vertical scroll moves the strip sideways.
@@ -102,16 +102,23 @@ export function useReel() {
     if (targets.length === 0) return
 
     /*
-     * Progress through the section. The panel sticks at `--chrome-h` and is
-     * pinned for the track's height less its own, so `p` runs 0 -> 1 across
-     * exactly that span. It is clamped inside `reelOffset`, and the transform
-     * is written whether or not the panel is actually stuck — a pin that failed
-     * would then still show a moving strip rather than a dead one.
+     * Progress through the section. The panel pins at the TOP of the viewport
+     * and is a viewport tall, so it stays pinned for the track's height less
+     * one screen and `p` runs 0 -> 1 across exactly that span. It is clamped
+     * inside `reelOffset`, and the transform is written whether or not the panel
+     * is actually stuck — a pin that failed would then still show a moving strip
+     * rather than a dead one.
+     *
+     * These two lines are `reel-panel`'s `top` and `height` restated in JS.
+     * There is no way to read a sticky element's threshold back out of the DOM,
+     * so the agreement is by hand: change the utility and change this, or the
+     * strip finishes its travel before the panel releases and the last frame is
+     * snatched away early. It used to subtract `--chrome-h` from both, which is
+     * what the panel used to do.
      */
-    const chrome = chromeHeight()
-    const span = track.offsetHeight - (window.innerHeight - chrome)
+    const span = track.offsetHeight - window.innerHeight
     if (span <= 0) return
-    const p = (chrome - track.getBoundingClientRect().top) / span
+    const p = -track.getBoundingClientRect().top / span
 
     const offset = reelOffset(p, targets.length)
     const index = Math.min(Math.floor(offset), targets.length - 1)

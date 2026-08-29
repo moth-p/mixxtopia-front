@@ -156,3 +156,14 @@
 # already 5.9 MB of plain blob, so this is the repo's existing convention, not a
 # new one. Later rules win, so this overrides the *.jpg / *.jpeg lines above.
 public/img/**        !filter !diff !merge -text
+
+# The gallery's video frame, for the same reason and with more at stake, not
+# less: it is 35 MB, and under LFS the deploy would publish a 130-byte pointer
+# file that the <video> element cannot play — a whole broken screen rather than
+# one broken image. Anything served straight out of public/ has to be a real
+# blob for as long as the workflow checks out without `lfs: true`.
+#
+# The cost is real and worth stating: this lands 35 MB in history permanently.
+# Keep what goes in here short and compressed, and prefer replacing the file over
+# adding another beside it.
+public/video/**      !filter !diff !merge -text

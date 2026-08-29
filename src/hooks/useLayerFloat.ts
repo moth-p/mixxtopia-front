@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef } from 'react'
 import { STATIC_REEL_QUERY, prefersReducedMotion } from '@/hooks/viewport'
 
 /**
- * The layers slide's float, for the narrow arrangement where the reel is off.
+ * A slide's float, for the narrow arrangement where the reel is off.
+ *
+ * Not one slide's: any plate that carries `reel-layer` and a `--depth` floats,
+ * and a slide that wants that at this width mounts this hook on its root. Frames
+ * 03 and 05 both do.
  *
  * On a wide screen the plates float against the strip: `useReel` writes a damped
  * copy of `--reel-offset` and CSS does the rest. Below `STATIC_REEL_QUERY` there
@@ -17,7 +21,8 @@ import { STATIC_REEL_QUERY, prefersReducedMotion } from '@/hooks/viewport'
  * same way along the scroll and `--depth` decides only how far — which is also
  * the rule the reel and the album ring already keep, one write per frame however
  * many things derive from it. `--float-y` is a custom property, so the plates
- * inherit it from the root and CSS does the rest.
+ * inherit it from the root and CSS does the rest — which is also why a slide
+ * with two plates needs no more of this hook than a slide with three.
  *
  * It holds no React state and never triggers a render.
  */

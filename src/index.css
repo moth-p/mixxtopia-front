@@ -290,6 +290,13 @@
    * lands short or long.
    */
   --gallery-layer-drop: 4rem;
+
+  /*
+   * And how far the first plate is pulled in from the left edge, on top of the
+   * slide's own padding — enough to sit closer to the middle than the plate
+   * below it without becoming centred.
+   */
+  --gallery-layer-nudge: 1.5rem;
   --gallery-text-w: clamp(16rem, 26vw, 30rem);
 
   /*
@@ -847,6 +854,25 @@ body {
   scroll-margin-top: var(--chrome-h);
 }
 
+/*
+ * Except the gallery, on a wide screen, where the reel is full-bleed.
+ *
+ * `jumpTo` scrolls with `scrollIntoView({ block: 'start' })`, which honours the
+ * margin above — so a tab click would land the section's top 108px down, with
+ * the panel at its natural position rather than pinned, and the moment the bar
+ * hid you would see a strip of ALBUMS above the first frame. The pin has to
+ * start at the top of the viewport because that is where the panel now sits.
+ *
+ * The id, because that is already the anchor `useActiveSection` scrolls to. Wide
+ * only: on a phone the reel is a plain stack and the chrome really does cover
+ * its content, so the offset is right there.
+ */
+@media (width >= 48rem) {
+  #gallery {
+    scroll-margin-top: 0;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Album carousel — the 3D ring
    --------------------------------------------------------------------------
@@ -1023,10 +1049,30 @@ body {
   height: calc(var(--gallery-frames, 1) * var(--gallery-frame-scroll));
 }
 
+/*
+ * The pinned panel, and it is the WHOLE viewport — not the space below the
+ * chrome.
+ *
+ * The nav and the section bar ride over the reel rather than sitting above it,
+ * so when the bar slides away on a scroll down the strip it vacates is the
+ * photograph you are looking at, and scrolling back up brings the bar over the
+ * top of it. That works without any z-index here: the bar is `fixed z-40` and
+ * `GallerySection` is `z-10`, with no stacking context between them and the
+ * root, so the bar already outranks everything in the reel — and the section's
+ * own `z-10` creates a context, so nothing inside can climb out over it.
+ *
+ * `useReel`'s progress maths is the other half of this and has to agree: it
+ * derives `p` from where this pins and how long it stays pinned. Change `top`
+ * or `height` here and change the span there in the same breath, or the strip
+ * finishes its travel before the panel releases.
+ *
+ * The narrow fallback unsets both properties, which is what keeps `100vh` away
+ * from phones and their moving toolbars.
+ */
 @utility reel-panel {
   position: sticky;
-  top: var(--chrome-h);
-  height: calc(100vh - var(--chrome-h));
+  top: 0;
+  height: 100vh;
   overflow: hidden;
 }
 
@@ -1320,9 +1366,18 @@ body {
    * the phone translation of the desktop composition, where they are spread
    * across the slide at three different depths.
    *
-   * `margin-inline` does the inset and the alignment in ONE declaration: a fixed
-   * start with `auto` after it parks a plate on the left, and the reverse pushes
-   * it right. Two properties would need the other one resetting on every rule.
+   * Left, left, centred — the first plate pulled in from its edge by
+   * `--gallery-layer-nudge` so the two left-hand ones sit at different distances
+   * from the column's edge rather than lining up as one block, and the last
+   * centred in the column.
+   *
+   * All three set their own side below, so the base rule's `margin-inline` only
+   * ever applies to a fourth plate someone adds later. It stays as that
+   * fallback: without it a new plate would be flush to the column's edge.
+   *
+   * `margin-inline` does the inset and the alignment in ONE declaration: `auto`
+   * first with a fixed end pushes a plate right, and the reverse parks it left.
+   * Two properties would need the other one resetting on every rule.
    *
    * The side is chosen by `data-layer`, the index `LayersSlide` stamps on each
    * wrapper, rather than by `:nth-child`. The plates are the 3rd to 5th children
@@ -1331,16 +1386,22 @@ body {
    */
   .gallery-slide[data-kind='layers'] .reel-layer {
     width: 62%;
-    margin-inline: var(--gallery-slide-pad) auto;
+    margin-inline: auto var(--gallery-slide-pad);
   }
 
   .gallery-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
-    margin-inline: auto var(--gallery-slide-pad);
+    margin-inline: var(--gallery-slide-pad) auto;
+  }
+
+  /* `auto` both ends: centred in the column, whatever the plate's width is. */
+  .gallery-slide[data-kind='layers'] .reel-layer[data-layer='2'] {
+    margin-inline: auto;
   }
 
   /* Clear of the slide's top edge, then spaced from each other. */
   .gallery-slide[data-kind='layers'] .reel-layer[data-layer='0'] {
     margin-top: var(--gallery-slide-pad);
+    margin-inline: calc(var(--gallery-slide-pad) + var(--gallery-layer-nudge)) auto;
   }
 
   .gallery-slide[data-kind='layers'] .reel-layer + .reel-layer {
@@ -1348,8 +1409,10 @@ body {
   }
 
   /*
-   * The second plate sits further down than its siblings: at 1.5rem it covered
-   * the walking figure in the backdrop behind it.
+   * The second plate sits further down than its siblings. It began as a fix —
+   * on the right at 1.5rem it covered the walking figure in the backdrop — and
+   * stayed after the sides were flipped, because the longer drop is what keeps
+   * the left-hand plate from reading as a continuation of the one above it.
    *
    * This rule HAS to come after the one above. Both are four class-level
    * selectors, so nothing but source order separates them — and the other
@@ -1363,18 +1426,24 @@ body {
   }
 
   /*
-   * And they float here too, vertically.
+   * And the plates float here too, vertically.
    *
-   * There is no strip to ride at this width, so the input is each plate's own
+   * Deliberately NOT scoped to one slide kind: the float is an opt-in that any
+   * plate takes by carrying `reel-layer` and a `--depth`, exactly as it is on a
+   * wide screen. Frames 03 and 05 both do. The layout rules above stay scoped to
+   * `layers`, because a stacked column at 62% with alternating sides describes
+   * that slide's composition and nothing else's.
+   *
+   * There is no strip to ride at this width, so the input is the slide's own
    * distance from the middle of the screen — `useLayerFloat` measures it, damps
-   * it, and writes `--float-y`. The per-layer `--depth` from `data/gallery.ts`
-   * gives the three different amplitudes and directions for free, which is what
-   * keeps them from drifting as one sheet.
+   * it, and writes one `--float-y` the plates inherit. Their differing `--depth`
+   * values give them different amplitudes, which is what keeps them from
+   * drifting as one sheet.
    *
    * `--float-y` defaults to 0, so with no hook running this is the identity
    * transform and the plates sit exactly where the layout puts them.
    */
-  .gallery-slide[data-kind='layers'] .reel-layer {
+  .gallery-slide .reel-layer {
     transform: translate3d(
       0,
       calc(var(--float-y, 0) * var(--depth, 0) * var(--reel-float-span)),
@@ -1392,14 +1461,17 @@ body {
    * writes `--float-y` under the preference); this is the brace to that belt.
    */
   @media (prefers-reduced-motion: reduce) {
-    .gallery-slide[data-kind='layers'] .reel-layer {
+    .gallery-slide .reel-layer {
       transform: none;
     }
   }
 
   /*
-   * The cover slide keeps its composition on a phone: a landscape photograph
-   * with the copy ON it, not a portrait crop with the copy underneath.
+   * The two full-bleed frames keep their composition on a phone: a landscape
+   * picture with the copy ON it, not a portrait crop with the copy underneath.
+   * The video is the easier of the two — 16:9 IS this band — and it needs the
+   * rules even more, since the blanket rule above would otherwise crop a
+   * widescreen frame to 4:5.
    *
    * It has to come after the blanket rules above and undo them one by one —
    * they turn every layout's row into a column and force every plate portrait,
@@ -1407,15 +1479,18 @@ body {
    * its height from the picture's own ratio rather than the 70vh floor, so it
    * stays a band rather than a screenful.
    */
-  .gallery-slide[data-kind='cover'] {
+  .gallery-slide[data-kind='cover'],
+  .gallery-slide[data-kind='video'] {
     min-height: 0;
   }
 
-  .gallery-slide[data-kind='cover'] > * {
+  .gallery-slide[data-kind='cover'] > *,
+  .gallery-slide[data-kind='video'] > * {
     min-height: 0;
   }
 
-  .gallery-slide[data-kind='cover'] .bg-media {
+  .gallery-slide[data-kind='cover'] .bg-media,
+  .gallery-slide[data-kind='video'] .bg-media {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -1438,14 +1513,16 @@ body {
    * step. That read as the photograph zooming as the slide came into view, and
    * it is why `ScrambleWords` holds each word's box through its decode.
    */
-  .gallery-slide[data-kind='cover'] .flex {
+  .gallery-slide[data-kind='cover'] .flex,
+  .gallery-slide[data-kind='video'] .flex {
     flex-wrap: nowrap;
     aspect-ratio: 16 / 9;
     height: auto;
   }
 
   /* The copy stays a column beside the picture's edge, not a full-width block. */
-  .gallery-slide[data-kind='cover'] .reel-copy {
+  .gallery-slide[data-kind='cover'] .reel-copy,
+  .gallery-slide[data-kind='video'] .reel-copy {
     width: 62%;
   }
 

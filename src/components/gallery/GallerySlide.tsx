@@ -5,6 +5,7 @@ import { DuoSlide } from '@/components/gallery/slides/DuoSlide'
 import { LayersSlide } from '@/components/gallery/slides/LayersSlide'
 import { SplitSlide } from '@/components/gallery/slides/SplitSlide'
 import { StatementSlide } from '@/components/gallery/slides/StatementSlide'
+import { VideoSlide } from '@/components/gallery/slides/VideoSlide'
 import { accentVar, slideTone } from '@/theme/accent'
 import type { Accent, GallerySlide as Slide } from '@/types'
 
@@ -18,6 +19,8 @@ function slideAccent(slide: Slide): Accent {
       return slide.photos[0].accent
     case 'layers':
       return slide.backdrop.accent
+    case 'video':
+      return slide.video.accent
     default:
       return 'brand-mid'
   }
@@ -37,6 +40,8 @@ function SlideBody({ slide }: { slide: Slide }) {
       return <StatementSlide copy={slide.copy} />
     case 'layers':
       return <LayersSlide backdrop={slide.backdrop} layers={slide.layers} copy={slide.copy} />
+    case 'video':
+      return <VideoSlide video={slide.video} copy={slide.copy} />
   }
 }
 
