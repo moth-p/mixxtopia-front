@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { Dot } from '@/components/ui/Dot'
 import { memberPopUrl } from '@/data/members'
 import { useMemberPops } from '@/hooks/useMemberPops'
 import type { Member } from '@/types'
@@ -60,27 +61,74 @@ export function MemberPops({ member }: { member: Member }) {
         `aria-disabled` when every photo is already up, never `disabled`: a
         disabled button loses focus, and inside this modal's focus trap that
         drops focus onto <body> — the exact failure the trap exists to prevent.
-        It stays focusable and `pop()` no-ops on its own. It also stops
-        twinkling, so a button with nothing to give stops inviting the click.
+        It stays focusable and `pop()` no-ops on its own.
 
-        `border-line text-brand` are the RESTING colours, not decoration under
-        the animation: `twinkle` carries no fill mode, so under reduced motion —
-        where the global rule cuts it to 0.01ms — these are what is left on
-        screen.
+        The colours are plain and static, and they are the INVERTED pair: the
+        button is a near-black block with near-white type in light mode and
+        exactly the other way up in dark mode, so it opposes the panel it sits on
+        instead of blending into it. `bg-inverse` and `text-page` are two halves of
+        one thing and must move together: the ink that belongs on the inverted
+        block IS the page colour, which is why the second half is an existing
+        token rather than a new one. See the `--color-inverse` note in
+        `index.css` for why no `text-inverse-*` twin exists. Nothing animates them, so there is no reduced-motion
+        fallback to arrange: what you see is what everyone gets.
 
-        Hover is `scale`, not colour. A running animation beats a plain
-        declaration on the properties it animates, so `hover:text-ink` would
-        simply never appear; transform is a property the twinkle never touches.
+        The border is the same colour as the fill rather than a contrasting line.
+        It is kept only so the control's outer dimensions do not change with it,
+        and so the block reads as solid.
+
+        No `backdrop-blur` any more: it was there to soften what showed THROUGH a
+        translucent `bg-overlay-strong`, and an opaque fill has nothing behind it
+        to soften — it would just cost a compositing layer for an invisible
+        effect.
+
+        Hover and press are `scale`. `active:scale-95` reads as the button taking
+        the press — it is BELOW 1, against hover's 1.05, so the pointer travels up
+        on approach and down on the click rather than easing between two
+        enlargements. While the mouse is held down both variants match, so this
+        only works because Tailwind emits `active` after `hover` and source order
+        decides the winner — the same collision rule `Dot` and `PhotoPlate`
+        document, relied on here rather than tripped over. Keep the two in one
+        `className` so that order stays Tailwind's to control.
+
+        Both scales are switched off when the button is spent, so a control that
+        no longer does anything does not answer the pointer as though it does.
+
+        `inline-flex items-center` is what seats the status dot on the label's
+        line rather than above it, and the gap is the only thing between them.
       */}
       <button
         type="button"
         onClick={pop}
         aria-disabled={full}
-        className="animate-twinkle mt-4 cursor-pointer self-center border border-line
-          bg-overlay-strong px-4 py-2 font-body text-xs tracking-[0.15em] text-brand uppercase
-          backdrop-blur-[10px] transition-transform hover:scale-105 aria-disabled:opacity-40
-          aria-disabled:[animation-play-state:paused] aria-disabled:hover:scale-100"
+        className="mt-4 inline-flex cursor-pointer items-center gap-2 self-center border
+          border-inverse bg-inverse px-4 py-2 font-body text-xs tracking-[0.15em]
+          text-page uppercase transition-transform hover:scale-105 active:scale-95
+          aria-disabled:opacity-40 aria-disabled:hover:scale-100
+          aria-disabled:active:scale-100"
       >
+        {/*
+          The live dot in front of the label. `Dot` already owns this exact
+          affordance — the LIVE indicator in `Nav` and the EVENTS title are the
+          same component with the same `blink` — so this is that, not a second
+          implementation of it.
+
+          `accent="brand-mid"` rather than the member's own: the brand raws are
+          identical across themes and the mid blue is the one stop that reads on
+          near-white AND on near-black, so the dot needs no dark twin. `brand`
+          goes muddy on the dark panel and `brand-light` all but vanishes on the
+          light one, and a member accent can be either.
+
+          `blink={!full}` rather than dropping the dot when the button is spent:
+          the dot keeps its place in the row, so the label never shifts sideways
+          as the state changes — it simply stops pulsing, which is what took the
+          paused-animation job when the twinkle went. `glow` is what makes it
+          read as lit rather than as a bullet point.
+
+          The size is a PROP, not a `size-*` class. `Dot` says why: a class here
+          would collide with its own default and be resolved by CSS source order.
+        */}
+        <Dot accent="brand-mid" size={7} blink={!full} glow />
         Click Me!
       </button>
     </>

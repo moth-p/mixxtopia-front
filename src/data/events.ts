@@ -226,7 +226,7 @@ export const SLIDES: EventsSlide[] = [
       eyebrow: "FRAME 05",
       heading: "Fifth Anniversary Vision",
       body: "Stepping into their fifth year with growing love, unwavering ambition, and dedicated training, continuously pushing boundaries in music and performance—cute, hilarious, charismatic, and endlessly devoted to Nswer.",
-      label: "BRAND-NEW :: MILESTONE",
+      label: "BRAND-NEW :: STEPS",
     },
   },
 ];

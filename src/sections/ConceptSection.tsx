@@ -15,7 +15,7 @@ interface ConceptPanel {
 
 /** Inline emphasis used inside the concept copy. */
 function Hi({ children }: { children: ReactNode }) {
-  return <span className="text-brand-light">{children}</span>;
+  return <span className="font-bold text-ink-brand underline">{children}</span>;
 }
 
 const PANELS: ConceptPanel[] = [
@@ -165,7 +165,7 @@ export function ConceptSection() {
               <dt>
                 <GridLabel text={stat.label} className="mb-1 block" />
               </dt>
-              <dd className="font-body text-sm font-semibold text-brand-light">
+              <dd className="font-body text-sm font-semibold text-ink-brand">
                 {stat.value}
               </dd>
             </div>

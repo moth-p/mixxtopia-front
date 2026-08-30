@@ -72,7 +72,16 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
       >
         <div className="flex items-start justify-between border-b border-line-muted px-4 py-3">
           <div>
-            <h3 id={titleId} className="font-title text-2xl text-(--album-accent)">
+            {/*
+              The title is inked from the theme, NOT from the album's accent —
+              the same call MemberModal's <h3> makes, and for the reason the
+              chevron below already gives: three albums resolve to `brand-light`,
+              which on this panel's near-white fill in light theme is all but
+              invisible. `--ink-brand` swaps the deep brand for `brand-light` by
+              theme, so no `dark:` variant is needed. The accent still owns the
+              border and the wire corners.
+            */}
+            <h3 id={titleId} className="font-title text-2xl text-ink-brand">
               {album.title}
             </h3>
             <GridLabel text={album.released} className="mt-1 block" />
@@ -107,19 +116,45 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
               {album.tracks.map((track) => (
                 <li
                   key={track.no}
-                  className="flex items-baseline gap-3 border-b border-line-faint py-1.5 last:border-b-0"
+                  className="flex items-center gap-3 border-b border-line-faint py-1.5 last:border-b-0"
                 >
-                  <span className="font-body text-[10px] text-ink-ghost">
+                  {/*
+                    `w-5` is the fix, and it is a fix for the FONT. `--font-body`
+                    is Orbitron, whose digits are proportional — `1` is visibly
+                    narrower than `0` — so with no width here `01` and `11`
+                    measured differently and every song name started at a
+                    slightly different x. The titles read as a ragged left edge.
+                    A fixed column puts them all at the same 32px in, whatever
+                    digits a row happens to contain.
+
+                    `tabular-nums` is the obvious one-word answer and is NOT used
+                    on purpose: it does something only if the face ships a `tnum`
+                    feature, and if it does not the declaration is a silent no-op
+                    that leaves the row exactly as broken while looking fixed.
+
+                    `shrink-0` is not optional either. Without it flex is free to
+                    compress the column on a narrow panel, which brings the ragged
+                    edge back at phone widths only — a bug that looks fixed on the
+                    machine it was tested on.
+                  */}
+                  <span className="w-5 shrink-0 font-body text-[10px] text-ink-ghost">
                     {String(track.no).padStart(2, '0')}
                   </span>
+                  {/*
+                    `brand-mid` rather than the album's accent, and rather than
+                    `--ink-brand`: it is declared once and never re-declared for
+                    dark, so the TITLE row reads identically in both themes while
+                    still clearing `text-ink-muted` on either ground. Same tone
+                    MemberModal's `Field` uses for POSITION.
+                  */}
                   <span
                     className={`font-body text-sm ${
-                      track.isTitle ? 'font-semibold text-(--album-accent)' : 'text-ink-muted'
+                      track.isTitle ? 'font-semibold text-brand-mid' : 'text-ink-muted'
                     }`}
                   >
                     {track.title}
                   </span>
-                  {track.isTitle && <GridLabel text="TITLE" className="ml-auto" />}
+                  {track.isTitle && <GridLabel text="TITLE" className="ml-auto shrink-0" />}
                 </li>
               ))}
             </ol>

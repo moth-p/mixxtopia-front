@@ -75,12 +75,6 @@
   --pop-sink: 2.5rem;
 
   /*
-   * One pass of the "Click Me!" button's colour cycle. Slow enough to read as a
-   * shimmer rather than a flash, which at this size would just be noise.
-   */
-  --twinkle-duration: 2.4s;
-
-  /*
    * One full pass of the marquee band's duplicated track. Slow on purpose: the
    * band is a divider between MEMBERS and ALBUMS, not a headline, and anything
    * under ~15s reads as urgent rather than as a breath between two sections.
@@ -150,13 +144,16 @@
   --ink-muted: #2d3d70;
   --ink-label: #435bb4;
   /*
-   * The album ring's wordmark. The --brand-* raws are theme-agnostic — declared
-   * once and never re-declared for dark — so this is the one place two of them
-   * are swapped BY theme, and that choice has to live in a token of its own
-   * rather than a `dark:` utility. The deep brand holds the light ground;
-   * --brand-light takes over below, where #435bb4 goes muddy on near-black.
+   * Brand-coloured ink that follows the theme. The --brand-* raws are
+   * theme-agnostic — declared once and never re-declared for dark — so this is
+   * the one place two of them are swapped BY theme, and that choice has to live
+   * in a token of its own rather than a `dark:` utility. The deep brand holds
+   * the light ground; --brand-light takes over below, where #435bb4 goes muddy
+   * on near-black.
    */
-  --ink-disco: var(--brand);
+  --ink-brand: var(--brand);
+  /* The album ring's wordmark — an alias, so the swap stays in one place. */
+  --ink-disco: var(--ink-brand);
   --ink-dim: rgb(var(--brand-rgb) / 0.5);
   --ink-faint: #6070a0;
   --ink-ghost: rgb(var(--brand-rgb) / 0.35);
@@ -180,21 +177,6 @@
   --glow-title: 0 0 40px rgb(var(--brand-rgb) / 0.18);
   --glow-mark: 0 0 40px rgb(var(--brand-rgb) / 0.2);
   --lift-shadow: 0 8px 30px rgb(var(--brand-rgb) / 0.12);
-
-  /*
-   * The "Click Me!" button's shimmer. The two stops its LABEL cycles between,
-   * and the colour of its glow.
-   *
-   * These are theme-aware while the button's border stops are not, and that
-   * split is the point: the brand raws are identical in both themes, and each
-   * theme has exactly one of them that cannot carry text. Here it is
-   * --brand-light, about 1.6:1 on a near-white panel — a label wearing it would
-   * vanish for a third of every cycle. A border and a glow have no such floor,
-   * so those cycle all three blues and carry the visible colour movement.
-   */
-  --twinkle-ink-a: var(--brand);
-  --twinkle-ink-b: var(--brand-mid);
-  --twinkle-glow: rgb(var(--brand-rgb) / 0.28);
 
   /* Decorative opacities — dialled back in light mode for contrast */
   --deco-ring: 0.15;
@@ -298,7 +280,7 @@
    * preserve-3d sort is for. It is the centre cover parked under the wordmark
    * that has to clear.
    */
-  --album-title-rise: 80px;
+  --album-title-rise: 96px;
 
   /*
    * NEGATIVE tilts the ring so you look DOWN on it: the near card drops low on
@@ -485,7 +467,7 @@
   --ink: #e8eeff;
   --ink-muted: #a0b0d8;
   --ink-label: #768ad6;
-  --ink-disco: var(--brand-light);
+  --ink-brand: var(--brand-light);
   --ink-dim: rgb(var(--brand-rgb) / 0.4);
   --ink-faint: #4a5a80;
   --ink-ghost: #2e3d66;
@@ -506,17 +488,6 @@
   --glow-title: 0 0 60px rgb(var(--brand-rgb) / 0.5), 0 0 120px rgb(var(--brand-rgb) / 0.2);
   --glow-mark: 0 0 40px rgb(var(--brand-rgb) / 0.5);
   --lift-shadow: 0 8px 30px rgb(var(--brand-rgb) / 0.12);
-
-  /*
-   * The other end of the twinkle. --brand is the unusable stop here — the same
-   * "#435bb4 goes muddy on near-black" the --ink-disco note records — so the
-   * label shimmers down from the pale blue instead of up to it, and the glow is
-   * mixed from --brand-light-rgb, since a deep-blue halo on a dark panel is no
-   * halo at all.
-   */
-  --twinkle-ink-a: var(--brand-light);
-  --twinkle-ink-b: var(--brand-mid);
-  --twinkle-glow: rgb(var(--brand-light-rgb) / 0.35);
 
   --deco-ring: 0.2;
   --deco-ring-soft: 0.15;
@@ -562,12 +533,40 @@
   --color-scrim: var(--surface-scrim);
 
   --color-ink: var(--ink);
+  --color-ink-brand: var(--ink-brand);
   --color-disco: var(--ink-disco);
   --color-ink-muted: var(--ink-muted);
   --color-ink-label: var(--ink-label);
   --color-ink-dim: var(--ink-dim);
   --color-ink-faint: var(--ink-faint);
   --color-ink-ghost: var(--ink-ghost);
+
+  /*
+   * The INVERTED pair — a surface that opposes the page instead of sitting on
+   * it, and the ink that goes on top of it. Light mode gets a near-black block
+   * with near-white type; dark mode gets the same thing the other way up.
+   *
+   * No new colour values: both themes already declare --ink and --surface-page,
+   * so this is those two with their ROLES SWAPPED. The inversion is therefore
+   * automatic and cannot drift — retheme the page and the inverted block
+   * retheme with it, in the opposite direction, for free. Registering
+   * `var(--ink)` here rather than a raw hex is the same thing --color-ink does
+   * one group up; `@theme inline` is what keeps it live rather than snapshotting
+   * it at build time.
+   *
+   * There is deliberately no matching ink token: the ink that belongs on this
+   * block is the PAGE colour, and `--color-page` is already registered, so the
+   * pairing is `bg-inverse text-page`. Always use the two together — `bg-inverse`
+   * on its own leaves the page's own ink on a block of that ink, invisible in
+   * both themes.
+   *
+   * Registering an ink twin was tried and does not work: with `--color-inverse`
+   * present, Tailwind generates `bg-*` and `border-*` for a longer key that
+   * starts with it (`--color-inverse-ink` gives `bg-inverse-ink`) but silently
+   * generates NO `text-inverse-ink`. The class simply produces no rule, so the
+   * label inherits and vanishes into the fill. Verified against the build output.
+   */
+  --color-inverse: var(--ink);
 
   --color-line: var(--line);
   --color-line-nav: var(--line-nav);
@@ -617,7 +616,6 @@
   --animate-rise-in: riseIn var(--rise-duration) ease-out both;
   --animate-marquee: marqueeShift var(--marquee-duration) linear infinite;
   --animate-member-pop: memberPop var(--pop-life) ease-out forwards;
-  --animate-twinkle: twinkle var(--twinkle-duration) ease-in-out infinite;
 }
 
 /* --------------------------------------------------------------------------
@@ -745,43 +743,6 @@
     opacity: 0;
     transform: translate(-50%, calc(var(--pop-rise) * -1 + var(--pop-sink))) scale(0.96)
       rotate(var(--pop-rot));
-  }
-}
-
-/*
- * The "Click Me!" button's shimmer.
- *
- * The border and the glow cycle all three brand blues; the label cycles only the
- * two that carry text on this theme's panel — see the --twinkle-ink-* notes for
- * why those halves differ.
- *
- * NO fill mode, and that is the reduced-motion design rather than an omission.
- * The global rule cuts this to 0.01ms with one iteration, and with `none` the
- * button then reverts to its own static classes — so `border-line text-brand` in
- * the markup is what a reader who asked for less motion actually gets: a still,
- * brand-coloured control, not a colour frozen mid-cycle.
- */
-@keyframes twinkle {
-  0%,
-  100% {
-    color: var(--twinkle-ink-a);
-    border-color: var(--brand);
-    box-shadow: 0 0 6px var(--twinkle-glow);
-  }
-  33% {
-    border-color: var(--brand-mid);
-    box-shadow: 0 0 20px var(--twinkle-glow);
-  }
-  /* The label's own half-cycle, deliberately off the border's stops: it turns
-     over once where the border turns over three times, so the two never beat
-     against each other into a flicker. A stop that names no `color` simply lets
-     it interpolate straight through. */
-  50% {
-    color: var(--twinkle-ink-b);
-  }
-  66% {
-    border-color: var(--brand-light);
-    box-shadow: 0 0 12px var(--twinkle-glow);
   }
 }
 

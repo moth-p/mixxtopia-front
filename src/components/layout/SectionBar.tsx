@@ -57,7 +57,7 @@ export function SectionBar({ active, onJump, hidden }: SectionBarProps) {
                   text-[10px] tracking-[0.15em] transition-colors sm:px-4
                   ${
                     isActive
-                      ? 'border-brand-mid bg-tab-active text-brand-light'
+                      ? 'border-brand-mid bg-tab-active text-ink-brand'
                       : 'border-line-faint text-ink-faint hover:border-line hover:text-ink-label'
                   }`}
               >

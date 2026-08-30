@@ -130,7 +130,7 @@ export function AnimationSection() {
           accent="brand-light"
           cornerSize={6}
         >
-          <span className="font-body text-xs tracking-badge uppercase text-brand-light">
+          <span className="font-body text-xs tracking-badge uppercase text-ink-brand">
             {SITE.badge}
           </span>
         </WireBox>

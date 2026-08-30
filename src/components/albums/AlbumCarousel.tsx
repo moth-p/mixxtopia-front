@@ -2,6 +2,8 @@ import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } 
 import { AlbumCard } from '@/components/albums/AlbumCard'
 import { AlbumPopover } from '@/components/albums/AlbumPopover'
 import { AlbumRingTitle } from '@/components/albums/AlbumRingTitle'
+import { GridLabel } from '@/components/ui/GridLabel'
+import { ALBUMS_HINT } from '@/data/site'
 import { useCarousel } from '@/hooks/useCarousel'
 import { useScrollToCentre } from '@/hooks/useScrollToCentre'
 import type { Album } from '@/types'
@@ -150,48 +152,77 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
   const current = selected === null ? null : albums[selected]
 
   return (
-    <div className="relative mb-8 sm:mb-20">
-      {/*
-        `overflow-hidden` keeps the rim of the ring from widening the document
-        on narrow viewports — the cards swing well past the content column.
-      */}
-      <div
-        ref={stageRef}
-        role="group"
-        aria-label="Album carousel"
-        aria-roledescription="carousel"
-        tabIndex={0}
-        onKeyDown={onKeyDown}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        className="album-stage relative cursor-grab overflow-hidden select-none
-          active:cursor-grabbing"
-      >
-        <div ref={ringRef} className="album-ring size-full">
-          {/*
-            First child, before the cards. Depth sorting makes DOM order
-            irrelevant for any cover off the Z = 0 plane; being first only
-            settles the tie for one passing exactly side-on, which happens at
-            the far left and right of the ring, where the text is not.
-          */}
-          <AlbumRingTitle />
+    /*
+      Two boxes, not one, and the split is the popover's. `AlbumPopover` is
+      `absolute inset-x-4 bottom-4`, so it is anchored to whatever box carries
+      the `relative` - and `bottom-4` measures from THAT box's bottom edge. Put
+      the hint inside it and the panel is pushed down by the hint's height and
+      opens on top of the line it displaced. So `relative` now wraps the stage
+      and the popover alone, sized to the ring exactly as it was, and this outer
+      box owns the section's bottom margin and the hint beneath it.
 
-          {albums.map((album, index) => (
-            <AlbumCard
-              key={album.id}
-              album={album}
-              index={index}
-              step={step}
-              isFront={index === front}
-              onSelect={() => open(index)}
-            />
-          ))}
+      `mb-16` rather than the old `mb-20`, and that is a height budget rather
+      than taste: `index.css` drops the sticky pin below 800px of viewport
+      height, which leaves `800 - 108 (--chrome-h) = 692px` to fit into. The
+      hint costs about 31px (`mt-4` plus its line box) against 5px of headroom,
+      so the 16px comes back off a gap EVENTS rises over and no one sees.
+    */
+    <div className="mb-8 sm:mb-16">
+      <div className="relative">
+        {/*
+          `overflow-hidden` keeps the rim of the ring from widening the document
+          on narrow viewports — the cards swing well past the content column.
+        */}
+        <div
+          ref={stageRef}
+          role="group"
+          aria-label="Album carousel"
+          aria-roledescription="carousel"
+          tabIndex={0}
+          onKeyDown={onKeyDown}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          className="album-stage relative cursor-grab overflow-hidden select-none
+            active:cursor-grabbing"
+        >
+          <div ref={ringRef} className="album-ring size-full">
+            {/*
+              First child, before the cards. Depth sorting makes DOM order
+              irrelevant for any cover off the Z = 0 plane; being first only
+              settles the tie for one passing exactly side-on, which happens at
+              the far left and right of the ring, where the text is not.
+            */}
+            <AlbumRingTitle />
+
+            {albums.map((album, index) => (
+              <AlbumCard
+                key={album.id}
+                album={album}
+                index={index}
+                step={step}
+                isFront={index === front}
+                onSelect={() => open(index)}
+              />
+            ))}
+          </div>
         </div>
+
+        {current && <AlbumPopover album={current} onClose={close} />}
       </div>
 
-      {current && <AlbumPopover album={current} onClose={close} />}
+      {/*
+        Outside the stage's `overflow-hidden`, so the ring's rim cannot clip it,
+        and outside the `relative`, so the popover's anchoring is untouched.
+
+        No `aria-describedby` pointing this at the stage, deliberately: the
+        stage is focusable and a keyboard reader turns the ring with the arrow
+        keys, so describing it with copy about dragging would tell exactly the
+        audience that cannot drag to drag. It stays a visual caption and the
+        stage keeps its own `aria-label`.
+      */}
+      <GridLabel text={ALBUMS_HINT} className="mt-4 block text-center" />
     </div>
   )
 }

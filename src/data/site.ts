@@ -64,3 +64,10 @@ export const MARQUEE_PHRASE = 'N ! MIXX ! Change Up'
  * why AlbumRingTitle's leading is 1 rather than the 0.85 the old pixel caps took.
  */
 export const ALBUMS_WORDMARK = ['Disco', 'Graphy'] as const
+
+/**
+ * Sits under the ring. The only other affordance the carousel has is the
+ * stage's `cursor-grab`, which a touch reader never sees at all, so without
+ * this line the ring is the one thing on the page you have to guess at.
+ */
+export const ALBUMS_HINT = 'DRAG TO SPIN · CLICK FOR DETAILS'

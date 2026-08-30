@@ -1,5 +1,4 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { WireBox } from '@/components/ui/WireBox'
 import { MemberPops } from '@/components/members/MemberPops'
@@ -163,7 +162,18 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
             />
 
             <div>
-              <h3 id={titleId} className="font-title text-2xl text-(--member-accent)">
+              {/*
+                The name is inked from the theme, NOT from the member's accent.
+                Several members resolve to `brand-light`, which on this panel's
+                near-white fill in light theme leaves the one thing the dialog is
+                labelled by barely legible — the same problem AlbumPopover's
+                scroll chevron documents. `--ink-brand` is the one token that
+                swaps two brand raws BY theme (deep brand on the light ground,
+                brand-light on near-black), so this needs no `dark:` variant. The
+                accent still owns the border, the wire corners, the avatar ring
+                and the oversized initial behind it.
+              */}
+              <h3 id={titleId} className="font-title text-2xl text-ink-brand">
                 {member.name}
               </h3>
               {/*
@@ -180,7 +190,22 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
                 `shrink-0` keeps a long stage name from squeezing them.
               */}
               <div className="mt-1 flex items-center gap-1.5">
-                <GridLabel text={member.korean} />
+                {/*
+                  NOT a `GridLabel`, and that is the point: it is set at the
+                  flags' own 20px so the two read as equals, and `GridLabel`
+                  hardcodes `text-[10px]`. Two competing font-size utilities are
+                  resolved by CSS source order, not prop order — the collision
+                  `Dot` and `PhotoPlate` both hit — so overriding it through
+                  `className` would be a coin toss. At this size it is a name
+                  rather than a HUD caption anyway. `leading-none` is what makes
+                  the line box exactly `size-5`, which is what the row's
+                  `items-center` then has to centre. `uppercase` is dropped: it
+                  is a no-op on Hangul. The colour and tracking are carried over
+                  unchanged, so the dim tone keeps it under the <h3>.
+                */}
+                <span className="font-body leading-none tracking-[0.15em] text-ink-label/60">
+                  {member.korean}
+                </span>
                 {member.nationalities.map((code) => (
                   <img
                     key={code}
@@ -204,8 +229,11 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
             the Korean name: it overrides the row's `items-start` so the column
             fills the header's height, pinning the ✕ to the top and the label to
             the bottom edge — the same edge the left block's `items-end` puts the
-            Korean line on. Both are `GridLabel`s, so identical line boxes flush to
-            one edge share a baseline. A fixed gap here would drift with the
+            Korean line on. It is the BOX BOTTOMS that align, not the baselines:
+            the two line boxes are different heights now that the Korean name is
+            set at 20px against this label's 10px. It still reads level because
+            Hangul is effectively descender-free, so at `leading-none` the ink
+            sits right on that shared edge. A fixed gap here would drift with the
             avatar size instead.
           */}
           <div className="relative flex shrink-0 flex-col items-end justify-between self-stretch">
@@ -219,10 +247,7 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
               ✕
             </button>
 
-            <div className="flex items-center gap-2">
-              <Dot accent={member.accent} blink />
-              <GridLabel text="MEMBER UNIT" />
-            </div>
+            <GridLabel text="MEMBER UNIT" />
           </div>
         </div>
 
