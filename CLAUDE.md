@@ -439,6 +439,23 @@ pass an element and a callback.
   `select()` is turning it to the front — so its rect is a moving target. The stage is a stable
   box, the front of the ring is what lands in the middle, and the popover anchored to the
   stage's bottom-right stays on screen.
+- **The target is measured with the stick NEUTRALISED, and that one is a trap.** ALBUMS is
+  `sticky` under `--chrome-h`, so once it pins its rect **stops moving with the scroll** — the
+  stage's `rect.top` is 156 at every scroll position from the pin to the end of EVENTS. A target
+  derived from that rect is therefore a fixed offset from wherever you already are; here it
+  reduced to exactly `scrollY - 108`, so clicking a card jolted the page 108px, moved the stage
+  not at all, and opened the popover when the idle timer gave up. `flowTop()` sets the nearest
+  sticky ancestor to `static` for one synchronous read and puts it back — nothing paints in
+  between — which returns a stable 2956 from every scroll depth, where the stage's centre is
+  genuinely the visible centre and clear of EVENTS.
+
+  **`offsetTop` is not the fix here, even though it is the fix everywhere else.** The reel and
+  the layer float both measure with `offsetLeft`/`offsetTop` precisely to dodge a transform, but
+  Chrome shifts a *sticky* element's `offsetTop` by the sticky offset too, so the whole
+  `offsetParent` chain returns the same moving target. Checked before choosing the other way.
+
+  `MAX_WAIT_MS` is 1400 because of this: the corrected scroll can be ~1544px and takes ~725ms,
+  which the old 700ms cap cut off mid-glide.
 
 ## The events reel
 

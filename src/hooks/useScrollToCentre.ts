@@ -13,8 +13,16 @@ const CENTRE_EPSILON_PX = 2
 /** A scroll counts as finished after this long with no scroll event. */
 const IDLE_MS = 140
 
-/** Hard cap, so a scroll that never settles still opens the panel. */
-const MAX_WAIT_MS = 700
+/**
+ * Hard cap, so a scroll that never settles still opens the panel.
+ *
+ * 1400 rather than 700 because the corrected sticky target below can be a long
+ * way off: clicking an album from the far end of the ALBUMS pin is a ~1544px
+ * scroll and takes ~725ms, measured — the old cap fired before the page had
+ * stopped and opened the panel mid-glide. It is only a backstop; the idle timer
+ * still ends the wait 140ms after the real scroll stops in every normal case.
+ */
+const MAX_WAIT_MS = 1400
 
 /**
  * Where the page must sit for `element` to be centred in the *visible* area.
@@ -28,11 +36,50 @@ const MAX_WAIT_MS = 700
  * cannot be centred, and an unclamped target would leave the caller waiting
  * MAX_WAIT_MS for a scroll that is never going to happen.
  */
+/**
+ * Where `element` sits in FLOW, which for a pinned sticky element is not what its
+ * rect reports.
+ *
+ * A pinned element's rect stops moving with the scroll, so a target derived from
+ * it is a fixed offset from wherever you already are and can never converge. The
+ * album stage is exactly this: ALBUMS is `sticky` under `--chrome-h`, its rect
+ * top is 156 at every scroll position once pinned, and `centreTarget` reduced to
+ * `scrollY - 108`. Clicking a card jolted the page 108px, moved the stage not at
+ * all, and opened the popover when the idle timer gave up.
+ *
+ * `offsetTop` is NOT the answer here, though it is the answer for the reel and
+ * the layer float: Chrome shifts a sticky element's `offsetTop` by the sticky
+ * offset too, so the whole `offsetParent` chain returns the same moving target.
+ * Checked, because this file's neighbours make the opposite recommendation.
+ *
+ * Neutralising the stick for one synchronous read is what actually works. Nothing
+ * paints between the two writes, so it is invisible; it costs one forced reflow
+ * per click, on a click.
+ */
+function flowTop(element: HTMLElement): number {
+  let sticky: HTMLElement | null = null
+  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+    if (getComputedStyle(node).position === 'sticky') {
+      sticky = node
+      break
+    }
+  }
+
+  // Nothing pinned above it — MEMBERS takes this path and is untouched.
+  if (!sticky) return window.scrollY + element.getBoundingClientRect().top
+
+  const previous = sticky.style.position
+  sticky.style.position = 'static'
+  const top = window.scrollY + element.getBoundingClientRect().top
+  sticky.style.position = previous
+  return top
+}
+
 function centreTarget(element: HTMLElement): number {
-  const rect = element.getBoundingClientRect()
   const chrome = chromeHeight()
   const visible = window.innerHeight - chrome
-  const wanted = window.scrollY + rect.top - chrome - (visible - rect.height) / 2
+  const height = element.getBoundingClientRect().height
+  const wanted = flowTop(element) - chrome - (visible - height) / 2
   const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
   return Math.max(0, Math.min(wanted, maxScroll))
 }
