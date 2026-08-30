@@ -573,6 +573,71 @@ same number — the same argument `album-slot` rests on against `--ring-angle`.
 there, so an index set on a child arrives too late and every slide resolves the same distance —
 which looks like the parallax working on one slide and nowhere else.
 
+**Every frame but one is eaten by the next, and that costs no JavaScript.** `eaten: true` on a
+slide in `data/events.ts` makes it stop dead while the frame after it wipes across and covers it
+— the reel's version of the ALBUMS/EVENTS move below. Frames 01–04 all carry it, so the reel
+reads as a stack of wipes rather than a strip that slides.
+
+**The two slides without it are the design, not gaps.** The title has none, so the title → frame
+01 handover is the one place the reel still slides like a filmstrip; and the last frame has none
+because there is nothing after it to do the eating. Add a frame 06 and frame 05 wants the flag.
+Both absences are commented in the data. `EventsStrip` stamps `data-eaten`, and
+`index.css` does the rest: the rail travels exactly one slide width per unit of `--reel-offset`
+(every slide is `--events-slide-w`, and hidden scrollbars make `100vw` and the panel's client
+width agree), so translating the slide by `clamp(0, --slide-d, 1) * --events-slide-w` cancels the
+rail precisely and it stands still. Measured, not estimated: 0 at offset 2, half a slide at 2.5,
+a whole slide at 3.
+
+The clamp bounds it to that one handover, and it **saturates rather than releases** — past the
+handover the frame sits exactly coincident with the one that ate it and rides off screen
+underneath, which is invisible, where releasing would snap it a slide width in a single frame.
+It stays a pure function of `--reel-offset`, so scrubbing back retraces it — verified across all
+six frames, down then up. Authored on the SLIDE, never on an index or a `kind`: frames renumber
+whenever one is inserted, and a second `split` would otherwise pick the effect up by accident.
+
+Held frames stack up behind the one on top, which is why this composes: once a frame saturates it
+rides coincident with its eater, and the eater is always a full-viewport opaque slide, so
+everything trailing it is covered. At any point in the reel exactly one frame sits at `left: 0`.
+
+**It carries no `will-change`, unlike `reel-layer`, and that is measured rather than assumed.**
+Four of six frames transform here, so the hint would ask for four screen-sized compositor layers
+on top of the rail's — and `translate3d` already promotes without being told. Over a full scroll
+of the reel, twice, with and without: median 16.7ms and p95 17.6ms either way. The plates keep
+their hint because they are small.
+
+**On frames 01 and 04 the copy does not hold with its frame — it rides on and gets overtaken.**
+While the frame is held, `.reel-copy` inside it travels left, keeping pace with the frame
+arriving over it instead of sliding out from under it, then parks on the slide's left padding and
+is covered. `--copy-travel` is that stopping distance and it **defaults to 0**, so a layout whose
+copy already sits on the left simply does not move — which is why frame 03 needs no opt-out.
+Measured, not derived: 922px at 1440 and 482px at 820 on cover/video
+(`100vw - 2·pad - text-w`); both park exactly on the pad.
+
+Keyed on the LAYOUT rather than the slide, unlike `eaten`, because the distance is a property of
+where a layout puts its copy, not of which frame it is.
+
+**It rides the DAMPED offset while the frame's hold rides the instant one**, and that difference
+is the effect: `--slide-d-float` for the copy, `--slide-d` for the frame, so the words lag the
+frame they sit on and settle rather than tracking it rigidly. Borrowing the layer plates' float
+costs nothing because that follower **converges** — measured by scrubbing to the same positions
+downward and upward, the copy's disagreement falls 158px → 9px → 1px as it is given 420ms, 900ms
+and 1600ms to settle. It is a settling transient, not an accumulator; if it ever settles somewhere
+else, something has started accumulating.
+
+**Frame 02 deliberately has no travel.** It used to move `50vw`, which carried its copy off its
+flat panel and finished it over its own photograph — the one place in the reel where theme-inked
+copy crossed a picture, and against that pale photo **dark mode's near-white ink washed out**
+while light mode read fine. Dropping the travel retired the problem instead of papering over it
+with a scrim.
+
+**Which is why every `.events-slide` is `position: relative`, and that one is a trap.** A
+transform creates a stacking context, and a stacking context paints *after* its in-flow
+siblings — so a transformed slide jumps **above** the later sibling that is supposed to be
+covering it, and the eat runs backwards. `relative` on all of them puts every slide in the same
+painting phase so plain DOM order decides again. Verified in isolation: two static flex siblings
+paint in DOM order, transform the first and it wins, make both `relative` and DOM order returns.
+Anything that later gives a slide a transform inherits this, so leave the `relative` alone.
+
 **The layers float onto their positions, and that is the reel's one accumulator.** The plates
 ride `--slide-d-float`, taken from a damped copy of `--reel-offset`, so each one trails the
 strip a little and settles instead of snapping — ScrollSmoother's `data-lag` feel. It is the
@@ -717,14 +782,55 @@ because stacked it is a few hundred pixels of type and that minimum left most of
 between the words and the first photograph.
 
 **The static fallback is width-only, and that is deliberate.** Under `(width < 48rem)` the
-whole mechanism is unset — no track height, no pin, no transform — and the frames become a
-plain vertical stack, because a pinned filmstrip does not work on a phone. `prefers-reduced-
+horizontal mechanism is unset — no track height, no panel pin, no transform — because a pinned
+filmstrip does not work on a phone. The frames stack VERTICALLY instead and eat each other the
+same way (below). `prefers-reduced-
 motion` is **not** in that query: the reel is scroll-linked, so the reader controls every
 pixel and nothing plays on its own. An earlier version did switch the section off for it,
 which silently served those users a different page. What the preference should flatten is
 `.reel-copy`'s transition, and the global `transition-duration: 0.01ms` rule already does.
 `useReel` watches the same query string; it is duplicated between the hook and `index.css`, so
 change one and change the other.
+
+**On a phone the frames stack and eat each other vertically, and `eaten` picks them.** Each
+`[data-eaten]` slide is `position: sticky`, so it holds while the next scrolls up over it — the
+same flag the wide screen uses, which gives the phone the same semantics for free: the title is
+unmarked and scrolls away normally (the one handover excluded on desktop too), frames 01–04 hold
+in turn, and the last frame is unmarked because nothing follows it to do the eating. That last
+omission also disposes of a height problem, since frame 05 is the tallest thing in the section
+and is the one frame that never pins.
+
+**`top: min(0px, calc(100svh - var(--slide-h)))` is the whole trick**, and the negative half is
+the point. A frame shorter than the screen pins to the top; a frame TALLER than the screen
+scrolls until its bottom reaches the bottom of the screen and pins there, so all of it has been
+seen before it holds. Without that, a tall frame pins its top and its foot is unreachable —
+frames 02 and 03 are both taller than a short phone (850 and 781 against 667). Verified: every
+frame's foot reaches the screen at 390×844 and 375×667, and the frontmost frame walks
+title → cover → split → layers → video → duo.
+
+`--slide-h` comes from `useSlideHeights` because CSS has no unit for an element's own height. It
+is a `ResizeObserver`, not a resize listener: a frame changes height on its own when a webfont
+lands or the copy finishes decoding, and neither fires a resize. It writes nothing above the
+breakpoint, so the wide screen never sees the property. `svh` rather than `vh` so the fit test
+uses the small viewport, and a bare `top: 0` sits before the `min()` as the fallback for an
+engine without `svh` — which would otherwise drop the declaration and leave `top: auto`, sticky
+with no threshold, failing silently.
+
+**Two things the stack needs that are easy to undo by accident.** The margin between two pinned
+frames has to be 0 or a band of the section's ground slides between them, which is
+`events-rail`'s `gap: 0` argument one axis over; and the rail drops its `padding-inline` so the
+frames are full bleed, with the inset moved onto `.reel-copy`, or a gutter of ground shows down
+both edges for the whole stack. The title keeps its own smaller seam, because it is not sticky.
+
+A consequence worth knowing: `useLayerFloat` drives the phone plate float from the slide's
+distance to the middle of the screen, and a pinned frame's rect stops moving — so the plates
+float as the frame arrives and settle while it is held. That matches a held frame, and matches
+the desktop, where a held frame's contents are static.
+
+`#events` still lands below the chrome at this width, and that is not an oversight: the section
+BEGINS with the title, which is not sticky, so the zero offset the wide screen uses would put the
+title's heading under the nav. Frames pinning at `top: 0` and the section's landing offset are
+separate things.
 
 A photo whose file is missing drops its `<img>` and leaves a `bg-media` plate with a NO SIGNAL
 label — `PhotoPlate` owns that for every layout. `public/img/events/` ships empty, and that is

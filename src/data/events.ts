@@ -38,11 +38,18 @@ export const SLIDES: EventsSlide[] = [
      */
     id: "opening",
     kind: "title",
+    /*
+     * No `eaten`, and that absence is the design: the title slides away
+     * normally and frame 01 travels in beside it. Every OTHER frame here holds
+     * while the next one wipes over it, so this is the one handover in the reel
+     * that still reads as a filmstrip rather than a stack.
+     */
   },
   {
     id: "cover",
     kind: "cover",
     tone: "alt",
+    eaten: true,
     photo: {
       id: "slide-1",
       file: "slide-1-photo.jpg",
@@ -60,6 +67,7 @@ export const SLIDES: EventsSlide[] = [
     id: "split",
     kind: "split",
     tone: "page",
+    eaten: true,
     /*
      * `.JPG`, and the only file here that is. This is the one the header's
      * case warning is about: written as `.jpg` it 404s on Pages, whose
@@ -82,6 +90,7 @@ export const SLIDES: EventsSlide[] = [
     id: "layers",
     kind: "layers",
     tone: "deep",
+    eaten: true,
     /*
      * The backdrop is pale and low-contrast, which is what `LayersSlide`'s
      * scrim is for: it knocks this frame back so the three plates over it and
@@ -181,6 +190,7 @@ export const SLIDES: EventsSlide[] = [
     id: "film",
     kind: "video",
     tone: "alt",
+    eaten: true,
     video: {
       id: "film",
       file: "slide-4-video.mp4",
@@ -197,6 +207,11 @@ export const SLIDES: EventsSlide[] = [
   {
     id: "duo",
     kind: "duo",
+    /*
+     * No `eaten` either, for the duller reason: it is last, so there is no
+     * frame after it to do the eating. Add a frame 06 and this one wants the
+     * flag — see `eaten` in types.ts.
+     */
     tone: "page",
     /*
      * The order is the composition, not the filenames'.

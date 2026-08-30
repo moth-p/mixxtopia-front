@@ -150,14 +150,26 @@ export type SlideTone = 'page' | 'alt' | 'deep'
  * A discriminated union rather than one template with optional fields: the
  * layouts genuinely differ in how many photographs they take, and `kind` is
  * what lets TypeScript insist a `duo` has exactly two.
+ *
+ * `eaten` marks a frame that STOPS while the next one wipes across and covers
+ * it — the reel's own version of the move `HomePage` makes with a sticky
+ * ALBUMS and an opaque EVENTS over the top of it. It is choreography rather
+ * than content, and it sits in the data for the same reason a layer's `depth`
+ * does: the author of the frame decides it. Repeated across every variant the
+ * way `tone` is, because any layout could want it.
+ *
+ * It is keyed to the SLIDE, never to an index or a `kind`. Frames get renumbered
+ * whenever one is inserted, and a second `split` would otherwise pick the effect
+ * up by accident.
  */
 export type EventsSlide =
-  | { id: string; kind: 'title'; tone?: SlideTone }
-  | { id: string; kind: 'cover'; tone?: SlideTone; photo: EventsPhoto; copy: SlideCopy }
+  | { id: string; kind: 'title'; tone?: SlideTone; eaten?: boolean }
+  | { id: string; kind: 'cover'; tone?: SlideTone; eaten?: boolean; photo: EventsPhoto; copy: SlideCopy }
   | {
       id: string
       kind: 'split'
       tone?: SlideTone
+      eaten?: boolean
       photo: EventsPhoto
       copy: SlideCopy
       /** Which side the photograph takes. Defaults to the left. */
@@ -167,14 +179,16 @@ export type EventsSlide =
       id: string
       kind: 'duo'
       tone?: SlideTone
+      eaten?: boolean
       photos: [EventsPhoto, EventsPhoto]
       copy: SlideCopy
     }
-  | { id: string; kind: 'statement'; tone?: SlideTone; copy: SlideCopy }
+  | { id: string; kind: 'statement'; tone?: SlideTone; eaten?: boolean; copy: SlideCopy }
   | {
       id: string
       kind: 'video'
       tone?: SlideTone
+      eaten?: boolean
       video: EventsVideo
       copy: SlideCopy
     }
@@ -182,6 +196,7 @@ export type EventsSlide =
       id: string
       kind: 'layers'
       tone?: SlideTone
+      eaten?: boolean
       backdrop: EventsPhoto
       layers: LayerPhoto[]
       copy: SlideCopy
