@@ -368,6 +368,26 @@
   --reel-float-span: 4rem;
 
   /*
+   * The blurred copy of a photograph that fills the band behind it, on a phone,
+   * where the picture is contained rather than cropped.
+   *
+   * The scale is not decoration. `filter: blur()` samples from beyond the
+   * element's own box, so the outermost ~radius of a blurred element fades out to
+   * transparent and would show as a soft seam against the plate's edges.
+   * Over-scaling pushes that seam outside the plate's `overflow: hidden`.
+   *
+   * Which makes it a FLOOR rather than a taste call: it has to clear
+   * 1 + 2 x blur / (the shorter of the plate's two sides), and the shorter side is
+   * the column's WIDTH, so the narrowest phone sets the number. At 320px the
+   * column is 272px, and 1 + 2 x 20 / 272 is ~1.15. Measured at 375px the overhang
+   * is 26px a side against 20px of blur, so there is headroom rather than a
+   * hairline. Raise the blur and raise this with it, or the seam comes back on the
+   * small screens only — where it is hardest to notice and worst to ship.
+   */
+  --plate-backdrop-blur: 0.25rem;
+  --plate-backdrop-scale: 1.16;
+
+  /*
    * Copy that sits ON a photograph, and so cannot follow the theme: a picture
    * does not get lighter because the reader chose light mode. Declared here and
    * deliberately NOT re-declared under [data-theme='dark'] — that omission is
@@ -375,7 +395,23 @@
    */
   --ink-over: rgb(245 248 255 / 0.96);
   --ink-over-muted: rgb(245 248 255 / 0.78);
-  --shadow-over: rgb(2 6 16 / 0.55);
+
+  /*
+   * The shadow under that copy, as two knobs rather than one.
+   *
+   * It is a CONTACT shadow, not a glow: the job is to put an edge on the
+   * letterforms so they separate from whatever is behind them. A wide, faint
+   * halo does the opposite - it spreads the same ink over so much area that no
+   * pixel of it is dark enough to read as an edge, and on a busy photograph the
+   * text goes soft rather than legible. So the blur is kept near the stroke and
+   * the alpha carries the contrast.
+   *
+   * Tighten the blur before raising the alpha. Past ~0.85 at a small radius the
+   * shadow stops being an edge and starts looking like a drop shadow stuck to
+   * the type.
+   */
+  --shadow-over: rgb(2 6 16 / 0.8);
+  --shadow-over-blur: 6px;
 
   /*
    * What a copy block actually paints with. Defaults to the ordinary theme inks,
@@ -584,13 +620,29 @@
   /* Fontshare's Array, loaded in index.html. Falls back to the title face. */
   --font-marquee: 'Array', 'Pixelify Sans', ui-monospace, monospace;
   /*
-   * Fontshare's Neco Bold Italic, loaded in index.html - the ALBUMS wordmark
-   * and the EVENTS title, and nothing else. Falls back to the title face.
+   * Fontshare's Neco, loaded in index.html - the ALBUMS wordmark, the EVENTS
+   * title and the EVENTS frame headings. Falls back to the title face.
    *
-   * ONLY the 701 face (700 + italic) is fetched, so every call site has to pair
-   * this with `italic font-bold`. Drop either class and NO @font-face matches:
-   * the text falls back to Pixelify Sans silently, which reads as a webfont
-   * that failed to download rather than as a class that went missing.
+   * The family name is ALL this token carries; the weight and the slant stay
+   * utilities at the call site, which is why adding Medium Italic needed no
+   * change here at all - only another face in the URL.
+   *
+   * Exactly TWO faces are fetched, 501 (500 + italic) and 701 (700 + italic),
+   * so the WEIGHT CLASS at a call site is what picks between them: font-medium
+   * gets 500, font-bold gets 700. Omit it and weight matching resolves 400 to
+   * the nearer face, 500 - so a title that loses `font-bold` silently renders
+   * Medium, at the right family and the wrong weight. Pair this token with
+   * `italic` and one of the two, every time.
+   *
+   * It does NOT fall back to Pixelify Sans. An earlier note here said a missing
+   * class matched no @font-face and dropped to the fallback family; that was
+   * wrong, and wrong even when 701 was the only face - matching exhausts the
+   * faces within a family before it moves to the next family in the stack, so a
+   * bare `font-display` still rendered Neco. Both cases verified in a browser.
+   *
+   * `italic` selects nothing today, since both loaded faces are already italic.
+   * Keep it anyway: it states the intent, and it is what stops an upright face
+   * being silently slanted if one is ever added to the URL.
    */
   --font-display: 'Neco', 'Pixelify Sans', ui-monospace, monospace;
 
@@ -1395,6 +1447,26 @@ body {
 }
 
 /*
+ * The blurred ground under a contained photograph — off everywhere but a phone.
+ *
+ * `PhotoPlate` renders it whenever a caller passes `backdrop`, unconditionally,
+ * because whether it is WANTED is a width question and this file is where width
+ * questions are answered. On a wide screen there is nothing for it to fill: the
+ * cover slide really is a full screen there and `object-cover` covers it edge to
+ * edge with no letterbox, so the ground would never be seen. Keeping the switch
+ * here rather than in a `matchMedia` is also what stops a third copy of
+ * `STATIC_REEL_QUERY` appearing beside the two `hooks/viewport.ts` already owns.
+ *
+ * A bare hook class, like `.reel-copy` and `.reel-backdrop` above — nothing
+ * composes it, so it is not an `@utility`. Being unlayered is what lets it beat
+ * Tailwind's `object-cover` in the narrow block below without a specificity
+ * fight; the layered utility loses to any unlayered rule whatever its weight.
+ */
+.plate-backdrop {
+  display: none;
+}
+
+/*
  * The copy's entry is not CSS any more.
  *
  * It used to be a staggered fall driven by `[data-active]`. Every block now
@@ -1423,7 +1495,7 @@ body {
    */
   --ink-label: var(--ink-over);
 
-  text-shadow: 0 1px 12px var(--shadow-over);
+  text-shadow: 0 1px var(--shadow-over-blur) var(--shadow-over);
 }
 
 /*
@@ -1723,6 +1795,36 @@ body {
   .events-slide[data-kind='cover'] .reel-copy,
   .events-slide[data-kind='video'] .reel-copy {
     width: 62%;
+  }
+
+  /*
+   * The whole picture, on a blurred copy of itself.
+   *
+   * Which follows directly from the floor above. The band is 16:9 only while the
+   * copy fits inside it, and at this width the copy is taller — so a COVERED
+   * photograph is scaled until it fills the band's height and loses its left and
+   * right edges. `contain` sizes it by WIDTH instead, which is the axis that
+   * matters here: the whole frame shows, and the slack moves to the top and
+   * bottom where the blurred duplicate absorbs it.
+   *
+   * The scale on the backdrop is not a zoom for its own sake — see
+   * `--plate-backdrop-scale` for why a blurred element has to overhang its box.
+   *
+   * `.plate-backdrop ~ .plate-photo` is what scopes this, and the sibling is
+   * deliberate. Keyed on `[data-kind='cover']` it would be a second place to
+   * remember; keyed on the ground actually being there, only a plate that HAS one
+   * is contained. So the blanket 4:5 crop the other four layouts rely on is
+   * untouched, `VideoPlate` — which shares every selector above — is untouched,
+   * and a future slide opts in by passing the prop rather than by editing here.
+   */
+  .plate-backdrop {
+    display: block;
+    filter: blur(var(--plate-backdrop-blur));
+    transform: scale(var(--plate-backdrop-scale));
+  }
+
+  .plate-backdrop ~ .plate-photo {
+    object-fit: contain;
   }
 
   .reel-copy {

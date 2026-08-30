@@ -96,12 +96,37 @@ export function SlideCopyBlock({
         }`}
       />
 
-      <h3 className="mb-4 font-title text-3xl leading-tight tracking-[0.04em] text-(--copy-ink) lg:text-5xl">
+      {/*
+        `font-medium` is load-bearing, not styling. --font-display fetches Neco's
+        501 and 701 faces and nothing else, so the weight class is what CHOOSES
+        between them. Drop it and matching resolves 400 to the nearer face, 700's
+        sibling 500 - which happens to be what this heading wants, so the failure
+        is invisible HERE and loud at the two `font-bold` call sites, where the
+        wordmark quietly renders Medium. Keep the pair everywhere so the two read
+        the same way.
+
+        It does not fall back to Pixelify Sans; matching exhausts a family before
+        moving to the next in the stack. `italic` selects nothing today either,
+        since both faces are italic - it is here for intent.
+
+        Tracking is 0 because this is a mixed-case cursive serif now. The 0.04em
+        it replaced was opening up a pixel face, which wants exactly the opposite
+        treatment - positive tracking pulls apart letterforms drawn to connect.
+      */}
+      <h3 className="mb-4 font-display text-3xl leading-tight font-medium tracking-[0] text-(--copy-ink) italic lg:text-5xl">
         <ScrambleWords text={copy.heading} typed={typed} offset={offsets[1]} total={total} duration={COPY_SCRAMBLE_S} />
       </h3>
 
+      {/*
+        The body steps up on a wide screen and the HUD captions above and below it
+        deliberately do not. `text-sm` against a `lg:text-5xl` heading is a gap the
+        pixel face used to close by being wide; Neco sets narrower, so the
+        paragraph now has to carry its own weight. The eyebrow and label stay at
+        GridLabel's 10px because they are blueprint chrome rather than reading
+        copy - scaling them would just make the block look zoomed.
+      */}
       {copy.body && (
-        <p className="mb-5 max-w-prose font-body text-sm leading-relaxed text-(--copy-ink-muted)">
+        <p className="mb-5 max-w-prose font-body text-sm leading-relaxed text-(--copy-ink-muted) lg:text-lg">
           <ScrambleWords text={copy.body} typed={typed} offset={offsets[2]} total={total} duration={COPY_SCRAMBLE_S} />
         </p>
       )}

@@ -26,9 +26,14 @@ export function AlbumRingTitle() {
           aria-label so the two display lines are announced as the one name they
           are, rather than as two.
 
-          `italic` and `font-bold` are load-bearing, not styling: --font-display
-          loads ONLY Neco's 701 face, so dropping either one matches no
-          @font-face and drops the wordmark silently back to Pixelify Sans.
+          `font-bold` is load-bearing, not styling: --font-display now loads
+          Neco's 501 AND 701 faces, so the weight class is what chooses between
+          them. Drop it and matching resolves 400 to the nearer face and the
+          wordmark renders MEDIUM - right family, wrong weight, no error
+          anywhere. It does NOT fall back to Pixelify Sans, which an earlier
+          version of this note claimed: a family is exhausted before the next
+          one in the stack is tried. `italic` selects nothing while both faces
+          are italic, and stays for intent.
 
           The leading is 1 and the tracking 0 because this is a mixed-case
           cursive serif now. At the old 0.85 the `h` of Graphy - Neco's

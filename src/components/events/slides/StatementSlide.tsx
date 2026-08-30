@@ -40,14 +40,21 @@ export function StatementSlide({ copy }: { copy: SlideCopy }) {
           </GridLabel>
         )}
 
-        <h3 className="font-title text-4xl leading-[1.05] tracking-[0.02em] text-(--copy-ink) sm:text-6xl lg:text-7xl">
+        {/*
+          `italic font-medium` and tracking 0 for the same reasons they are in
+          SlideCopyBlock - see the note there. The leading is already
+          the 1.05 EventsTitle settled on for a face whose ascenders overshoot
+          its own capitals, so it needs nothing further.
+        */}
+        <h3 className="font-display text-4xl leading-[1.05] font-medium tracking-[0] text-(--copy-ink) italic sm:text-6xl lg:text-7xl">
           <ScrambleWords text={copy.heading} typed={typed} offset={offsets[1]} total={running} duration={COPY_SCRAMBLE_S} />
         </h3>
 
         <div className="mx-auto my-8 h-px w-40 bg-linear-to-r from-transparent via-(--slide-accent) to-transparent" />
 
+        {/* The body steps up on a wide screen with the frame bodies - see SlideCopyBlock. */}
         {copy.body && (
-          <p className="mx-auto max-w-xl font-body text-sm leading-relaxed text-(--copy-ink-muted)">
+          <p className="mx-auto max-w-xl font-body text-sm leading-relaxed text-(--copy-ink-muted) lg:text-lg">
             <ScrambleWords text={copy.body} typed={typed} offset={offsets[2]} total={running} duration={COPY_SCRAMBLE_S} />
           </p>
         )}

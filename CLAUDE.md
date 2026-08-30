@@ -495,7 +495,21 @@ Firefox will not play a `.mov` at all and Chrome is inconsistent, so a QuickTime
 a video that works only on the machine it was tested on. Watch the size too — `public/` is
 copied verbatim into `dist`, and **GitHub rejects any file over 100 MB**, so an unconverted
 camera master fails the Pages push rather than merely being slow. The current frame came in at
-124 MB for 17 seconds and ships as 35 MB at 1920x1204.
+124 MB for 17 seconds and ships as 19 MB at 1920x1080.
+
+**Check a new clip for baked-in letterboxing before you ship it**, because nothing in the code
+can. The first version of this file was 1920x1204: a true 1920x1080 picture with a 62px black
+bar top and bottom, exported that way. `object-cover` faithfully rendered the bars at every
+width, which reads as a styling bug and is not one — the plate was showing exactly what it was
+given. It survived review because the footage is dark and a black band at the edge of a dark
+stage looks like the stage. The way to see it is to sample frames across the clip and record the
+brightest pixel each ROW ever reaches: a row that never rises above ~20 over the whole clip is a
+bar, and dark content always spikes somewhere. Cropping it (`-vf crop=1920:1080:0:62`) also cut
+the file in half, since ~10% of every frame was black and the encoder was still carrying it.
+
+That the picture is now a true 16:9 is also what makes the phone rule's `aspect-ratio: 16 / 9`
+band exact rather than approximate — replace this clip with another ratio and that rule starts
+cropping.
 
 **Events filenames carry their frame number** — `slide-4-video.mp4` is frame 04,
 `slide-5-photo-*.jpg` is frame 05 — and that convention has a cost worth knowing before you
@@ -751,8 +765,9 @@ since the margin is computed from `innerHeight`.
 
 Four families, from two hosts, all loaded in `index.html` with `display=swap`. Google Fonts
 serves Pixelify Sans (`--font-title`) and Orbitron (`--font-body`); Fontshare serves Array
-(`--font-marquee`, the divider band) and **Neco Bold Italic** (`--font-display`, the ALBUMS
-wordmark and the EVENTS title, and nothing else).
+(`--font-marquee`, the divider band) and **Neco** (`--font-display`, in two faces: Bold Italic
+for the ALBUMS wordmark and the EVENTS title, Medium Italic for the five EVENTS frame headings,
+and nothing else).
 
 Two things about the Fontshare half are worth knowing before you touch it, because both fail
 *silently* — the text simply renders in the fallback face, which looks like a webfont that did
@@ -764,9 +779,31 @@ not download rather than like a mistake in the markup.
   second one into an existing Fontshare URL. (One `preconnect` covers them all.) A quirk of the
   same endpoint: asking for Array also returns Telma's `@font-face` unasked. Harmless, since
   nothing references it and the file is never fetched.
-- **`--font-display` loads only Neco's `701` face**, i.e. 700 + italic, so it is inseparable
-  from `italic font-bold` at the call site. Drop either class and no `@font-face` matches and
-  the title falls back to Pixelify Sans. Both call sites carry the pair and say why.
+
+  That limit is per **family**, not per face. Two weights inside ONE `f[]` are both served —
+  `?f[]=neco@501,701` returns the pair — which is how `--font-display` carries two faces on a
+  single `<link>`. Verified the same way.
+- **`--font-display` loads only Neco's `501` and `701` faces**, i.e. 500 + italic and
+  700 + italic, so the **weight class at the call site is what selects between them**:
+  `font-medium` gets 500, `font-bold` gets 700. All four call sites carry `italic` plus one of
+  the two, and say why — `AlbumRingTitle` and `EventsTitle` at 700, `SlideCopyBlock` and
+  `StatementSlide` at 500.
+
+  Omit the weight and CSS matching resolves 400 to the **nearer face, 500** — so a wordmark
+  that loses `font-bold` silently renders Medium. Measured: the EVENTS title goes 458px → 437px,
+  right family, wrong weight. That hazard is **new**. While `701` was the only face there was
+  nothing for the class to choose between, which is why nothing caught it before.
+
+  **It does not fall back to Pixelify Sans, and this file used to say it did.** Font matching
+  exhausts the faces *within* a family before moving to the next family in the stack, so even
+  with `701` alone a bare `font-display` rendered Neco 701 rather than the fallback. Verified
+  in a browser both with one face loaded and with two. `italic` likewise selects nothing today,
+  since both loaded faces are already italic — keep it for intent, and so an upright face added
+  later is not silently slanted.
+
+  The token itself is only the family name; weight and slant live at the call site. That is why
+  adding Medium Italic changed the `<link>` and two classNames, and nothing in `index.css` but
+  a comment.
 
 Neco's shape is also load-bearing on the ALBUMS side: its ascenders rise *above* its own
 capitals, and the wordmark is set mixed-case, so it has descenders that the old all-caps pixel

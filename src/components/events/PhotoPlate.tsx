@@ -20,6 +20,16 @@ interface PhotoPlateProps {
    * collision `Dot` hit. Keep it a prop.
    */
   fill?: boolean
+  /**
+   * Render a blurred copy of the photograph behind it, to fill the plate when the
+   * picture is letterboxed rather than cropped.
+   *
+   * A PROP for the same reason `fill` is one, and rendered UNCONDITIONALLY: whether
+   * the backdrop is actually wanted is a WIDTH question, and `index.css` answers it.
+   * Hiding it on a wide screen costs nothing — it is the same URL the foreground is
+   * already fetching, so it is a cache hit and never a second request.
+   */
+  backdrop?: boolean
   /** Sizing and shape. The plate supplies only its own interior. */
   className?: string
   style?: CSSProperties
@@ -46,6 +56,7 @@ interface PhotoPlateProps {
 export function PhotoPlate({
   photo,
   fill = false,
+  backdrop = false,
   className = '',
   style,
   plain = false,
@@ -65,15 +76,40 @@ export function PhotoPlate({
           <GridLabel text="NO SIGNAL" />
         </div>
       ) : (
-        <img
-          src={eventsPhotoUrl(photo)}
-          alt={photo.alt}
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-          onError={() => setBroken(true)}
-          className="absolute inset-0 size-full object-cover"
-        />
+        <>
+          {/*
+           * The same picture twice, so `alt` is empty and it is hidden from the
+           * accessibility tree — a screen reader must be told about one of them.
+           * It carries no `onError` either: the foreground keeps sole ownership of
+           * `broken`, so a missing file flips it once and BOTH images unmount
+           * together, leaving the NO SIGNAL plate above rather than a blurred
+           * ground with a label floating on it.
+           *
+           * It comes first because it is a ground, and because `index.css` selects
+           * the foreground as its later sibling.
+           */}
+          {backdrop && (
+            <img
+              src={eventsPhotoUrl(photo)}
+              alt=""
+              aria-hidden
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="plate-backdrop absolute inset-0 size-full object-cover"
+            />
+          )}
+
+          <img
+            src={eventsPhotoUrl(photo)}
+            alt={photo.alt}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            onError={() => setBroken(true)}
+            className="plate-photo absolute inset-0 size-full object-cover"
+          />
+        </>
       )}
     </div>
   )

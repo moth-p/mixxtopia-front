@@ -60,8 +60,12 @@ export function EventsTitle() {
       </div>
 
       {/*
-        `italic font-bold` are load-bearing: --font-display fetches only Neco's
-        701 face, so without both this falls back to Pixelify Sans in silence.
+        `font-bold` is load-bearing: --font-display fetches Neco's 501 and 701
+        faces, so the weight class picks between them - without it this line
+        renders MEDIUM (measured: 458px -> 437px), not Pixelify Sans as an
+        earlier note here claimed. See AlbumRingTitle for the same pair. It is
+        also what keeps this title heavier than the frame headings below it,
+        which are the same face at 500.
         Leading is 1.05 because three stacked lines of a face whose ascenders
         overshoot its capitals put Moving's `g` directly under I'll Be's `ll`.
       */}

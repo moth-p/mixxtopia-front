@@ -31,16 +31,34 @@
     />
 
     <!--
-      Neco Bold Italic (Fontshare) - the ALBUMS wordmark and the EVENTS title.
+      Neco (Fontshare) - the ALBUMS wordmark, the EVENTS title and the EVENTS
+      frame headings.
+
       A SEPARATE link on purpose: the API honours only the FIRST `f[]` and
       silently drops the rest, so folding this into the Array URL above would
-      quietly serve one family and not the other, with no error anywhere.
-      `701` is Bold Italic, and it is the only face loaded - which is why both
-      call sites must pair `font-display` with `italic font-bold`.
+      quietly serve one family and not the other, with no error anywhere. That
+      limit is per FAMILY, not per face - two weights inside ONE `f[]` are both
+      served, which is what this asks for and what was checked against the live
+      endpoint before it was written.
+
+      `501` is Medium Italic and `701` is Bold Italic, and those two faces are
+      ALL that is loaded - which is why the WEIGHT CLASS at a call site is now
+      load-bearing: `font-medium` selects 500, `font-bold` selects 700.
+
+      Omit it and CSS weight matching resolves 400 to the NEARER face, 500 - so
+      a wordmark that loses `font-bold` silently renders Medium. Measured: the
+      EVENTS title goes 458px -> 437px, same face, wrong weight. Before this
+      link asked for two faces there was only one to match and the class could
+      not change anything, so this hazard is new.
+
+      It does NOT fall back to Pixelify Sans, and an older comment here said it
+      did. Font matching exhausts the faces WITHIN a family before moving to the
+      next family in the stack, so with 701 alone even a bare `font-display`
+      rendered Neco 701. Verified both ways in a browser.
     -->
     <link
       rel="stylesheet"
-      href="https://api.fontshare.com/v2/css?f[]=neco@701&display=swap"
+      href="https://api.fontshare.com/v2/css?f[]=neco@501,701&display=swap"
     />
 
     <!-- Resolve the theme before first paint so there is no flash of the wrong theme. -->
