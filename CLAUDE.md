@@ -747,6 +747,46 @@ since the margin is computed from `innerHeight`.
 
 ---
 
+## Webfonts
+
+Four families, from two hosts, all loaded in `index.html` with `display=swap`. Google Fonts
+serves Pixelify Sans (`--font-title`) and Orbitron (`--font-body`); Fontshare serves Array
+(`--font-marquee`, the divider band) and **Neco Bold Italic** (`--font-display`, the ALBUMS
+wordmark and the EVENTS title, and nothing else).
+
+Two things about the Fontshare half are worth knowing before you touch it, because both fail
+*silently* — the text simply renders in the fallback face, which looks like a webfont that did
+not download rather than like a mistake in the markup.
+
+- **The API honours only the FIRST `f[]` parameter and drops the rest.** Verified against the
+  live endpoint: `?f[]=array@400,700&f[]=neco@701` returns Array alone, and the same URL with
+  the two swapped returns Neco alone. So every family needs **its own `<link>`** — never fold a
+  second one into an existing Fontshare URL. (One `preconnect` covers them all.) A quirk of the
+  same endpoint: asking for Array also returns Telma's `@font-face` unasked. Harmless, since
+  nothing references it and the file is never fetched.
+- **`--font-display` loads only Neco's `701` face**, i.e. 700 + italic, so it is inseparable
+  from `italic font-bold` at the call site. Drop either class and no `@font-face` matches and
+  the title falls back to Pixelify Sans. Both call sites carry the pair and say why.
+
+Neco's shape is also load-bearing on the ALBUMS side: its ascenders rise *above* its own
+capitals, and the wordmark is set mixed-case, so it has descenders that the old all-caps pixel
+face did not. That is why `AlbumRingTitle`'s leading is `1` rather than `0.85`, and why
+`--album-title-rise` is a **measured** number rather than the closed-form sum in its comment —
+the formula gives where the line *box* ends, and the tails of `p` and `y` sit right on that
+edge, so the front cover cut straight through them at the derived value.
+
+**`--album-title-size`'s ceiling is a fit, not a taste call**, and it is the one number to
+re-check if any of the ring's four geometry knobs move. `album-stage` is `overflow: hidden`, so
+the wordmark has to live in the band between that clip edge and the top of the front cover —
+**206px** on a wide screen, **114px** on a phone, both measured with the ring held at `0deg`.
+Two lines at `leading-[1]` is a box of exactly `2 x --album-title-size`, which is what caps it
+at `6rem` / `3rem`; at the old `6.5rem` the box overhung the clip edge by 2px.
+
+Fit the **box**, not the ink. Neco's ink happens to sit ~13px inside its own line box at the
+top, which is just enough to hide a box that overhangs — until `font-display: swap` paints the
+Pixelify fallback first, whose caps fill the box, and the top of the word is visibly sliced for
+as long as the swap takes. A wordmark that looks fine once loaded can still be cut on the way in.
+
 ## Deliberately absent
 
 Router · backend/API/auth · state library · UI kit · icon package · tests · i18n ·

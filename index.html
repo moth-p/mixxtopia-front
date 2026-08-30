@@ -30,6 +30,19 @@
       href="https://api.fontshare.com/v2/css?f[]=array@400,700&display=swap"
     />
 
+    <!--
+      Neco Bold Italic (Fontshare) - the ALBUMS wordmark and the EVENTS title.
+      A SEPARATE link on purpose: the API honours only the FIRST `f[]` and
+      silently drops the rest, so folding this into the Array URL above would
+      quietly serve one family and not the other, with no error anywhere.
+      `701` is Bold Italic, and it is the only face loaded - which is why both
+      call sites must pair `font-display` with `italic font-bold`.
+    -->
+    <link
+      rel="stylesheet"
+      href="https://api.fontshare.com/v2/css?f[]=neco@701&display=swap"
+    />
+
     <!-- Resolve the theme before first paint so there is no flash of the wrong theme. -->
     <script>
       (function () {

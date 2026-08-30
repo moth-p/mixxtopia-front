@@ -56,6 +56,11 @@ export const MARQUEE_PHRASE = 'N ! MIXX ! Change Up'
 
 /**
  * The ALBUMS wordmark, split across the two lines that sit on the ring's axis.
- * Two lines rather than one so it clears the covers swinging past either side.
+ * Two lines rather than one so it clears the covers swinging past either side -
+ * set on one line it runs about 700px against ~620px of clear axis.
+ *
+ * Mixed case, not caps: it is set in Neco Bold Italic, and the descenders and
+ * the overshooting ascenders are the point of choosing that face. They are also
+ * why AlbumRingTitle's leading is 1 rather than the 0.85 the old pixel caps took.
  */
-export const ALBUMS_WORDMARK = ['DISCO', 'GRAPHY'] as const
+export const ALBUMS_WORDMARK = ['Disco', 'Graphy'] as const

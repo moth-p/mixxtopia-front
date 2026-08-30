@@ -23,12 +23,21 @@ export function AlbumRingTitle() {
     <div className="album-title">
       <Reveal>
         {/*
-          aria-label so the two display lines are announced as the one word they
-          are, rather than as "DISCO GRAPHY".
+          aria-label so the two display lines are announced as the one name they
+          are, rather than as two.
+
+          `italic` and `font-bold` are load-bearing, not styling: --font-display
+          loads ONLY Neco's 701 face, so dropping either one matches no
+          @font-face and drops the wordmark silently back to Pixelify Sans.
+
+          The leading is 1 and the tracking 0 because this is a mixed-case
+          cursive serif now. At the old 0.85 the `h` of Graphy - Neco's
+          ascenders rise above its own caps - collided with the line above, and
+          positive tracking pulls apart letterforms drawn to connect.
         */}
         <h2
-          aria-label={`${first}${second}`}
-          className="font-title text-disco text-center leading-[0.85] tracking-[0.02em]"
+          aria-label={`${first} ${second}`}
+          className="font-display text-disco text-center leading-[1] font-bold tracking-[0] italic"
         >
           <span className="block">{first}</span>
           <span className="block">{second}</span>

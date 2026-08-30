@@ -251,23 +251,54 @@
   /*
    * The wordmark sitting on the ring's axis. Clamped rather than stepped at a
    * breakpoint because the ring itself shrinks at one (see the media query
-   * further down) and the two need to shrink together — a fixed size that fits
+   * further down) and the two need to shrink together - a fixed size that fits
    * the 400px ring buries the 220px one.
+   *
+   * The CEILING is not a taste call, it is a fit. `album-stage` is
+   * `overflow: hidden`, and the usable band is from its clip edge down to the
+   * top of the front cover: 206px wide-screen, 114px on a phone (measured).
+   * Two lines at `leading-[1]` is a box of exactly 2 x this token, so 6rem
+   * leaves ~6px top and ~8px bottom and 6.5rem does not fit at all - at 6.5rem
+   * the box overhung the clip edge by 2px.
+   *
+   * Fit the BOX, not the ink. Neco's own ink happens to sit ~13px inside its
+   * line box at the top, which is enough to hide a box that overhangs - until
+   * `font-display: swap` paints the Pixelify fallback first, whose caps fill
+   * the box, and the top of the word is visibly sliced during the swap.
    */
-  --album-title-size: clamp(4rem, 8vw, 6.5rem);
+  --album-title-size: clamp(3rem, 8vw, 6rem);
 
   /*
    * How far ABOVE the ring's axis the wordmark sits. On the axis the near cover
    * buries its lower half: that cover's top edge is only 45px below the axis,
-   * while the word reaches 88px either side of it.
+   * while the word reaches further than that either side of it.
    *   front = P / (P - r*cos t)            = 1500 / 1119.6 = 1.340
    *   top   = front * (r*|sin t| - h/2)    = 1.340 * 33.6  = 45px below axis
-   *   half  = --album-title-size * leading = 104 * 0.85    = 88px
-   *   rise  = half - top                   = 43px          -> 48px, a little clear
+   *   half  = --album-title-size * leading = 96 * 1.0      = 96px
+   *   rise  = half - top                   = 51px
    * Derived from the same four knobs as --album-lift, so it is re-derived at
    * the narrow breakpoint below rather than carried over.
+   *
+   * That sum is a FLOOR, not the answer - it is where the line BOX ends, and
+   * the value here is 80px, measured against the rendered front cover with the
+   * ring held at 0deg. The gap is the descenders. All-caps pixel type stopped
+   * well short of the box's bottom, so the derived value cleared it; Neco set
+   * in mixed case puts the tails of `p` and `y` right down on that edge, and at
+   * the derived value the front cover cut straight through them.
+   *
+   * 80px is the CENTRING of the box in the 206px band described on
+   * --album-title-size: ~6px above the stage's clip edge, ~8px below to the
+   * front cover. Both ends are tight, so this token and that one move together.
+   *
+   * The LEADING in that third line is AlbumRingTitle's `leading-[1]`, so the two
+   * move together: loosen the leading and this grows with it. It went 0.85 -> 1
+   * with the move to Neco, whose ascenders overshoot its own capitals.
+   *
+   * Covers swinging PAST the word are still meant to cross it - that is what the
+   * preserve-3d sort is for. It is the centre cover parked under the wordmark
+   * that has to clear.
    */
-  --album-title-rise: 54px;
+  --album-title-rise: 80px;
 
   /*
    * NEGATIVE tilts the ring so you look DOWN on it: the near card drops low on
@@ -395,8 +426,21 @@
  *
  * --album-title-rise likewise, against the smaller card and the clamp's floor:
  *   top   = front * (r*|sin t| - h/2) = 1.303 * 8.0    = 10px below axis
- *   half  = 36 * 0.85 (the 2.25rem floor)              = 31px
- *   rise  = half - top                = 21px           -> 24px
+ *   half  = 48 * 1.0 (the 3rem clamp floor, x leading) = 48px
+ *   rise  = half - top                                 = 38px  -> 60px measured
+ *
+ * Same fit as the :root value above, against a much tighter band: the phone
+ * stage gives only 114px between its clip edge and the front cover, so the
+ * 96px box of two 48px lines leaves ~5px above and ~12px below. That is why
+ * the clamp FLOOR came down to 3rem - at the old 4rem the box was 128px and
+ * could not fit the band at any rise.
+ *
+ * That `half` used to read `36 * 0.85 = 31px`, against a 2.25rem floor the
+ * clamp has not had for some time - so the old 24px was ~40px short and the
+ * front cover buried the bottom of the wordmark on every phone. Corrected here
+ * rather than carried forward, since the leading change forced the line to be
+ * redone anyway. If --album-title-size's FLOOR moves, this is the number that
+ * follows it; the ceiling drives the one in the :root block above.
  */
 @media (width < 40rem) {
   :root {
@@ -407,7 +451,7 @@
 
     --album-lift: 31px;
     --album-stage-h: 288px;
-    --album-title-rise: 24px;
+    --album-title-rise: 60px;
   }
 }
 
@@ -540,6 +584,16 @@
   --font-body: 'Orbitron', ui-monospace, monospace;
   /* Fontshare's Array, loaded in index.html. Falls back to the title face. */
   --font-marquee: 'Array', 'Pixelify Sans', ui-monospace, monospace;
+  /*
+   * Fontshare's Neco Bold Italic, loaded in index.html - the ALBUMS wordmark
+   * and the EVENTS title, and nothing else. Falls back to the title face.
+   *
+   * ONLY the 701 face (700 + italic) is fetched, so every call site has to pair
+   * this with `italic font-bold`. Drop either class and NO @font-face matches:
+   * the text falls back to Pixelify Sans silently, which reads as a webfont
+   * that failed to download rather than as a class that went missing.
+   */
+  --font-display: 'Neco', 'Pixelify Sans', ui-monospace, monospace;
 
   /* Tracking -> tracking-label, tracking-wordmark, ... */
   --tracking-label: 0.15em;

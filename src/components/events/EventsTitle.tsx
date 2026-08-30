@@ -59,7 +59,13 @@ export function EventsTitle() {
         <Dot blink />
       </div>
 
-      <h2 className="font-title text-6xl leading-[0.95] tracking-[0.02em] text-ink sm:text-8xl lg:text-9xl">
+      {/*
+        `italic font-bold` are load-bearing: --font-display fetches only Neco's
+        701 face, so without both this falls back to Pixelify Sans in silence.
+        Leading is 1.05 because three stacked lines of a face whose ascenders
+        overshoot its capitals put Moving's `g` directly under I'll Be's `ll`.
+      */}
+      <h2 className="font-display text-6xl leading-[1.05] font-bold tracking-[0] text-ink italic sm:text-8xl lg:text-9xl">
         {LINES.map((line, index) => (
           <ScrambleWords
             key={line}
