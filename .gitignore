@@ -1,5 +1,9 @@
 node_modules/
 
+# macOS folder metadata. Finder drops these into public/, which Vite copies
+# verbatim into dist.
+.DS_Store
+
 # npm is the package manager here; package-lock.json is the only lockfile.
 pnpm-lock.yaml
 yarn.lock

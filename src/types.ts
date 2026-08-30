@@ -9,16 +9,44 @@ export type SectionKey = 'animation' | 'concept' | 'members' | 'albums' | 'event
  */
 export type Accent = 'brand' | 'brand-mid' | 'brand-light'
 
+/**
+ * A member's nationality. A slot, not a filename — `NATIONALITIES` in
+ * `data/members.ts` resolves it to a flag and a label, the same way `Accent`
+ * keeps presentation values out of `data/`.
+ */
+export type Nationality = 'kr' | 'au'
+
 export interface Member {
   name: string
+  /** Stage name in Hangul. Unrelated to `realName`. */
   korean: string
+  /**
+   * Given name, as written: Hangul and Hanja, and a romanised form where there
+   * is one. Kept as a single string rather than split into fields, because the
+   * parts a member has vary and the separator is part of the copy.
+   */
+  realName: string
   role: string
   born: string
   initials: string
   accent: Accent
   /** Avatar filename in `public/img/avatars/`. Resolved by `memberAvatarUrl()`. */
   avatar: string
-  /** Body copy for the detail modal. Two or three sentences. */
+  /**
+   * Flags shown beside the stage name in the detail modal. Every member has at
+   * least one, so there is no absent state to model and no default to hide.
+   */
+  nationalities: Nationality[]
+  /**
+   * Folder under `public/img/members-detail-btn/` holding this member's
+   * pop-out photographs, `1.png` to `POP_PHOTO_COUNT`.
+   *
+   * Explicit rather than derived from `name`: a filesystem path built out of
+   * display copy breaks the moment a name gains a space or changes case, and
+   * `data/` is meant to be the only place that knows where images live.
+   */
+  popsDir: string
+  /** The member's introduction, shown under PROFILE in the detail modal. */
   bio: string
 }
 

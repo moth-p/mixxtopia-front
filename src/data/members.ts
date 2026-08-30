@@ -1,9 +1,25 @@
-import type { Member } from '@/types'
+import type { Member, Nationality } from '@/types'
 
 /**
- * The roster. `bio` is placeholder copy for the detail modal — written to be
- * replaced, not to be accurate. Everything here is content: no presentation
- * values, and `accent` stays a slot that `accentVar()` resolves.
+ * What a `Nationality` slot resolves to: the flag artwork and the word for it.
+ *
+ * The label is the image's `alt`, so it sits beside the filename and is written
+ * once. Keeping both here is the same call `memberAvatarUrl` makes — `data/` is
+ * the only place that knows where the images are.
+ *
+ * The files are 512x512 PNGs holding a 3:2 flag centred in transparent bands,
+ * so they are drawn in a SQUARE box. Keep new ones the same shape.
+ */
+export const NATIONALITIES: Record<Nationality, { file: string; label: string }> = {
+  kr: { file: 'south-korea.png', label: 'South Korea' },
+  au: { file: 'australia.png', label: 'Australia' },
+}
+
+/**
+ * The roster. Everything here is content: no presentation values, and `accent`
+ * stays a slot that `accentVar()` resolves.
+ *
+ * `bio` is the member's introduction, shown in the detail modal.
  *
  * The bios are double-quoted because they contain apostrophes; a single-quoted
  * string with one in it breaks the build.
@@ -12,62 +28,80 @@ export const MEMBERS: Member[] = [
   {
     name: 'Lily',
     korean: '릴리',
+    realName: 'Lily Jin Park Morrow／박진／朴珍',
     role: 'Main Vocal',
     born: '2002.10.17',
     initials: 'L',
     accent: 'brand-light',
     avatar: 'lily-avatar.jpg',
-    bio: "Main vocal line. Carries the highest register in the unit and the long sustained notes the choruses are built around. Trained across two continents before debut, which is where the unusually clean upper range comes from.",
+    popsDir: 'lily',
+    nationalities: ['kr', 'au'],
+    bio: "The little sunshine of the group. Her exceptional singing ability and outstanding talent have earned her the nickname “Queen Lily.” She embodies intelligence, cheerfulness, warmth, and an inherently hilarious personality all at once.",
   },
   {
     name: 'Haewon',
     korean: '해원',
+    realName: '오해원／吳海嫄',
     role: 'Leader · Vocal',
     born: '2003.02.25',
     initials: 'H',
     accent: 'brand-mid',
     avatar: 'haewon-avatar.jpg',
-    bio: "Leader of the unit, and the voice that opens most title tracks. Holds the centre of the formation through the tempo shifts the group is known for. Handles the talking segments in live sets.",
+    popsDir: 'haewon',
+    nationalities: ['kr'],
+    bio: "The leader of an all-ACE group. She can be effortlessly cool one moment and mischievous the next. Quick-witted and exceptionally talented at variety shows, she is widely known for her entertaining personality. Her current pursuit of beauty is to become a mature adult.",
   },
   {
     name: 'Sullyoon',
     korean: '설윤',
+    realName: '설윤아／薛侖娥',
     role: 'Vocal',
     born: '2004.01.26',
     initials: 'S',
     accent: 'brand-light',
     avatar: 'sullyoon-avatar.jpg',
-    bio: "Vocal line, with the warmest tone in the group and the one that anchors the pre-chorus. Frequently placed at the visual centre of the choreography. Steady under the abrupt key changes.",
+    popsDir: 'sullyoon',
+    nationalities: ['kr'],
+    bio: "General Sullyoon, who always expresses her love for NSWERs and food through an astonishing volume of Bubble messages. She can effortlessly switch between a captivating low register and breathtaking high notes. She started out as a very introverted person, but gradually became increasingly uninhibited.",
   },
   {
     name: 'BAE',
     korean: '배이',
+    realName: '배진솔／裴真率',
     role: 'Vocal · Rap',
     born: '2004.12.28',
     initials: 'B',
     accent: 'brand-mid',
     avatar: 'bae-avatar.jpg',
-    bio: "Splits the difference between the vocal and rap lines, which is why she covers the bridge on most releases. Writes and re-writes her own verses. The switch between the two modes is deliberate, not incidental.",
+    popsDir: 'bae',
+    nationalities: ['kr'],
+    bio: "An idol who always shows genuine affection towards NSWERs. She possesses a rich, layered voice with a magnetic quality. She also has the soul of a mischievous little monster — sometimes she simply can't resist the urge to take a bite out of someone she likes.",
   },
   {
     name: 'Jiwoo',
     korean: '지우',
+    realName: '김지우／金智佑',
     role: 'Vocal · Rap',
     born: '2005.04.13',
     initials: 'J',
     accent: 'brand-light',
     avatar: 'jiwoo-avatar.jpg',
-    bio: "Rap and vocal, usually on the second verse where the track changes direction. Fastest delivery in the unit without losing the consonants. Choreography lead on the sharper sections.",
+    popsDir: 'jiwoo',
+    nationalities: ['kr'],
+    bio: "The little puppy from Namyangju. She is highly skilled at both rap and dancing, and is usually cute and mischievous in her words and actions, but absolutely slays with her charisma on stage. She used to dislike vegetables, though it seems she doesn't hate them quite as much anymore.",
   },
   {
     name: 'Kyujin',
     korean: '규진',
+    realName: '장규진／張圭珍',
     role: 'Dancer · Rap',
     born: '2006.05.26',
     initials: 'K',
     accent: 'brand',
     avatar: 'kyujin-avatar.jpg',
-    bio: "Main dancer, and the youngest of the six. Takes the isolated solo break in the second half of the choreography. Rap parts are short and placed for impact rather than length.",
+    popsDir: 'kyujin',
+    nationalities: ['kr'],
+    bio: "The golden maknae, with a cat-like image. She is exceptionally good at dancing and serves as the steady pillar of the group's vocal line. She loves healthy food and is an ambitious person who never stops working out. Keywords: Bamboo Salt Water, Yin-Yang Water, Sweet Potatoes.",
   },
 ]
 
@@ -86,3 +120,34 @@ export const MEMBERS: Member[] = [
  */
 export const memberAvatarUrl = (member: Member) =>
   `${import.meta.env.BASE_URL}img/avatars/${member.avatar}`
+
+/**
+ * Public URL for a flag in `public/img/flags/`.
+ *
+ * Takes the filename rather than a `Member`, because the caller is iterating one
+ * member's list. `BASE_URL` for the same reason as the avatars: a leading slash
+ * resolves against the domain root and 404s under the production sub-path.
+ */
+export const memberFlagUrl = (file: string) => `${import.meta.env.BASE_URL}img/flags/${file}`
+
+/**
+ * How many pop-out photographs every member has, and so also how many can be on
+ * screen at once: a photo already showing cannot pop a second time, so the
+ * modal runs out of them exactly when all seven are up.
+ */
+export const POP_PHOTO_COUNT = 7
+
+/**
+ * Public URL for one of a member's pop-out photographs, `index` counting from 0.
+ *
+ * The files are named `1.png` upward, so the +1 lives here rather than at the
+ * call site. `BASE_URL` for the same reason as every other asset helper: a
+ * leading slash resolves against the domain root and 404s under the production
+ * sub-path.
+ *
+ * They are ~360px on the long edge, drawn at --pop-size (7rem). Keep new ones
+ * small: they are transparent PNGs, which is a heavy format for photographs,
+ * and there are 42 of them.
+ */
+export const memberPopUrl = (member: Member, index: number) =>
+  `${import.meta.env.BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.png`

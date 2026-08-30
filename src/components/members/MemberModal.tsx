@@ -2,13 +2,46 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { WireBox } from '@/components/ui/WireBox'
-import { memberAvatarUrl } from '@/data/members'
+import { MemberPops } from '@/components/members/MemberPops'
+import { NATIONALITIES, memberAvatarUrl, memberFlagUrl } from '@/data/members'
 import { accentVar } from '@/theme/accent'
 import type { Member } from '@/types'
 
 interface MemberModalProps {
   member: Member
   onClose: () => void
+}
+
+/**
+ * One labelled row of the dossier list.
+ *
+ * The `dd`'s ink is a prop rather than something a caller passes through
+ * `className`: two competing `text-*` utilities are resolved by CSS source
+ * order, not prop order — the collision `Dot` and `GridLabel`'s `tone` already
+ * document. `wide` spans both columns, for a value too long to sit in half of
+ * one.
+ */
+function Field({
+  label,
+  value,
+  tone = 'muted',
+  wide = false,
+}: {
+  label: string
+  value: string
+  tone?: 'muted' | 'brand'
+  wide?: boolean
+}) {
+  const ink = tone === 'brand' ? 'text-brand-mid' : 'text-ink-muted'
+
+  return (
+    <div className={wide ? 'col-span-2' : undefined}>
+      <dt>
+        <GridLabel text={label} />
+      </dt>
+      <dd className={`mt-1 font-body text-sm ${ink}`}>{value}</dd>
+    </div>
+  )
 }
 
 /** Everything focus can land on inside the panel. */
@@ -20,9 +53,9 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
  * A real modal, unlike `AlbumPopover` — that one is deliberately non-modal and
  * claims neither `aria-modal` nor a focus trap, because the ring stays usable
  * behind it. This one covers the whole page with an opaque scrim, so it has to
- * keep focus, and the trap below is what makes `aria-modal` honest. The panel
- * currently holds a single focusable (the ✕), so the trap collapses to keeping
- * focus on it; it is written generally in case the panel grows.
+ * keep focus, and the trap below is what makes `aria-modal` honest. It cycles
+ * between the ✕ and the "Click Me!" button under the panel — which is why
+ * `MemberPops` renders inside this root rather than beside it.
  *
  * The trap is also standing in for `inert` on the page behind. This renders
  * inside <main>, alongside the content it covers, so there is nothing to mark
@@ -86,7 +119,7 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
       aria-labelledby={titleId}
       tabIndex={-1}
       style={vars}
-      className="animate-rise-in relative z-10 w-full max-w-md"
+      className="animate-rise-in relative z-10 flex w-full max-w-md flex-col"
     >
       {/*
         `relative` is load-bearing: the backdrop is absolutely positioned, and a
@@ -133,7 +166,33 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
               <h3 id={titleId} className="font-title text-2xl text-(--member-accent)">
                 {member.name}
               </h3>
-              <GridLabel text={member.korean} className="mt-1 block" />
+              {/*
+                The flags are drawn in a SQUARE box, not the 3:2 one the artwork
+                looks like: each PNG is a square canvas with the flag letterboxed
+                inside it in transparent bands, so giving it the flag's own ratio
+                squashes it. 20px square puts the visible flag at roughly 20x13,
+                which sits right against the caption's 10px type — and makes
+                `object-contain` unnecessary.
+
+                `alt` is real text here, unlike the portrait above, which is
+                `alt=""` because the <h3> names the member right beside it. These
+                are the only place the nationality appears, so they need saying.
+                `shrink-0` keeps a long stage name from squeezing them.
+              */}
+              <div className="mt-1 flex items-center gap-1.5">
+                <GridLabel text={member.korean} />
+                {member.nationalities.map((code) => (
+                  <img
+                    key={code}
+                    src={memberFlagUrl(NATIONALITIES[code].file)}
+                    alt={NATIONALITIES[code].label}
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                    className="size-5 shrink-0"
+                  />
+                ))}
+              </div>
             </div>
           </div>
 
@@ -167,26 +226,31 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto track-fade px-4 py-3">
+        {/*
+          The bottom padding has to clear `track-fade`, which masks the last
+          2rem of this box to transparent as a scroll affordance. At `py-3` the
+          final line of the profile sat inside that band and faded out at the
+          end of the scroll — it read as text running off the panel rather than
+          as a soft edge. Anything below 2rem brings it back.
+        */}
+        <div className="min-h-0 flex-1 overflow-y-auto track-fade px-4 pt-3 pb-9">
+          {/*
+            The real name takes the full width: it is long by construction —
+            Hangul and Hanja, and sometimes a romanised name in front of them —
+            and wraps badly in half a column.
+          */}
           <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-line-faint pb-4">
-            <div>
-              <dt>
-                <GridLabel text="POSITION" />
-              </dt>
-              <dd className="mt-1 font-body text-sm text-brand-mid">{member.role}</dd>
-            </div>
-            <div>
-              <dt>
-                <GridLabel text="BORN" />
-              </dt>
-              <dd className="mt-1 font-body text-sm text-ink-muted">{member.born}</dd>
-            </div>
+            <Field label="REAL NAME" value={member.realName} wide />
+            <Field label="POSITION" value={member.role} tone="brand" />
+            <Field label="BORN" value={member.born} />
           </dl>
 
           <GridLabel text="PROFILE" className="mb-2 block" />
           <p className="font-body text-sm leading-relaxed text-ink-muted">{member.bio}</p>
         </div>
       </WireBox>
+
+      <MemberPops member={member} />
     </div>
   )
 }
