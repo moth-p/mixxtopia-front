@@ -1,9 +1,8 @@
-import { GridLabel } from "@/components/ui/GridLabel"
 import { Reveal } from "@/components/ui/Reveal"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { VoyageDock, type VoyagePhase } from "@/components/voyage/VoyageDock"
 import { VOYAGE_IMAGE, VOYAGE_IMAGE_SIZE, VOYAGE_POD } from "@/data/voyage"
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 
 /**
  * Ceiling on how long the dock's exit may take before the marks are shown
@@ -49,14 +48,18 @@ function swayAt(index: number, count: number) {
 export function VoyageSection() {
   /**
    * The bay's three beats: the dock leaves, the wordmark arrives, the marks
-   * follow. One-way — GO is a departure, not a toggle, so this only ever moves
-   * forward and scrolling away and back cannot replay it.
+   * follow. Forward-only WITHIN a visit — nothing here can step backwards — but
+   * the whole run re-arms once the section has been scrolled away from, so the
+   * submarine flies in again and GO can be pressed again. See the observer
+   * below for what "away" means and why it has to be the whole section.
    *
    * `leaving` is not decoration. An exit animation needs its element still in
    * the tree while it plays, so the dock cannot be swapped out on the click; it
    * is held for the length of its own fade and unmounted when that fade ends.
    */
   const [phase, setPhase] = useState<VoyagePhase>("docked")
+
+  const sectionRef = useRef<HTMLElement>(null)
 
   /**
    * How the click reaches the submarine.
@@ -68,6 +71,12 @@ export function VoyageSection() {
    *
    * Raised on `leaving` rather than on `gone`, so the submarine pulls away at
    * the same moment the dock starts to lift rather than after it.
+   *
+   * The CLEANUP is the other half of the reset, and it costs nothing extra:
+   * returning to `docked` removes the attribute, `SubmarineCanvas`'s observer
+   * fires on the removal exactly as it does on the addition, and its departure
+   * latch re-arms off `departed()` going false. So the two ends of this feature
+   * travel the same one-character channel.
    */
   useEffect(() => {
     if (phase === "docked") return
@@ -93,9 +102,43 @@ export function VoyageSection() {
     return () => clearTimeout(id)
   }, [phase])
 
+  /**
+   * What re-arms the departure.
+   *
+   * GO used to be one-way by construction, so a reader who pressed it lost the
+   * submarine for the rest of the session — including on the way back up the
+   * page, where leg 1's dock at CONCEPT was overridden too. The bay resets once
+   * the section is off screen instead, and scrolling back down flies leg 2
+   * again from the top.
+   *
+   * The WHOLE section, at threshold 0, rather than the bay alone: the swap has
+   * to happen where it cannot be seen. Watching just the dock would put the
+   * marks back in view mid-scroll and the button back under the reader's cursor
+   * a moment after they had used it.
+   *
+   * Only `phase` is written, never the attribute — the effect above owns that,
+   * and its cleanup does the removal. Resetting mid-`leaving` is safe: the
+   * backstop timer above clears itself on the same change.
+   */
+  useEffect(() => {
+    if (phase === "docked") return
+    const host = sectionRef.current
+    if (!host) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) setPhase("docked")
+      },
+      { threshold: 0 },
+    )
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [phase])
+
   return (
     <section
       id="voyage"
+      ref={sectionRef}
       /*
        * `overflow-x-clip`, never `overflow-x-hidden`: hiding one axis silently
        * forces the other to `auto`, the trap `html, body` and the events rail
@@ -116,8 +159,10 @@ export function VoyageSection() {
           the element in flow, so a mb-* handed to the header would be collapsed
           inside a box whose own height the animation is transforming.
 
-          The aside counts the pod off VOYAGE_POD rather than a literal, so the
-          HUD cannot drift from the column the way a hand-written 10 would.
+          No `aside`. This header used to carry a POD SIZE counter in the slot
+          MEMBERS and ALBUMS use for their unit counts; it was dropped on
+          request. The prop is optional, so nothing else has to change if it
+          ever comes back.
         */}
         <Reveal className="mb-16">
           <SectionHeader
@@ -126,14 +171,6 @@ export function VoyageSection() {
             title="BON"
             accentTitle="VOYAGE"
             rule
-            aside={
-              <>
-                <GridLabel text="POD SIZE" className="mb-1 block" />
-                <div className="font-title text-4xl text-brand">
-                  {String(VOYAGE_POD).padStart(2, "0")}
-                </div>
-              </>
-            }
           />
         </Reveal>
 

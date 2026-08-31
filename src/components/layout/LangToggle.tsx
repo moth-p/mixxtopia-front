@@ -153,8 +153,15 @@ export function LangToggle() {
           role="menu"
           aria-label={t(UI.languageLabel)}
           onKeyDown={onPanelKeyDown}
-          className="absolute top-full right-0 z-50 mt-1 min-w-full border border-line bg-page
-            shadow-lg"
+          /*
+            `animate-menu-in` rather than the dialogs' `animate-rise-in`: this
+            drops out of its trigger instead of rising into the middle of the
+            screen. There is no exit to match it — the panel unmounts on close,
+            the same call <Reveal> makes and for the same reason: nothing is
+            ever seen disappearing, so an exit would only delay the close.
+          */
+          className="animate-menu-in absolute top-full right-0 z-50 mt-1 min-w-full border
+            border-line bg-page shadow-lg"
         >
           {LANGS.map((option) => {
             const active = option === lang

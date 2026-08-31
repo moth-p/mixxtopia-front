@@ -459,11 +459,14 @@ export function SubmarineCanvas() {
       let settleT = 0
 
       /**
-       * The departure clock. `-1` until GO is pressed, then seconds since.
+       * The departure clock. `-1` while berthed, then seconds since GO, and back
+       * to `-1` when BON VOYAGE puts its dock back.
        *
        * The one accumulator in the flight besides the touchdown spring, and a
        * deliberate one for the same reason. Legs 1 and 2 stay pure functions of
-       * scroll, so scrubbing still retraces them exactly.
+       * scroll, so scrubbing still retraces them exactly — including after a
+       * departure has been reset, since the reset restores those legs rather
+       * than resuming anything.
        */
       let departT = -1
       /**
@@ -533,15 +536,29 @@ export function SubmarineCanvas() {
         const onVoyage = pv > 0
 
         // ---- the departure ----------------------------------------------------
-        // Latched once, never re-armed: GO is one-way, so scrolling back into the
-        // section must not fly the sub in again. Reduced motion snaps it straight
-        // to gone rather than playing the climb-out, the same call the touchdown
-        // spring makes below.
+        // Latched off the attribute, and RE-ARMED off it too: BON VOYAGE puts the
+        // dock back once its section has been scrolled off screen, which drops
+        // the attribute, and the sub has to be able to fly in again behind it.
+        // Reduced motion snaps it straight to gone rather than playing the
+        // climb-out, the same call the touchdown spring makes below.
+        //
+        // The reset is a plain return to the un-departed state and needs nothing
+        // else: `from` narrows back to null a line below, so the pose falls
+        // through to leg 2 (or leg 1) — both pure functions of scroll, so the
+        // sub lands wherever the scroll says it should rather than wherever it
+        // was when it left. `legP` returns to `pv` with it, which re-arms the
+        // touchdown spring below RE_ARM_P on its own, and `lastTransform` is a
+        // string guard rather than a progress one, so the first frame after the
+        // reset writes even though the departure's last frame reported 1 too.
         const departDuration = DEPART_MS / 1000
         if (departT < 0 && departed()) {
           departT = reduced ? departDuration : 0
           const { cx, cy, voyageSize, hostSize, innerW, innerH } = anchors
           departFrom = { cx, cy, voyageSize, hostSize, innerW, innerH }
+        } else if (departT >= 0 && !departed()) {
+          departT = -1
+          departFrom = null
+          needsRender = true
         } else if (departT >= 0 && departT < departDuration) {
           departT += delta
           needsRender = true
@@ -858,10 +875,15 @@ export function SubmarineCanvas() {
         attributeFilter: ['data-loading'],
       })
 
-      // GO. `play()` rather than `markDirty()`: nothing has moved that needs
-      // re-measuring, but the loop is very likely parked — the sub is berthed
-      // and the page has been still — and a departure that waits for the next
-      // scroll to begin is not a departure.
+      // GO, and its undo. `play()` rather than `markDirty()`: nothing has moved
+      // that needs re-measuring, but the loop is very likely parked — the sub is
+      // berthed and the page has been still — and a departure that waits for the
+      // next scroll to begin is not a departure.
+      //
+      // It fires on the attribute's REMOVAL as well, which is the whole of what
+      // wakes the loop for the reset: BON VOYAGE drops the attribute once its
+      // section is off screen, and by then the sub is well outside the viewport
+      // and the loop has every reason to be asleep.
       const departObserver = new MutationObserver(play)
       departObserver.observe(document.documentElement, {
         attributes: true,

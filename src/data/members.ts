@@ -59,7 +59,7 @@ export const MEMBERS: Member[] = [
     nationalities: ['kr', 'au'],
     bio: {
       en: "The little sunshine of the group. Her exceptional singing ability and outstanding talent have earned her the nickname “Queen Lily.” She embodies intelligence, cheerfulness, warmth, and an inherently hilarious personality all at once.",
-      "zh-TW": "小太陽，Vocal 實力超強被人稱作「莉皇」，集智性、開朗、溫暖、搞笑於一身。喜歡讀紙本書，會設立閱讀計劃表。雖然年紀是老大，但似乎時常擔任團欺。",
+      "zh-TW": "小太陽，Vocal 實力超強被人稱作「莉皇」，集智性、開朗、溫暖、搞笑於一身。喜歡讀紙本書，會設立閱讀計劃表。雖然年紀是老大，但時常擔任團欺。",
       ko: "팀의 작은 햇살. 압도적인 보컬 실력으로 “Queen Lily”라 불린다. 총명함과 밝음, 따뜻함, 그리고 타고난 웃음기까지 한 사람 안에 모두 담겨 있다. 종이책 읽기를 좋아해 독서 계획표까지 세운다. 나이로는 맏이지만, 어쩐지 팀에서 놀림받는 담당을 자주 맡는 듯하다.",
     },
   },
@@ -125,13 +125,11 @@ export const MEMBERS: Member[] = [
     avatar: 'jiwoo-avatar.jpg',
     popsDir: 'jiwoo',
     /*
-      The only two cut-outs in the roster whose framing fights the shared height.
-      `6.png` is a wide close-up crop, and a wide photo at a pinned height covers
-      about twice the ground a square one does — it arrived like a banner. `3.png`
-      is the opposite: a square frame holding two full figures, so the subjects
-      come out small even though the box does not.
+      `3.png` is a square frame holding two full figures, so the subjects come
+      out small at the shared height even though the box does not — the one
+      cut-out in this member's set whose framing fights it.
     */
-    popScale: { 3: 1.35, 6: 0.75 },
+    popScale: { 3: 1.35 },
     nationalities: ['kr'],
     bio: {
       en: "The little puppy from Namyangju. She is highly skilled at both rap and dancing, and is usually cute and mischievous in her words and actions, but absolutely slays with her charisma on stage. She used to dislike vegetables, though it seems she doesn't hate them quite as much anymore.",
@@ -149,6 +147,13 @@ export const MEMBERS: Member[] = [
     accent: 'brand',
     avatar: 'kyujin-avatar.jpg',
     popsDir: 'kyujin',
+    /*
+      `1.png` is a wide close-up crop, and a wide photo at a pinned height covers
+      about twice the ground a square one does — it arrived like a banner.
+      Shrinking needs no larger source, unlike jiwoo's enlarged `3.png`; see
+      `memberPopUrl` below for why only scales above 1 do.
+    */
+    popScale: { 1: 0.75 },
     nationalities: ['kr'],
     bio: {
       en: "The golden maknae, with a cat-like image. She is exceptionally good at dancing and serves as the steady pillar of the group's vocal line. She loves healthy food and is an ambitious person who never stops working out. Keywords: Bamboo Salt Water, Yin-Yang Water, Sweet Potatoes.",

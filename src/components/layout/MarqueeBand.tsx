@@ -1,5 +1,6 @@
-import { SkaterIcon } from '@/components/ui/SkaterIcon'
 import { MARQUEE_PHRASE } from '@/data/site'
+import { DOWNASAUR_ICON } from '@/data/marquee-icon'
+import { Icon } from '@iconify/react/offline'
 
 /**
  * The divider band between MEMBERS and ALBUMS.
@@ -25,7 +26,9 @@ const REPEAT = 2
  * structurally identical and the keyframe's `-50%` lands exactly on the seam.
  *
  * The font size sits here rather than on the text, so the icon's `0.7em` height
- * resolves against the phrase it follows and the two scale together.
+ * resolves against the phrase it follows and the two scale together. That is the
+ * whole reason the glyph is sized in `em` at all, and it survived the icon
+ * becoming Iconify's rather than an inline <svg>.
  */
 function MarqueeHalf({ hidden = false }: { hidden?: boolean }) {
   return (
@@ -36,7 +39,19 @@ function MarqueeHalf({ hidden = false }: { hidden?: boolean }) {
           className="font-marquee flex shrink-0 items-center gap-6 px-6 text-6xl md:text-9xl"
         >
           <span className="whitespace-nowrap text-ink-dim">{MARQUEE_PHRASE}</span>
-          <SkaterIcon className="h-[0.7em] w-auto shrink-0 text-ink-dim" />
+          {/*
+            `h-[0.7em] w-auto`, not a `size-*`: the height is relative to the
+            span above and the viewBox carries the ratio, so a glyph that is not
+            square would not be squashed. <Icon> writes width/height as
+            presentational ATTRIBUTES, which a class's CSS beats — measured, not
+            assumed, since the failure mode is a 1em square that looks nearly
+            right.
+          */}
+          <Icon
+            icon={DOWNASAUR_ICON}
+            aria-hidden="true"
+            className="h-[1em] w-auto shrink-0 text-ink-dim"
+          />
         </span>
       ))}
     </div>

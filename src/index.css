@@ -60,6 +60,25 @@
   --rise-duration: 0.28s;
 
   /*
+   * And the drop menu's entrance, which is NOT the rise pair above.
+   *
+   * `riseIn` travels 1.5rem UPWARD, which is a dialog arriving in the middle of
+   * the screen. The language menu hangs off the bottom edge of its own trigger,
+   * a few pixels tall and already under the cursor, so it comes DOWN and it
+   * comes a short way: 1.5rem here would start the panel most of its own height
+   * above where it lands, reading as a bounce rather than an opening.
+   */
+  --menu-dist: 0.4rem;
+
+  /*
+   * Slower than a hover and slower than the chevron's 200ms flip, so the panel
+   * is seen opening rather than found already open. Still well short of
+   * --animate-duration's 0.7s, which is paced for copy that begins below the
+   * fold; this is a control answering a click.
+   */
+  --menu-duration: 0.26s;
+
+  /*
    * The member modal's pop-out photographs: how long one lives, and how tall it
    * is drawn. The lifetime is CSS's alone — `useMemberPops` retires a photo from
    * its `animationend`, so this token is the only place the duration exists.
@@ -209,6 +228,14 @@
   --nav-h: 60px;
   --sectionbar-h: 48px;
   --chrome-h: 108px; /* --nav-h + --sectionbar-h */
+
+  /*
+   * The theme toggle's sun/moon. A token rather than width/height on the icon,
+   * for the same reason --voyage-icon is one: the mark is Iconify's renderer
+   * now, whose default size is 1em — which would track the button's 10px type
+   * instead of holding the 11px the hand-drawn SVGs were set at.
+   */
+  --nav-icon: 11px;
 
   /*
    * Members grid. A ceiling on the grid TRACK, not a width on the card: below
@@ -416,10 +443,14 @@
    *
    * Tighten the blur before raising the alpha. Past ~0.85 at a small radius the
    * shadow stops being an edge and starts looking like a drop shadow stuck to
-   * the type.
+   * the type — which is why the pair below sits AT that ceiling and took its
+   * last increment out of the radius instead. It was 6px/0.8 and read soft; the
+   * blur came in to 4px first, and only then did the alpha go to the ceiling.
+   * There is nothing left in this direction: anything harder wants a scrim, not
+   * a bigger number.
    */
-  --shadow-over: rgb(2 6 16 / 0.8);
-  --shadow-over-blur: 6px;
+  --shadow-over: rgb(2 6 16 / 0.85);
+  --shadow-over-blur: 4px;
 
   /*
    * And the same contact shadow for copy that keeps the THEME's ink over a
@@ -437,7 +468,7 @@
    * White here, behind light mode's dark ink; the dark twin is under
    * [data-theme='dark'].
    */
-  --shadow-theme-over: rgb(255 255 255 / 0.85);
+  --shadow-theme-over: rgb(255 255 255 / 0.92);
 
   /*
    * What a copy block actually paints with. Defaults to the ordinary theme inks,
@@ -619,7 +650,7 @@
    * near-white, so its halo has to go the other way to stay opposite it. See the
    * note on the light value for why this token flips and --shadow-over does not.
    */
-  --shadow-theme-over: rgb(2 6 16 / 0.8);
+  --shadow-theme-over: rgb(2 6 16 / 0.85);
 
   color-scheme: dark;
 
@@ -831,6 +862,7 @@
   --animate-horz-scan: horzScan 3s linear infinite;
   --animate-hint-down: hintDown 1.4s ease-in-out infinite;
   --animate-rise-in: riseIn var(--rise-duration) ease-out both;
+  --animate-menu-in: menuIn var(--menu-duration) ease-out both;
   --animate-voyage-leave: voyageLeave var(--voyage-leave-duration) ease-in forwards;
   --animate-marquee: marqueeShift var(--marquee-duration) linear infinite;
   --animate-member-pop: memberPop var(--pop-life) ease-out forwards;
@@ -932,6 +964,27 @@
   from {
     opacity: 0;
     transform: translateY(var(--rise-dist));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * The drop menu's entrance. `riseIn`'s sibling, and the sign is the difference:
+ * this one starts ABOVE its resting place and falls into it, so the panel reads
+ * as unrolling out of the trigger it is attached to.
+ *
+ * `both` in the registration is load-bearing here exactly as it is for `riseIn`:
+ * this file cuts every animation to 0.01ms under `prefers-reduced-motion`, so a
+ * panel relying on these keyframes to raise its own opacity would never appear
+ * for those readers. It lands on the `to` state instead.
+ */
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--menu-dist)));
   }
   to {
     opacity: 1;

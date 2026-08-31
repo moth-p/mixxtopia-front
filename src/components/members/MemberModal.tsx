@@ -121,7 +121,16 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
       aria-labelledby={titleId}
       tabIndex={-1}
       style={vars}
-      className="animate-rise-in relative z-10 flex w-full max-w-md flex-col"
+      /*
+        342px, and it is DERIVED rather than picked: it is exactly what a 390px
+        phone leaves this panel once MembersSection's `p-6` wrapper has taken
+        its 24px either side (390 - 48). The cap used to be `max-w-md` (448px),
+        so a desktop rendered a third wider than a phone did and the two read as
+        different dialogs; every screen now gets the phone's proportion.
+
+        Re-derive it if that wrapper's padding ever moves.
+      */
+      className="animate-rise-in relative z-10 flex w-full max-w-[21.375rem] flex-col"
     >
       {/*
         `relative` is load-bearing: the backdrop is absolutely positioned, and a

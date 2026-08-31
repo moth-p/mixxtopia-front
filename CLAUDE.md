@@ -173,6 +173,21 @@ play out in; a dialog opens on a click, in place, under the cursor, and at 0.7s 
 between the click and the panel. Both knobs — distance and duration — sit in the same `:root`
 block as the Animate.css ones, so no motion number lands in a `.tsx`.
 
+**`menuIn` is its sibling and the SIGN is the difference.** The nav's language drop menu opens
+on `animate-menu-in` — the same shape, the same load-bearing `both` fill mode, its own
+`--menu-dist` / `--menu-duration` pair — but it starts *above* its resting place and falls into
+it, because it hangs off the bottom edge of its own trigger. Reusing `riseIn` there would start
+a 60px panel 24px *below* where it lands and read as a bounce; `--menu-dist` is 0.4rem for the
+same reason. There is no exit to match it: the panel unmounts on close, the call `<Reveal>`
+makes and for the same reason.
+
+**The member modal is capped at 342px, and that number is derived.** It is exactly what
+`MembersSection`'s `p-6` wrapper leaves on a 390px phone (390 − 48). The cap used to be
+`max-w-md` (448px), so a desktop rendered a third wider than a phone and the two read as
+different dialogs; every screen now gets the phone's proportion. Re-derive it if that wrapper's
+padding moves. `max-h-[80vh]` and the internal scroll are untouched — the long 繁中 and 한국어
+bios already scroll, so a narrower column costs no layout.
+
 ### `wire-corners`
 
 The signature corner brackets. Eight background gradients on **one** `::before` — not four
@@ -1010,8 +1025,9 @@ geometry, painted once.
 and CONCEPT use, so the sign-off fades up on approach with the same beat as every heading
 above it; the pod below stays still. The `mb-*` belongs on the `<Reveal>` rather than on
 `SectionHeader` — the wrapper is the element in flow, and the animation transforms its box.
-The aside counts the pod off `VOYAGE_POD` rather than a literal, so the HUD cannot drift
-from the column.
+The header carries **no `aside`**: it used to hold a POD SIZE counter in the slot MEMBERS and
+ALBUMS use for their unit counts, and that was dropped on request. The prop is optional, so
+nothing else changed with it.
 
 **It renders OUTSIDE the ALBUMS/EVENTS wrapper, and that is not cosmetic.** `sticky` is
 bounded by its parent's box, so folding `VoyageSection` into that `<div className="relative">`
@@ -1191,17 +1207,39 @@ never goes left of the berth, and the arc never leaves the top of the viewport b
 `DEPART_LEAD_RATIO` is the knob for that last one — raise it and the climb exits the top of the
 screen before heading right, which reads as two moves rather than one.
 
-**GO is one-way by construction.** The phase only ever moves forward and the button goes with
-the dock, so scrolling away and back cannot fly the sub in again — the latch in the render loop
-is never re-armed either. `data-voyage-depart` is raised on `leaving` rather than on `gone`, so
-the submarine pulls away as the dock starts to lift rather than after it. Under
+**GO replays, and the whole reset travels one attribute.** `data-voyage-depart` is raised on
+`leaving` rather than on `gone`, so the submarine pulls away as the dock starts to lift rather
+than after it; the effect's *cleanup* removes it, and that removal is the entire reset channel.
+`SubmarineCanvas`'s `MutationObserver` already fires on a removal exactly as on an addition, so
+one `play()` wakes a loop that is certainly parked by then, and the render loop's latch re-arms
+off `departed()` going false — `departT` back to `-1`, `departFrom` back to `null`. Under
 `prefers-reduced-motion` the departure snaps instead of arcing: verified gone within 150ms
 rather than over the full `DEPART_MS`.
 
-**The sub is still docked at CONCEPT after it has "left", and that is a call rather than an
-oversight.** Leg 1 is scroll-linked and untouched by the departure, so scrolling back up finds
-it on the diagram as always. Retiring it there too would mean one button quietly deletes a
-core piece of the page's identity.
+**What re-arms it is the SECTION leaving the viewport, not the bay.** An `IntersectionObserver`
+in `VoyageSection` at threshold 0 puts the phase back to `docked` once the whole of section 06
+is off screen. Watching the bay alone would be more responsive and is wrong: the swap has to
+happen where it cannot be seen, or the marks flick back to a dock in view and the button
+reappears under the cursor a moment after it was used. Resetting mid-`leaving` is safe — the
+`LEAVE_BACKSTOP_MS` timer clears itself on the same phase change — and `--voyage-bay-h` reserves
+the height in both directions, so neither the departure nor the reset moves the page.
+
+**Nothing has to be rewound, because only leg 3 was ever stateful.** The reset restores legs 1
+and 2 rather than resuming anything: both are pure functions of scroll, so the sub is wherever
+the scroll says it should be the instant `from` narrows back to `null` — at the CONCEPT dock up
+the page, or partway along leg 2 on the way back down. `legP` returns to `pv` with it, which
+re-arms the touchdown spring below `RE_ARM_P` on its own. `SocialRail` is stateless and unmounts
+with the phase, so the wordmark and the four marks replay their `--icon-i` stagger for free.
+
+**`lastTransform` earns its keep a second time here.** The frame after a reset can report the
+same progress the departure's last frame did, so a progress-keyed guard would skip that write
+and strand the sub off the top-right corner. It compares the string it is about to set.
+
+**This is a reversal, and the old note is worth knowing.** GO used to be one-way by
+construction, and this file claimed leg 1 was untouched by it — which the code did not do:
+`departT >= 0` held forever, so `departurePose` overrode *every* leg and the submarine was gone
+from the whole page for the rest of the session, CONCEPT's dock included. The re-arm is what
+finally makes that claim true.
 
 ---
 
@@ -1434,6 +1472,33 @@ initial bundle.
   dependency, and the four icon objects are extracted from it into `data/social-icons.ts` and
   passed straight to `<Icon icon={...} />`, which is equally supported. The bundle carries
   four paths. That file says all of this at the top; keep it there.
+
+  **It renders the nav's theme toggle too, off a SECOND dev-only set.** `@iconify/react` ships
+  no icon data at all — it is the renderer — and Simple Icons is brand logos, so it has no sun
+  and no moon. `@iconify-json/lucide` is therefore a second *dev* dependency, and its two
+  bodies are extracted into `data/theme-icons.ts` by the same rule. Runtime dependencies stay
+  at three; the bundle gains two paths. Both bodies paint in `currentColor`, which is what
+  keeps the grep invariant intact.
+
+  **And the marquee band's dinosaur, off a THIRD** — `@iconify-json/mdi`, for
+  `google-downasaur` in `data/marquee-icon.ts`. Same rule again: dev-only, one body
+  extracted, `<Icon icon={...} />`, `currentColor`. Three dev icon sets is not sprawl; it is
+  what one renderer over three unrelated icon vocabularies costs, and nothing but the
+  extracted paths reaches the bundle.
+
+  **That one went the other way, and the direction is the point.** The band used to carry
+  Font Awesome's `person-skating` inlined as `components/ui/SkaterIcon.tsx`, from when the
+  project had no icon renderer at all — its header argued, correctly for its time, that
+  pulling a package for one glyph would be the first icon dependency. There is a renderer
+  now, so the argument inverted: three icon sites sharing one renderer and one data-file
+  pattern beats two conventions running side by side. `SkaterIcon` is gone.
+
+  **`google-downasaur` is DEPRECATED upstream**, which is the one thing to know before
+  touching `data/marquee-icon.ts`. Pictogrammers added it in MDI 4.9.95 and has marked it for
+  removal; it is still shipped and unflagged in 1.2.3. Nothing breaks when it goes — the build
+  never reads the dev dependency — but a future *regeneration* of that file will not find it,
+  so the path already in the file is the artefact rather than the package. That file says so
+  at the top; keep it there.
 
 Keep it at three without a concrete reason.
 
