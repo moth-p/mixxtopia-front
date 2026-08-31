@@ -18,9 +18,25 @@
     <!-- Fonts: preconnect + async stylesheet beats a render-blocking CSS @import. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      FOUR families on ONE link, deliberately. Google's css2 endpoint honours
+      every `family=` param; the one-family-per-URL limit documented in CLAUDE.md
+      is a FONTSHARE quirk and does not apply here. Do not "fix" this by
+      splitting it - Pixelify and Orbitron have shared this link from the start.
+
+      Noto Sans TC and KR are the CJK half of every font token's fallback stack:
+      the four display faces are Latin-only, so without these, 繁中 and 한국어
+      land on whatever the OS happens to have. They cost an English reader
+      NOTHING - Google serves them subsetted by `unicode-range`, so a page that
+      renders no CJK glyph downloads no CJK font file. That is why they are
+      loaded unconditionally rather than switched on `data-lang`.
+
+      TC BEFORE KR in the CSS stacks, not here: Noto Sans KR also carries Han
+      glyphs, so KR-first would set Chinese in Korean Han forms. See `index.css`.
+    -->
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap"
     />
 
     <!-- Array (Fontshare) — the marquee band's display face. Same pattern, other host. -->
@@ -60,6 +76,33 @@
       rel="stylesheet"
       href="https://api.fontshare.com/v2/css?f[]=neco@501,701&display=swap"
     />
+
+    <!--
+      Resolve the language before first paint, for the same reason the theme is
+      resolved below: the alternative is a flash of the wrong language before
+      React mounts.
+
+      It reads a STORED choice and nothing else — there is deliberately no
+      `navigator.languages` sniffing, so the site opens in English for everybody
+      until a visitor picks otherwise. `LangProvider` says why.
+
+      It writes `lang` as well as `data-lang`: `lang` is what makes the engine
+      break Chinese between characters and pick the right Han forms, and it is
+      wrong from the first paint if only the data attribute is set.
+    -->
+    <script>
+      (function () {
+        var lang = 'en'
+        try {
+          var stored = localStorage.getItem('nmixx-lang')
+          if (stored === 'en' || stored === 'zh-TW' || stored === 'ko') lang = stored
+        } catch (e) {
+          lang = 'en'
+        }
+        document.documentElement.lang = lang
+        document.documentElement.dataset.lang = lang
+      })()
+    </script>
 
     <!-- Resolve the theme before first paint so there is no flash of the wrong theme. -->
     <script>

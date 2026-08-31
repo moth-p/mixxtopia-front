@@ -4,61 +4,126 @@ import { Reveal, RevealGroup, type RevealDelay } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { WireBox } from "@/components/ui/WireBox";
 import { STATS } from "@/data/site";
+import { useT } from "@/i18n/resolve";
 import { FLIGHT_DOCK_ID } from "@/flight/anchors";
-import type { Accent } from "@/types";
+import type { Accent, Localized } from "@/types";
 
 interface ConceptPanel {
-  label: string;
+  /** A stable React key that does not change with the language. */
+  id: string;
+  label: Localized;
   accent: Accent;
-  text: ReactNode;
+  /**
+   * `Localized<ReactNode>`, not `Localized<string>`, and that is the reason
+   * `Localized` is generic at all.
+   *
+   * This copy carries inline emphasis, and WHICH phrase is emphasised is a
+   * property of the sentence rather than of the panel — the Chinese and Korean
+   * translations put the stressed term in a different place, and sometimes in a
+   * different number of words. Splitting the string around a marker would be
+   * strictly worse: it would force all three languages to share one word order.
+   */
+  text: Localized<ReactNode>;
 }
 
 /** Inline emphasis used inside the concept copy. */
 function Hi({ children }: { children: ReactNode }) {
-  return <span className="font-bold text-ink-brand underline">{children}</span>;
+  return <span className="font-bold underline text-ink-brand">{children}</span>;
 }
 
 const PANELS: ConceptPanel[] = [
   {
-    label: "IDENTITY",
+    id: "identity",
+    label: { en: "IDENTITY", "zh-TW": "定位", ko: "아이덴티티" },
     accent: "brand",
-    text: (
-      <>
-        {/* NMIXX stands for <Hi>N(ew)</Hi> fused with <Hi>MIXX</Hi> — an ensemble that transcends the
-        boundaries of conventional K-pop. Each unit carries a distinct voice, converging into one
-        unstoppable force. */}
-        NMIXX consists of two parts: N carries multiple meanings, including now,
-        new, next, and the unknown variable n, while MIX symbolizes the diverse
-        aspects and identities that the group showcases. Together, NMIXX
-        represents “the best group of the new era.
-      </>
-    ),
+    text: {
+      en: (
+        <>
+          NMIXX consists of two parts: N carries multiple meanings, including
+          Now, New, Next, and the unknown variable N, while MIX symbolizes the
+          diverse aspects and identities that the group showcases. Together,
+          NMIXX represents “the best group of the new era.
+        </>
+      ),
+      "zh-TW": (
+        <>
+          NMIXX 由兩個部分組成：N 帶有多重含義，包括 Now、New、Next，以及未知數
+          N；MIX 則象徵著團體所展現的多元面向與身分。合在一起，NMIXX 代表著
+          「新世代最好的團體」。
+        </>
+      ),
+      ko: (
+        <>
+          NMIXX는 두 부분으로 이루어져 있다. N은 Now, New, Next, 그리고 미지수 N
+          비롯한 여러 의미를 담고 있고, MIX는 그룹이 보여주는 다양한 모습과
+          정체성을 상징한다. 둘이 합쳐진 NMIXX는 “새로운 시대의 최고의 그룹”을
+          뜻한다.
+        </>
+      ),
+    },
   },
   {
-    label: "MIXX POP PROTOCOL",
+    id: "mixx-pop",
+    label: {
+      en: "MIXX POP PROTOCOL",
+      "zh-TW": "MIXX POP 協議",
+      ko: "MIXX POP 프로토콜",
+    },
     accent: "brand-mid",
-    text: (
-      <>
-        NMIXX pioneered a new genre — <Hi>MIXX POP</Hi> — breaks away from
-        traditional song structures by combining completely different melodies
-        within a single song through sudden changes in tempo, shifts in rhythm,
-        and clashes of contrasting sounds.
-      </>
-    ),
+    text: {
+      en: (
+        <>
+          NMIXX pioneered a new genre — <Hi>MIXX POP</Hi> — breaks away from
+          traditional song structures by combining completely different melodies
+          within a single song through sudden changes in tempo, shifts in rhythm,
+          and clashes of contrasting sounds.
+        </>
+      ),
+      "zh-TW": (
+        <>
+          NMIXX 開創了一種新曲風——<Hi>MIXX POP</Hi>
+          ——透過速度的驟變、節奏的轉換與相互衝撞的聲響，在同一首歌裡拼接完全不同的旋律，藉此掙脫傳統的歌曲結構。
+        </>
+      ),
+      ko: (
+        <>
+          NMIXX가 개척한 새로운 장르 <Hi>MIXX POP</Hi>은 급격한 템포 변화와 리듬의
+          전환, 그리고 상반된 사운드의 충돌을 통해 한 곡 안에 전혀 다른 멜로디를
+          결합하며 전통적인 곡 구조에서 벗어난다.
+        </>
+      ),
+    },
   },
   {
-    label: "NSWER",
+    id: "nswer",
+    /* A proper noun, so it is the same in all three — see `data/site.ts`. */
+    label: { en: "NSWER", "zh-TW": "NSWER", ko: "NSWER" },
     accent: "brand-light",
-    text: (
-      <>
-        {/* The official fandom <Hi>NSWER</Hi> (엔써) answers every call. A community bound not merely by
-        fandom, but by the shared belief that unlimited experimentation is the only path forward. */}
-        The fandom name is <Hi>NSWER</Hi> (엔써), which literally means “answer.” It is
-        also an acronym for North, South, West, East, Route. This represents
-        NMIXX embarking on a journey and, even when they lose their way, finding
-        their own path together with their fans.
-      </>
-    ),
+    text: {
+      en: (
+        <>
+          The fandom name is <Hi>NSWER</Hi> (엔써), which literally means
+          “Answer.” It is also an acronym for North, South, West, East, Route.
+          This represents NMIXX embarking on a journey and, even when they lose
+          their way, finding their own path together with their fans.
+        </>
+      ),
+      "zh-TW": (
+        <>
+          粉絲名為 <Hi>NSWER</Hi>（엔써），字面上就是「Answer（答案）」的意思，同時也是
+          North、South、West、East、Route 的縮寫。這代表著 NMIXX
+          踏上旅程，即使迷了路，也能和粉絲一起走出屬於自己的路。
+        </>
+      ),
+      ko: (
+        <>
+          팬덤 이름은 <Hi>NSWER</Hi>(엔써)로, 말 그대로 “Answer”를 뜻한다. 동시에
+          North, South, West, East, Route의 약자이기도 하다. 이는 여정에 나선
+          NMIXX가 길을 잃더라도 팬들과 함께 자신들의 길을 찾아간다는 의미를 담고
+          있다.
+        </>
+      ),
+    },
   },
 ];
 
@@ -110,6 +175,8 @@ function MixxDiagram() {
 }
 
 export function ConceptSection() {
+  const t = useT();
+
   return (
     <section
       id="concept"
@@ -139,14 +206,14 @@ export function ConceptSection() {
           */}
           <RevealGroup className="relative z-10 space-y-6">
             {PANELS.map((panel, index) => (
-              <Reveal key={panel.label} delay={PANEL_DELAYS[index]}>
+              <Reveal key={panel.id} delay={PANEL_DELAYS[index]}>
                 <WireBox
                   className="border border-line bg-overlay-soft p-6"
                   accent={panel.accent}
                 >
-                  <GridLabel text={panel.label} className="mb-4 block" />
-                  <p className="font-body text-sm leading-loose text-ink-muted">
-                    {panel.text}
+                  <GridLabel text={t(panel.label)} className="mb-4 block" />
+                  <p className="font-body leading-loose text-sm lg:text-base text-ink-muted">
+                    {t(panel.text)}
                   </p>
                 </WireBox>
               </Reveal>
@@ -159,11 +226,11 @@ export function ConceptSection() {
         <dl className="relative z-10 grid grid-cols-2 gap-px border border-line-soft md:grid-cols-3 lg:grid-cols-6">
           {STATS.map((stat) => (
             <div
-              key={stat.label}
+              key={stat.label.en}
               className="border-r border-line-faint bg-overlay p-4"
             >
               <dt>
-                <GridLabel text={stat.label} className="mb-1 block" />
+                <GridLabel text={t(stat.label)} className="mb-1 block" />
               </dt>
               <dd className="font-body text-sm font-semibold text-ink-brand">
                 {stat.value}

@@ -188,13 +188,17 @@ src/
   index.css        ★ the entire design system
   types.ts         shared types
   theme/           ThemeProvider.tsx, accent.ts (accentVar + slideTone)
-  data/            ★ all copy — site.ts, members.ts, albums.ts, events.ts, voyage.ts
+  data/            ★ all copy — site.ts, members.ts, albums.ts, events.ts, voyage.ts,
+                   social.ts, ui.ts (chrome + component labels)
   hooks/           useReveal.ts (scroll reveal), useCarousel.ts (album ring rotation),
                    useActiveSection.ts (scroll spy + jump), useHideOnScroll.ts,
                    useScrollToCentre.ts (centre a card before its panel opens),
                    useReel.ts (scroll -> the events reel's transform),
                    useTypewriter.ts (word-by-word reveal clock),
                    viewport.ts (chromeHeight / prefersReducedMotion — not hooks)
+  i18n/            LangProvider.tsx (language context, mirrors ThemeProvider),
+                   resolve.ts (localize + useT + LANG_LABELS), segment.ts (the one
+                   definition of a word - see Multilingual)
   flight/          path.ts (pure choreography maths) + anchors.ts (the two marker ids)
   events/         reel.ts (the dwell staircase — pure, no DOM, path.ts's sibling)
   components/ui/   WireBox, GridLabel, SectionHeader, ScanLine, Dot, Reveal,
@@ -213,7 +217,7 @@ public/
   models/          mechanical-submarine.glb — 3D assets live here, not in src/
 ```
 
-Layering: `pages → sections → components → {data, theme, hooks, types}`. Never upward.
+Layering: `pages → sections → components → {data, theme, i18n, hooks, types}`. Never upward.
 
 ---
 
@@ -1200,6 +1204,136 @@ it on the diagram as always. Retiring it there too would mean one button quietly
 core piece of the page's identity.
 
 ---
+
+## Multilingual
+
+Three languages: **English (the source), 繁體中文 (zh-TW) and 한국어 (ko)**. `LangProvider`
+mirrors `ThemeProvider` almost exactly — context, `localStorage['nmixx-lang']`, an attribute
+on `<html>`, and a pre-paint inline script in `index.html` so there is no flash of the wrong
+language.
+
+**Resolution is stored → `en`, and the missing step is deliberate.** There is no
+`navigator.languages` sniffing: the site opens in English for everybody until a visitor picks
+otherwise. That is where this parts company with `ThemeProvider`, which does follow the OS —
+a wrong theme is a preference, a wrong language is a page you cannot read on arrival, and
+English is the authored copy, so it is the version that is always complete. Do not "improve"
+this by adding detection back.
+
+The control is a **drop menu** in the nav (`LangToggle`), beside the theme toggle: the trigger
+shows the current language and the panel lists all three. Only one label is ever in the bar,
+so the control stays one short label wide however many languages there are — a segmented group
+showing all three was the first design, and it fit 375px with only 20px to spare.
+
+**A language switch DOES re-render, and that is the one place this differs from the theme.**
+CSS can re-skin the page on its own; it cannot swap prose. So components genuinely consume
+the context, and the rule that protects `SubmarineCanvas` is simply that it must never call
+`useT()` — it owns a WebGL context and carries no copy. A context change re-renders only its
+actual consumers, so the canvas is safe where it sits.
+
+**Locale lives on the FIELD, not in a parallel file per language.** A translatable field is
+`Localized<T> = Record<Lang, T>` right where it already was, in `data/`. The alternative —
+`i18n/zh-TW.ts` mirroring the data's shape — duplicates the *structure*, so an album or a
+slide added in English can go silently missing in Korean. Here that is a compile error,
+because `Record<Lang, T>` has no optional members: **`npm run typecheck` is what proves every
+locale is complete.** It also keeps everything that is not copy — ids, filenames, dates,
+`accent` and `tone` slots — single-valued, so a load-bearing value like `slide-2-photo.JPG`'s
+case cannot drift between languages.
+
+Resolution is at the call site through `useT()`, `accentVar()`'s idiom one layer over:
+`{t(member.role)}`. `localize()` beside it is the pure, React-free form.
+
+`Localized` is generic because CONCEPT's panels are `ReactNode`. Their copy carries inline
+`<Hi>` emphasis and **which phrase is emphasised moves between languages**, so splitting the
+string around a marker would force all three to share one word order.
+
+### What is deliberately NOT translated
+
+Sections **01 VISUAL** and **06 BON VOYAGE**, the **boot terminal** (`BOOT_LINES` / `LOADING`
+— it reads as machine output, and a log that says `OK` in three languages stops reading as
+one), **every `SectionHeader`** title and eyebrow, the **marquee**, **EVENTS' `eyebrow`,
+`heading` and `label`**, and all **proper nouns**.
+That last one takes `data/albums.ts` out entirely: album titles, track titles and `korean` are
+all names. It also keeps NMIXX, NSWER, MIXX POP, JYP and the campaign titles Latin *inside*
+the translated prose — they read as untranslated because they are.
+
+The exclusions are recorded at the top of `data/site.ts` and `data/ui.ts` so nobody
+"completes" them by mistake. `MARQUEE_PHRASE` being out is also why `--font-marquee` is the
+one font stack with no CJK fallback.
+
+Chrome and component labels that used to be literals in JSX now live in **`data/ui.ts`** —
+`data/` stays the only place words are written, and a translator never has to open a
+component. `aria-label`s are translated with the visible text: a 繁中 page announcing "Close
+album details" in English is half-translated.
+
+**繁中 is the source for the member bios, and the three are deliberately unequal in length.**
+The 繁中 was rewritten by hand and carries detail the English does not; 한국어 follows it in
+full, while the English is deliberately left as the shorter original by request. A short `en`
+beside a long `ko` is the intended state, not a half-finished translation — the modal's
+profile pane scrolls, so length costs no layout.
+
+**Some labels stay English, and they are a separate export rather than three copies of one
+string.** `UI_FIXED` in `data/ui.ts` holds `TOTAL UNITS`, `MEMBER UNIT` and `Click Me!`;
+`Member.role` and `ALBUMS_HINT` stay plain strings in their own data files. These are
+instrument labels and the group's own terminology, in the same register as the boot log — the
+roles in particular are the same words on every fansite in every language, and translating
+them makes the card look translated rather than read better.
+
+The split is enforced by the types: a `string` in `UI_FIXED` cannot be passed to `t()`, and a
+`Localized` in `UI` cannot be rendered without it, so neither group drifts into the other.
+**MEMBERS is deliberately mixed** — the modal's corner stamp (`MEMBER UNIT`) and the role
+value are English while the field labels around them (`REAL NAME`, `POSITION`, `BORN`,
+`PROFILE`), the bio, the flag `alt`s and the close `aria-label` all follow the language. Do not
+"finish" that in either direction.
+
+### EVENTS is mixed-language, and the segmenter has to know
+
+Only a slide's **`body`** and the photo/video **`alt`s** are localized. The `eyebrow`,
+`heading` and `label` are plain strings and stay English: they are instrument captions in the
+boot log's register — `FRAME 01`, a three-word frame title, `MEMORABLE :: TRIPS` — and the
+body is the only real prose on a slide.
+
+That makes one copy block mixed-language, and all four parts share a **single**
+`useTypewriter` stagger. So **`planWords` takes a language per PART**, not one per block. Get
+this wrong and the English parts are pushed through `Intl.Segmenter` as Chinese and joined
+with the empty separator, so the heading loses its spaces: `World Tour Launch` renders as
+`WorldTourLaunch`. `planWords` returns `separators` alongside `words` for the same reason it
+returns `total` — a caller must not be able to pair a word list with the wrong gap.
+
+### Word segmentation is the load-bearing part
+
+`ScrambleWords` used to run `text.split(' ')` while its caller ran the same split *again* to
+size `useTypewriter`. Two independent splits agree only until they don't — and
+**Traditional Chinese has no spaces**, so `split(' ')` returns a whole paragraph as one word:
+the block would appear at once instead of typing, and GSAP would churn the entire paragraph.
+
+`i18n/segment.ts` now owns the one definition of a word. `planWords()` returns the words
+**and** the count from a single pass, and the caller hands the same array to both — so they
+cannot disagree by construction. `en` and `ko` keep `split(' ')` byte-for-byte (Korean is
+space-delimited), which is what makes it provable that none of the reel's measured timings
+moved. `zh-TW` uses `Intl.Segmenter` (platform API, no dependency; `ES2022.Intl` is in
+`tsconfig`'s `lib` for the type alone, `target` stays ES2020).
+
+**Trailing whitespace is lifted out of the word's box, and that one is a trap.** A Chinese
+line contains real spaces around the Latin it embeds, and segmentation leaves them on the end
+of the segment before them. Left inside the word's `inline-block` they are *stripped* — CSS
+removes white space at the end of a line box, and that box is its own inline formatting
+context — so `巡演 EPISODE` renders as `巡演EPISODE`. `ScrambleWords` splits the trailing
+space off and renders it in the separator's place. It also keeps the gap out of the scramble,
+which preserves character count and would otherwise churn the space into a visible glyph.
+English words carry no trailing space, so nothing about English changed.
+
+### Fonts
+
+All four display faces are Latin-only. **Noto Sans TC and Noto Sans KR** are appended to
+`--font-title`, `--font-body` and `--font-display`, **TC before KR** — Noto Sans KR also
+carries Han glyphs, so KR-first sets Chinese in Korean Han forms.
+
+They are fallbacks, never primary: per-character matching keeps Latin on Pixelify/Orbitron/Neco
+and sends only CJK to Noto. **English pays nothing** — Google serves them subsetted by
+`unicode-range`, so a page rendering no CJK glyph downloads no CJK file, which is why they are
+loaded unconditionally rather than switched on `data-lang`. They ride the **existing** Google
+Fonts `<link>`: css2 honours every `family=` param, and the one-family-per-URL limit documented
+under Webfonts is a *Fontshare* quirk that does not apply there.
 
 ## Webfonts
 

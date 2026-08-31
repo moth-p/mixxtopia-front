@@ -2,6 +2,7 @@ import { Footer } from '@/components/layout/Footer'
 import { LoadingScreen } from '@/components/layout/LoadingScreen'
 import { Nav } from '@/components/layout/Nav'
 import { SubmarineCanvas } from '@/components/three/SubmarineCanvas'
+import { LangProvider } from '@/i18n/LangProvider'
 import { LoadingProvider, useLoadingStatus } from '@/loading/LoadingProvider'
 import { HomePage } from '@/pages/HomePage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -57,9 +58,11 @@ function Shell() {
 export default function App() {
   return (
     <ThemeProvider>
-      <LoadingProvider>
-        <Shell />
-      </LoadingProvider>
+      <LangProvider>
+        <LoadingProvider>
+          <Shell />
+        </LoadingProvider>
+      </LangProvider>
     </ThemeProvider>
   )
 }

@@ -1,5 +1,31 @@
 export type Theme = 'light' | 'dark'
 
+/**
+ * The languages the site is published in. `en` is the source: its strings are
+ * the ones the design was built against, and every other locale is a
+ * translation of them.
+ */
+export type Lang = 'en' | 'zh-TW' | 'ko'
+
+/**
+ * A value that exists once per language.
+ *
+ * Deliberately `Record<Lang, T>` with NO optional members, and that is the whole
+ * argument for keeping locales on the FIELD rather than in a parallel file tree
+ * per language. A mirrored `zh-TW.ts` duplicates the data's *structure*, so a
+ * member or a slide added in English can go silently missing in Korean; here the
+ * same omission is a compile error. It also keeps everything that is not copy -
+ * ids, asset filenames, dates, `accent` and `tone` slots - single-valued, so
+ * those cannot drift between locales. Several of them are load-bearing.
+ *
+ * Resolved by `localize()` / `useT()` in `i18n/resolve.ts`, at the call site -
+ * the same shape `accentVar()` uses to keep presentation values out of `data/`.
+ *
+ * Generic over `T` because CONCEPT's panels are `ReactNode`: their copy carries
+ * inline emphasis, and which phrase is emphasised differs per language.
+ */
+export type Localized<T = string> = Record<Lang, T>
+
 /** Scroll-linked sections of the home page. */
 export type SectionKey =
   | 'animation'
@@ -32,6 +58,15 @@ export interface Member {
    * parts a member has vary and the separator is part of the copy.
    */
   realName: string
+  /**
+   * Position in the group — "Main Vocal", "Dancer · Rap".
+   *
+   * NOT `Localized`, deliberately, and it sits beside `bio`, which is. These
+   * read as the group's own terminology rather than as prose: the roles are the
+   * same words on every fansite in every language, and translating them makes
+   * the card look translated rather than read better. The modal's POSITION
+   * label around it still follows the language.
+   */
   role: string
   born: string
   initials: string
@@ -72,7 +107,7 @@ export interface Member {
    */
   popScale?: Partial<Record<number, number>>
   /** The member's introduction, shown under PROFILE in the detail modal. */
-  bio: string
+  bio: Localized
 }
 
 export interface Track {
@@ -101,16 +136,28 @@ export interface EventsPhoto {
   /** Filename in `public/img/events/`. Resolved by `eventsPhotoUrl()`. */
   file: string
   /** Real alt text. It sits on the <img>: nothing in a slide is interactive. */
-  alt: string
+  alt: Localized
   accent: Accent
 }
 
-/** The words on a slide. Every field is optional except the heading. */
+/**
+ * The words on a slide. Every field is optional except the heading.
+ *
+ * **`body` is the only localized one, and the other three are English in every
+ * language on purpose.** The eyebrow, the heading and the label are instrument
+ * captions in the same register as `UI_FIXED` and the boot log — `FRAME 01`,
+ * `MEMORABLE :: TRIPS`, a three-word frame title — and the body beside them is
+ * the only actual prose on the slide.
+ *
+ * That makes a copy block MIXED-LANGUAGE, which the typewriter has to know
+ * about: all four parts share one stagger, so `planWords` takes a language per
+ * part rather than one for the block. See `i18n/segment.ts`.
+ */
 export interface SlideCopy {
   /** HUD caption above the heading. */
   eyebrow?: string
   heading: string
-  body?: string
+  body?: Localized
   /** Small label under the copy, e.g. a frame number. */
   label?: string
 }
@@ -135,7 +182,7 @@ export interface EventsVideo {
    * Describes the footage. It carries no sound and no controls, but it is not
    * contentless — this becomes the element's `aria-label`.
    */
-  alt: string
+  alt: Localized
   accent: Accent
 }
 

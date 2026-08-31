@@ -2,7 +2,11 @@
   "compilerOptions": {
     "target": "ES2020",
     "useDefineForClassFields": true,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    // ES2022.Intl is here for `Intl.Segmenter` alone - `i18n/segment.ts` needs it
+    // to split Chinese, which has no spaces to split on. It adds a TYPE only;
+    // `target` stays ES2020, so nothing new is emitted, and the code still guards
+    // for the constructor being absent at runtime.
+    "lib": ["ES2020", "ES2022.Intl", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",

@@ -3,6 +3,8 @@ import { GridLabel } from '@/components/ui/GridLabel'
 import { WireBox } from '@/components/ui/WireBox'
 import { MemberPops } from '@/components/members/MemberPops'
 import { NATIONALITIES, memberAvatarUrl, memberFlagUrl } from '@/data/members'
+import { UI, UI_FIXED, fill } from '@/data/ui'
+import { useT } from '@/i18n/resolve'
 import { accentVar } from '@/theme/accent'
 import type { Member } from '@/types'
 
@@ -65,6 +67,7 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
  * that is the backdrop's own `onClick`, in `MembersSection`.
  */
 export function MemberModal({ member, onClose }: MemberModalProps) {
+  const t = useT()
   const panelRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -210,7 +213,7 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
                   <img
                     key={code}
                     src={memberFlagUrl(NATIONALITIES[code].file)}
-                    alt={NATIONALITIES[code].label}
+                    alt={t(NATIONALITIES[code].label)}
                     loading="lazy"
                     decoding="async"
                     draggable={false}
@@ -240,14 +243,14 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
             <button
               type="button"
               onClick={onClose}
-              aria-label={`Close ${member.name} details`}
+              aria-label={fill(t(UI.closeMemberDetails), { name: member.name })}
               className="cursor-pointer border border-line-faint px-2 py-1 font-body text-xs
                 text-ink-faint transition-colors hover:border-line hover:text-ink"
             >
               ✕
             </button>
 
-            <GridLabel text="MEMBER UNIT" />
+            <GridLabel text={UI_FIXED.memberUnit} />
           </div>
         </div>
 
@@ -265,13 +268,13 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
             and wraps badly in half a column.
           */}
           <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-line-faint pb-4">
-            <Field label="REAL NAME" value={member.realName} wide />
-            <Field label="POSITION" value={member.role} tone="brand" />
-            <Field label="BORN" value={member.born} />
+            <Field label={t(UI.realName)} value={member.realName} wide />
+            <Field label={t(UI.position)} value={member.role} tone="brand" />
+            <Field label={t(UI.born)} value={member.born} />
           </dl>
 
-          <GridLabel text="PROFILE" className="mb-2 block" />
-          <p className="font-body text-sm leading-relaxed text-ink-muted">{member.bio}</p>
+          <GridLabel text={t(UI.profile)} className="mb-2 block" />
+          <p className="font-body text-sm leading-relaxed text-ink-muted">{t(member.bio)}</p>
         </div>
       </WireBox>
 

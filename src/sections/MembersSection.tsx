@@ -7,6 +7,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { WireBox } from '@/components/ui/WireBox'
 import { MEMBERS, memberAvatarUrl } from '@/data/members'
 import { SITE } from '@/data/site'
+import { UI_FIXED } from '@/data/ui'
 import { useScrollToCentre } from '@/hooks/useScrollToCentre'
 import { accentVar } from '@/theme/accent'
 import type { Member } from '@/types'
@@ -240,7 +241,7 @@ export function MembersSection() {
             accentTitle="DATA"
             aside={
               <>
-                <GridLabel text="TOTAL UNITS" className="mb-1 block" />
+                <GridLabel text={UI_FIXED.totalUnits} className="mb-1 block" />
                 <div className="font-title text-4xl text-brand">
                   {String(MEMBERS.length).padStart(2, '0')}
                 </div>

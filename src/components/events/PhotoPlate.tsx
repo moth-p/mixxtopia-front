@@ -1,8 +1,10 @@
-import { useState, type CSSProperties } from 'react'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { eventsPhotoUrl } from '@/data/events'
+import { UI } from '@/data/ui'
+import { useT } from '@/i18n/resolve'
 import { accentVar } from '@/theme/accent'
 import type { EventsPhoto } from '@/types'
+import { useState, type CSSProperties } from 'react'
 
 interface PhotoPlateProps {
   photo: EventsPhoto
@@ -61,6 +63,7 @@ export function PhotoPlate({
   style,
   plain = false,
 }: PhotoPlateProps) {
+  const t = useT()
   const [broken, setBroken] = useState(false)
 
   return (
@@ -73,7 +76,7 @@ export function PhotoPlate({
 
       {broken ? (
         <div className="absolute inset-0 grid place-items-center p-2 text-center">
-          <GridLabel text="NO SIGNAL" />
+          <GridLabel text={t(UI.noSignal)} />
         </div>
       ) : (
         <>
@@ -102,7 +105,7 @@ export function PhotoPlate({
 
           <img
             src={eventsPhotoUrl(photo)}
-            alt={photo.alt}
+            alt={t(photo.alt)}
             loading="lazy"
             decoding="async"
             draggable={false}

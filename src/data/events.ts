@@ -12,9 +12,21 @@ import type { EventsPhoto, EventsSlide, EventsVideo } from "@/types";
  * The tones deliberately alternate: the slides butt against each other with no
  * gap, so the change of ground is what announces a new one.
  *
- * The copy is LOREM IPSUM placeholder. The photographs are not: every one of
- * them names a real file in `public/img/events/`, and the numbered placeholders
- * the reel was built against are gone. A missing file still renders as a
+ * `copy.body` and every `alt` are `Localized`. The eyebrow, heading and label
+ * beside them are PLAIN STRINGS and stay English in every language: they are
+ * instrument captions in the boot log's register — `FRAME 01`, a three-word
+ * frame title, `MEMORABLE :: TRIPS` — and the body is the only real prose on a
+ * slide. The reel's own TITLE is a section title and stays English too, in
+ * `EventsTitle`.
+ *
+ * That makes a copy block mixed-language, which the typewriter has to know
+ * about — `planWords` takes a language PER PART. See `i18n/segment.ts`.
+ *
+ * Proper nouns stay Latin inside the translated bodies (NMIXX, NSWER, Bloco da
+ * Pabllo, N=MIXX, and the campaign titles).
+ *
+ * The photographs name real files in `public/img/events/`, and the numbered
+ * placeholders the reel was built against are gone. A missing file still renders as a
  * `NO SIGNAL` plate (see `PhotoPlate`) rather than the browser's broken-image
  * glyph — that fallback is the guard against a bad path now, rather than the
  * thing that made the layouts reviewable before there was anything to put in
@@ -53,13 +65,21 @@ export const SLIDES: EventsSlide[] = [
     photo: {
       id: "slide-1",
       file: "slide-1-photo.jpg",
-      alt: "NMIXX, the opening photograph of the events reel",
+      alt: {
+        en: "NMIXX, the opening photograph of the events reel",
+        "zh-TW": "NMIXX，活動影像卷的開場照片",
+        ko: "NMIXX, 이벤트 릴의 첫 사진",
+      },
       accent: "brand",
     },
     copy: {
       eyebrow: "FRAME 01",
       heading: "World Tour Launch",
-      body: "Kickstarting their first world tour, EPISODE 1: ZERO FRONTIER, at the Inspire Arena in Incheon from 2025 to 2026, spanning 16 regions worldwide.",
+      body: {
+        en: "Kickstarting their first world tour, EPISODE 1: ZERO FRONTIER, at the Inspire Arena in Incheon from 2025 to 2026, spanning 16 regions worldwide.",
+        "zh-TW": "首次世界巡演 EPISODE 1: ZERO FRONTIER 於仁川 Inspire Arena 啟程，2025 至 2026 年間橫跨全球 16 個地區。",
+        ko: "첫 월드투어 EPISODE 1: ZERO FRONTIER를 인천 인스파이어 아레나에서 시작해, 2025년부터 2026년까지 전 세계 16개 지역을 돈다.",
+      },
       label: "MEMORABLE :: TRIPS",
     },
   },
@@ -76,13 +96,21 @@ export const SLIDES: EventsSlide[] = [
     photo: {
       id: "slide-2",
       file: "slide-2-photo.JPG",
-      alt: "NMIXX, the second photograph of the events reel",
+      alt: {
+        en: "NMIXX, the second photograph of the events reel",
+        "zh-TW": "NMIXX，活動影像卷的第二張照片",
+        ko: "NMIXX, 이벤트 릴의 두 번째 사진",
+      },
       accent: "brand-mid",
     },
     copy: {
       eyebrow: "FRAME 02",
-      heading: "Street Carnival Impact",
-      body: 'Performed at the massive "Bloco da Pabllo" street carnival in Ibirapuera Park, São Paulo, Brazil, drawing a staggering crowd of nearly two million people.',
+      heading: "First Street Carnival",
+      body: {
+        en: "Performed at the massive \"Bloco da Pabllo\" street carnival in Ibirapuera Park, São Paulo, Brazil — an event that drew a staggering crowd of nearly two million people.",
+        "zh-TW": "在巴西聖保羅伊比拉普埃拉公園的大型街頭嘉年華「Bloco da Pabllo」進行演出，該活動湧進了近兩百萬人的驚人人潮。",
+        ko: "브라질 상파울루 이비라푸에라 공원에서 열린 대규모 거리 카니발 “Bloco da Pabllo”에서 공연했다. 이 행사에는 200만 명에 가까운 놀라운 인파가 몰렸다.",
+      },
       label: "REMARKABLE :: SHOWTIME",
     },
   },
@@ -99,7 +127,11 @@ export const SLIDES: EventsSlide[] = [
     backdrop: {
       id: "slide-3-bg",
       file: "slide-3-bg-photo.jpg",
-      alt: "A member in a pale dress walking a white set through haze, a bowl of dried flowers in the foreground",
+      alt: {
+        en: "A member in a pale dress walking a white set through haze, a bowl of dried flowers in the foreground",
+        "zh-TW": "一位成員身穿淺色洋裝，走過薄霧中的白色場景，前景放著一缽乾燥花",
+        ko: "옅은 색 드레스를 입은 멤버가 안개 낀 흰 세트를 걸어가고, 앞쪽에는 마른 꽃이 담긴 그릇이 놓여 있다",
+      },
       accent: "brand-light",
     },
     /*
@@ -126,7 +158,11 @@ export const SLIDES: EventsSlide[] = [
       {
         id: "slide-3-1",
         file: "slide-3-photo-1.jpg",
-        alt: "Two members in white against a deep blue ground, holding a glass flower between them",
+        alt: {
+          en: "Two members in white against a deep blue ground, holding a glass flower between them",
+          "zh-TW": "兩位成員身穿白衣站在深藍色背景前，一同捧著一朵玻璃花",
+          ko: "깊은 파란 배경 앞에서 흰옷을 입은 두 멤버가 유리 꽃을 함께 들고 있다",
+        },
         accent: "brand",
         depth: 0.42,
         x: "8vw",
@@ -136,7 +172,11 @@ export const SLIDES: EventsSlide[] = [
       {
         id: "slide-3-2",
         file: "slide-3-photo-2.jpg",
-        alt: "Two members against blue, one leaning over the other, a broken cake at the edge of the frame",
+        alt: {
+          en: "Two members against blue, one leaning over the other, a broken cake at the edge of the frame",
+          "zh-TW": "兩位成員在藍色背景前，其中一位俯身靠向另一位，畫面邊緣有一塊碎掉的蛋糕",
+          ko: "파란 배경 앞의 두 멤버, 한 명이 다른 한 명 위로 몸을 기울이고 있고 화면 가장자리에는 부서진 케이크가 있다",
+        },
         accent: "brand-mid",
         depth: 0.24,
         x: "38vw",
@@ -146,7 +186,11 @@ export const SLIDES: EventsSlide[] = [
       {
         id: "slide-3-3",
         file: "slide-3-photo-3.jpg",
-        alt: "A member kneeling on a blue floor beside a dark floral cake, broken glass scattered around her",
+        alt: {
+          en: "A member kneeling on a blue floor beside a dark floral cake, broken glass scattered around her",
+          "zh-TW": "一位成員跪在藍色地板上，身旁是一塊深色花卉蛋糕，四周散落著碎玻璃",
+          ko: "파란 바닥에 무릎을 꿇은 멤버 옆에 짙은 색 플로럴 케이크가 있고, 주변에는 깨진 유리가 흩어져 있다",
+        },
         accent: "brand-light",
         depth: 0.6,
         x: "64vw",
@@ -157,7 +201,11 @@ export const SLIDES: EventsSlide[] = [
     copy: {
       eyebrow: "FRAME 03",
       heading: "Official Ambassador",
-      body: 'Appointed as the official ambassador for the British Embassy in Seoul\'s campaign, "Girls Can Dream, Girls Can Achieve: Nothing Is Impossible for Dreaming Girls."',
+      body: {
+        en: "Appointed as the official ambassador for the British Embassy in Seoul's campaign, \"Girls Can Dream, Girls Can Achieve: Nothing Is Impossible for Dreaming Girls.\"",
+        "zh-TW": "獲任命為駐首爾英國大使館「Girls Can Dream, Girls Can Achieve: Nothing Is Impossible for Dreaming Girls」計畫的官方大使。",
+        ko: "주한 영국대사관 캠페인 “Girls Can Dream, Girls Can Achieve: Nothing Is Impossible for Dreaming Girls”의 공식 앰배서더로 위촉되었다.",
+      },
       label: "MEANINGFUL :: SYMBOL",
     },
   },
@@ -194,13 +242,21 @@ export const SLIDES: EventsSlide[] = [
     video: {
       id: "film",
       file: "slide-4-video.mp4",
-      alt: "NMIXX in motion, the events reel's moving frame",
+      alt: {
+        en: "NMIXX in motion, the events reel's moving frame",
+        "zh-TW": "NMIXX 的動態影像，活動影像卷中會動的一格",
+        ko: "움직이는 NMIXX, 이벤트 릴의 영상 프레임",
+      },
       accent: "brand",
     },
     copy: {
       eyebrow: "FRAME 04",
       heading: "Historic Milestone",
-      body: "Made history as the first-ever K-pop group to perform at the Viña del Mar International Song Festival, sweeping both the Golden and Silver Seagull awards voted by the audience.",
+      body: {
+        en: "Made history as the first-ever K-pop group to perform at the Viña del Mar International Song Festival, sweeping both the Golden and Silver Seagull awards voted by the audience.",
+        "zh-TW": "成為首個登上 Viña del Mar 國際歌曲節舞台的 K-pop 團體，寫下歷史，並橫掃由觀眾票選的金海鷗與銀海鷗獎。",
+        ko: "K-pop 그룹 최초로 비냐델마르 국제가요제 무대에 올라 역사를 썼고, 관객 투표로 주어지는 황금 갈매기와 은 갈매기 상을 모두 휩쓸었다.",
+      },
       label: "BREATHTAKING :: AURA",
     },
   },
@@ -227,20 +283,32 @@ export const SLIDES: EventsSlide[] = [
       {
         id: "slide-5-2",
         file: "slide-5-photo-2.jpg",
-        alt: "An overhead detail of the members' shoes and socks on a blue floor",
+        alt: {
+          en: "An overhead detail of the members' shoes and socks on a blue floor",
+          "zh-TW": "由上往下拍攝的細節，成員們的鞋子與襪子踩在藍色地板上",
+          ko: "파란 바닥 위 멤버들의 신발과 양말을 위에서 담은 디테일 컷",
+        },
         accent: "brand-mid",
       },
       {
         id: "slide-5-1",
         file: "slide-5-photo-1.jpg",
-        alt: "All six members in black and white uniforms, posing together on a bright cyan backdrop",
+        alt: {
+          en: "All six members in black and white uniforms, posing together on a bright cyan backdrop",
+          "zh-TW": "六位成員身穿黑白制服，在明亮的青色背景前一起擺出姿勢",
+          ko: "흑백 유니폼을 입은 여섯 멤버가 밝은 청록 배경 앞에서 함께 포즈를 취하고 있다",
+        },
         accent: "brand",
       },
     ],
     copy: {
       eyebrow: "FRAME 05",
       heading: "Fifth Anniversary Vision",
-      body: "Stepping into their fifth year with growing love, unwavering ambition, and dedicated training, continuously pushing boundaries in music and performance—cute, hilarious, charismatic, and endlessly devoted to Nswer.",
+      body: {
+        en: "Stepping into their fifth year with more love than ever, the same ambition and the same relentless training, still pushing at the edges of music and performance. Their first album, N=MIXX, arrives on 9 December 2026, marking their official debut in Japan.",
+        "zh-TW": "邁向五週年，獲得更多人的喜愛，依然努力訓練並懷抱野心，持續尋求音樂和表演上的突破。將於 2026 年 12 月 9 日發行首張專輯《N=MIXX》，正式宣佈在日本出道。",
+        ko: "5주년을 향해 나아가며 더 많은 사랑을 받고, 변함없이 꾸준한 연습과 야망을 품은 채 음악과 퍼포먼스의 돌파구를 계속 찾아간다. 2026년 12월 9일 첫 앨범 《N=MIXX》를 발매하며 일본 데뷔를 공식 발표했다.",
+      },
       label: "BRAND-NEW :: STEPS",
     },
   },

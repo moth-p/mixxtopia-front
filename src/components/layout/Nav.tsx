@@ -1,10 +1,12 @@
 import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { SITE } from '@/data/site'
+import { LangToggle } from './LangToggle'
 import { ThemeToggle } from './ThemeToggle'
 
 /**
- * The site's one piece of top chrome: wordmark, live status, theme toggle.
+ * The site's one piece of top chrome: wordmark, live status, language and
+ * theme toggles.
  *
  * There are no page links — the site is a single page — so the wordmark just
  * returns you to the top.
@@ -35,7 +37,15 @@ export function Nav() {
           <GridLabel text={SITE.status} />
         </div>
 
-        <ThemeToggle />
+        {/*
+          Two controls now, so they need a wrapper of their own — the header is
+          `justify-between` and a second bare child would be spaced out across
+          the bar rather than grouped at the right edge.
+        */}
+        <div className="flex items-center gap-2">
+          <LangToggle />
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   )

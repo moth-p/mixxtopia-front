@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Dot } from '@/components/ui/Dot'
 import { memberPopUrl, POP_PHOTO_COUNT } from '@/data/members'
+import { UI_FIXED } from '@/data/ui'
 import { useMemberPops, type Pop } from '@/hooks/useMemberPops'
 import type { Member } from '@/types'
 
@@ -209,7 +210,7 @@ export function MemberPops({ member }: { member: Member }) {
           would collide with its own default and be resolved by CSS source order.
         */}
         <Dot accent="brand-mid" size={7} blink={!full} glow />
-        Click Me!
+        {UI_FIXED.clickMe}
       </button>
     </>
   )

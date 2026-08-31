@@ -2,6 +2,8 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { WireBox } from '@/components/ui/WireBox'
 import { useScrollHint } from '@/hooks/useScrollHint'
+import { UI } from '@/data/ui'
+import { useT } from '@/i18n/resolve'
 import { accentVar } from '@/theme/accent'
 import type { Album } from '@/types'
 
@@ -22,6 +24,7 @@ interface AlbumPopoverProps {
  * so they work no matter where focus has wandered.
  */
 export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
+  const t = useT()
   const panelRef = useRef<HTMLDivElement | null>(null)
   // Keyed on the album: the panel can be handed a different track list while it
   // stays mounted, and that reflow fires no scroll event to re-measure from.
@@ -90,7 +93,7 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close album details"
+            aria-label={t(UI.closeAlbumDetails)}
             className="cursor-pointer border border-line-faint px-2 py-1 font-body text-xs
               text-ink-faint transition-colors hover:border-line hover:text-ink"
           >
@@ -111,7 +114,7 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
             ref={trackListRef}
             className="max-h-56 overflow-y-auto track-fade px-4 py-4 sm:max-h-80"
           >
-            <GridLabel text="TRACK LIST" className="mb-2 block" />
+            <GridLabel text={t(UI.trackList)} className="mb-2 block" />
             <ol className="space-y-1">
               {album.tracks.map((track) => (
                 <li
@@ -154,7 +157,7 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
                   >
                     {track.title}
                   </span>
-                  {track.isTitle && <GridLabel text="TITLE" className="ml-auto shrink-0" />}
+                  {track.isTitle && <GridLabel text={t(UI.titleTrack)} className="ml-auto shrink-0" />}
                 </li>
               ))}
             </ol>

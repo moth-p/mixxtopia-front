@@ -1,3 +1,5 @@
+import { UI } from '@/data/ui'
+import { useT } from '@/i18n/resolve'
 import { useTheme } from '@/theme/ThemeProvider'
 
 function SunIcon() {
@@ -26,20 +28,21 @@ function MoonIcon() {
 
 export function ThemeToggle() {
   const { theme, toggle } = useTheme()
+  const t = useT()
   const isDark = theme === 'dark'
 
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? t(UI.themeToLight) : t(UI.themeToDark)}
       aria-pressed={isDark}
       className="flex cursor-pointer items-center gap-1.5 border border-line bg-chip px-2.5 py-1
         font-body text-[10px] tracking-[0.15em] text-ink-label
         transition-colors hover:border-brand-mid hover:text-brand-light"
     >
       {isDark ? <SunIcon /> : <MoonIcon />}
-      {isDark ? 'LIGHT' : 'DARK'}
+      {isDark ? t(UI.themeLight) : t(UI.themeDark)}
     </button>
   )
 }

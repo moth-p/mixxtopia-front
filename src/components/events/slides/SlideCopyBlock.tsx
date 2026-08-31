@@ -2,6 +2,9 @@ import { GridLabel } from '@/components/ui/GridLabel'
 import { ScrambleWords } from '@/components/ui/ScrambleWords'
 import { useReveal } from '@/hooks/useReveal'
 import { COPY_STEP_MS, useTypewriter } from '@/hooks/useTypewriter'
+import { useLang } from '@/i18n/LangProvider'
+import { useT } from '@/i18n/resolve'
+import { planWords } from '@/i18n/segment'
 import type { SlideCopy } from '@/types'
 
 /**
@@ -27,24 +30,6 @@ interface SlideCopyBlockProps {
   align?: 'left' | 'right'
 }
 
-/**
- * The parts of a copy block, in render order, with each one's first word's
- * position in the single stagger that runs through all of them.
- *
- * One sequence rather than one per part: separate clocks would restart the
- * count at every part and the heading would open on the same beat as the
- * eyebrow, which is the thing the stagger exists to avoid.
- */
-function plan(copy: SlideCopy) {
-  const parts = [copy.eyebrow, copy.heading, copy.body, copy.label]
-  let running = 0
-  const offsets = parts.map((text) => {
-    const at = running
-    running += text ? text.split(' ').length : 0
-    return at
-  })
-  return { offsets, total: running }
-}
 
 /**
  * The words on a slide, in the one arrangement every layout shares.
@@ -74,7 +59,31 @@ export function SlideCopyBlock({
   align = 'left',
 }: SlideCopyBlockProps) {
   const right = align === 'right'
-  const { offsets, total } = plan(copy)
+  const t = useT()
+  const { lang } = useLang()
+
+  /*
+   * Resolve, then segment, then count — in that order, once. `planWords` returns
+   * the words, their gaps AND the total, so what `useTypewriter` counts is
+   * literally the array that gets rendered. See `i18n/segment.ts` for why that
+   * matters: the two used to be derived separately and could disagree.
+   *
+   * The LANGUAGE IS PER PART. Only the body is translated; the eyebrow, heading
+   * and label are English in every language (see `SlideCopy`), and segmenting
+   * them as Chinese would join them with the empty separator and strip the
+   * spaces out of the heading.
+   *
+   * The parts keep their order and their offsets even when one is absent, so an
+   * optional eyebrow that is missing does not pull the heading's beat forward.
+   */
+  const body = copy.body && t(copy.body)
+  const { words, offsets, separators, total } = planWords([
+    [copy.eyebrow, 'en'],
+    [copy.heading, 'en'],
+    [body, lang],
+    [copy.label, 'en'],
+  ])
+
   const { ref, revealed } = useReveal<HTMLDivElement>()
   const typed = useTypewriter(total, revealed, COPY_STEP_MS)
 
@@ -86,7 +95,7 @@ export function SlideCopyBlock({
     >
       {copy.eyebrow && (
         <GridLabel text={copy.eyebrow} tone="strong" className="mb-3 block">
-          <ScrambleWords text={copy.eyebrow} typed={typed} offset={offsets[0]} total={total} duration={COPY_SCRAMBLE_S} />
+          <ScrambleWords words={words[0]} separator={separators[0]} typed={typed} offset={offsets[0]} total={total} duration={COPY_SCRAMBLE_S} />
         </GridLabel>
       )}
 
@@ -114,7 +123,7 @@ export function SlideCopyBlock({
         treatment - positive tracking pulls apart letterforms drawn to connect.
       */}
       <h3 className="mb-4 font-display text-3xl leading-tight font-medium tracking-[0] text-(--copy-ink) italic lg:text-5xl">
-        <ScrambleWords text={copy.heading} typed={typed} offset={offsets[1]} total={total} duration={COPY_SCRAMBLE_S} />
+        <ScrambleWords words={words[1]} separator={separators[1]} typed={typed} offset={offsets[1]} total={total} duration={COPY_SCRAMBLE_S} />
       </h3>
 
       {/*
@@ -125,15 +134,15 @@ export function SlideCopyBlock({
         GridLabel's 10px because they are blueprint chrome rather than reading
         copy - scaling them would just make the block look zoomed.
       */}
-      {copy.body && (
+      {body && (
         <p className="mb-5 max-w-prose font-body text-sm leading-relaxed text-(--copy-ink-muted) lg:text-lg">
-          <ScrambleWords text={copy.body} typed={typed} offset={offsets[2]} total={total} duration={COPY_SCRAMBLE_S} />
+          <ScrambleWords words={words[2]} separator={separators[2]} typed={typed} offset={offsets[2]} total={total} duration={COPY_SCRAMBLE_S} />
         </p>
       )}
 
       {copy.label && (
         <GridLabel text={copy.label}>
-          <ScrambleWords text={copy.label} typed={typed} offset={offsets[3]} total={total} duration={COPY_SCRAMBLE_S} />
+          <ScrambleWords words={words[3]} separator={separators[3]} typed={typed} offset={offsets[3]} total={total} duration={COPY_SCRAMBLE_S} />
         </GridLabel>
       )}
     </div>

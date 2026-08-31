@@ -758,10 +758,30 @@
   --color-tab-active: var(--tab-active-bg);
   --color-chip: var(--chip-bg);
 
-  /* Typography -> font-title, font-body */
-  --font-title: 'Pixelify Sans', ui-monospace, monospace;
-  --font-body: 'Orbitron', ui-monospace, monospace;
-  /* Fontshare's Array, loaded in index.html. Falls back to the title face. */
+  /*
+   * Typography -> font-title, font-body
+   *
+   * Every stack below carries 'Noto Sans TC', 'Noto Sans KR' between the display
+   * face and the generic fallback, and their ORDER is load-bearing in one
+   * direction only: Noto Sans KR also contains Han glyphs, so KR-first would set
+   * Traditional Chinese in Korean Han forms. TC first, KR second, always.
+   *
+   * They are fallbacks, never the primary: per-character font matching walks the
+   * stack per glyph, so Latin still comes from Pixelify/Orbitron/Neco and only
+   * the CJK characters reach Noto. That is what lets one stack serve all three
+   * languages with no `[data-lang]` switching - and why English pays nothing,
+   * since Google serves these subsetted by unicode-range and a page rendering no
+   * CJK glyph downloads no CJK file.
+   */
+  --font-title: 'Pixelify Sans', 'Noto Sans TC', 'Noto Sans KR', ui-monospace, monospace;
+  --font-body: 'Orbitron', 'Noto Sans TC', 'Noto Sans KR', ui-monospace, monospace;
+  /*
+   * Fontshare's Array, loaded in index.html. Falls back to the title face.
+   *
+   * The ONE stack with no CJK fallback, deliberately: the marquee band is
+   * excluded from translation, so it never renders a CJK glyph. Adding one here
+   * would be dead weight that also implies the band is translatable.
+   */
   --font-marquee: 'Array', 'Pixelify Sans', ui-monospace, monospace;
   /*
    * Fontshare's Neco, loaded in index.html - the ALBUMS wordmark, the EVENTS
@@ -788,7 +808,7 @@
    * Keep it anyway: it states the intent, and it is what stops an upright face
    * being silently slanted if one is ever added to the URL.
    */
-  --font-display: 'Neco', 'Pixelify Sans', ui-monospace, monospace;
+  --font-display: 'Neco', 'Pixelify Sans', 'Noto Sans TC', 'Noto Sans KR', ui-monospace, monospace;
 
 
   /* Tracking -> tracking-label, tracking-wordmark, ... */

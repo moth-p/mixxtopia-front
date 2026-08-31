@@ -1,4 +1,6 @@
 import { SECTION_TABS } from '@/data/site'
+import { UI } from '@/data/ui'
+import { useT } from '@/i18n/resolve'
 import type { SectionKey } from '@/types'
 
 interface SectionBarProps {
@@ -30,6 +32,7 @@ interface SectionBarProps {
  * the inner box owns the transform, and neither can shadow the other.
  */
 export function SectionBar({ active, onJump, hidden }: SectionBarProps) {
+  const t = useT()
   return (
     <div
       inert={hidden || undefined}
@@ -42,7 +45,7 @@ export function SectionBar({ active, onJump, hidden }: SectionBarProps) {
           ${hidden ? 'translate-y-[calc(var(--chrome-h)*-1)]' : 'translate-y-0'}`}
       >
         <nav
-          aria-label="Sections"
+          aria-label={t(UI.sectionsNav)}
           className="mx-auto flex h-full max-w-7xl items-center gap-1 px-6"
         >
           {SECTION_TABS.map((tab) => {

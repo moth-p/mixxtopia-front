@@ -1,7 +1,18 @@
 import { ScrambleText } from '@/components/ui/ScrambleText'
 
 interface ScrambleWordsProps {
-  text: string
+  /**
+   * The words, ALREADY SEGMENTED — this component deliberately does not split.
+   *
+   * It used to take a `text` and run `text.split(' ')` itself, while its caller
+   * ran the same split again to size `useTypewriter`. Two splits that have to
+   * agree is a bug waiting for the day they stop agreeing, and language-aware
+   * segmentation is that day: Traditional Chinese has no spaces, so splitting on
+   * one returns the whole paragraph as a single word. `planWords` in
+   * `i18n/segment.ts` does the splitting once and the caller passes the same
+   * array to both.
+   */
+  words: string[]
   /** How many words of the whole sequence have landed. From `useTypewriter`. */
   typed: number
   /** This run's first word's position in that sequence. */
@@ -15,6 +26,12 @@ interface ScrambleWordsProps {
   className?: string
   /** Applied to every word — a colour, usually. */
   wordClassName?: string
+  /**
+   * What goes between two words when they are laid back out — a space for the
+   * space-delimited languages, nothing for Chinese, which never had any.
+   * `wordSeparator()` in `i18n/segment.ts` picks it.
+   */
+  separator?: string
 }
 
 /**
@@ -40,10 +57,13 @@ interface ScrambleWordsProps {
  *
  * The words are plain inline-blocks separated by real spaces rather than flex
  * items, so wrapping, `text-align` and line-height all behave the way they do
- * for ordinary prose.
+ * for ordinary prose. In Chinese the separator is empty and the inline-blocks
+ * simply butt together, which is also correct: the engine breaks CJK between
+ * characters, so the line still wraps — it just cannot break INSIDE a segment,
+ * which keeps a word whole rather than splitting it across two lines.
  */
 export function ScrambleWords({
-  text,
+  words,
   typed,
   offset = 0,
   total,
@@ -51,8 +71,8 @@ export function ScrambleWords({
   caret = false,
   className = '',
   wordClassName = '',
+  separator = ' ',
 }: ScrambleWordsProps) {
-  const words = text.split(' ')
   const end = total ?? offset + words.length
 
   return (
@@ -60,6 +80,29 @@ export function ScrambleWords({
       {words.map((word, index) => {
         const position = offset + index
         const landed = typed > position
+
+        /*
+         * Split any trailing whitespace off the word and render it OUTSIDE the
+         * box, in the separator's place.
+         *
+         * A Chinese line carries real spaces around the Latin it embeds, and
+         * `segmentWords` leaves them on the end of the segment before them. Left
+         * inside the `inline-block` below they would be stripped — CSS removes
+         * white space at the end of a line box, and this box is its own inline
+         * formatting context — so `巡演 EPISODE` would render as `巡演EPISODE`.
+         * Lifting the space out puts it back in the flow between the two boxes,
+         * where it survives.
+         *
+         * It also keeps the gap out of the scramble: GSAP preserves character
+         * COUNT, so a trailing space would be churned into a visible glyph for
+         * the length of the decode and the line would jitter by a space's width.
+         *
+         * English words carry no trailing space, so `gap` is empty and the
+         * uniform `separator` applies exactly as before — this changes nothing
+         * for the languages that were here first.
+         */
+        const core = word.replace(/\s+$/, '')
+        const gap = word.slice(core.length)
 
         return (
           <span key={`${position}-${word}`}>
@@ -85,7 +128,7 @@ export function ScrambleWords({
                 the word is still announced and copied exactly once, from the
                 span below.
               */}
-              <span className="invisible">{word}</span>
+              <span className="invisible">{core}</span>
 
               {/*
                 `whitespace-nowrap` because a scramble is measured against a
@@ -95,7 +138,7 @@ export function ScrambleWords({
                 size would cut ascenders and descenders.
               */}
               <ScrambleText
-                text={word}
+                text={core}
                 active={landed}
                 duration={duration}
                 className="absolute top-0 left-0 whitespace-nowrap"
@@ -109,7 +152,7 @@ export function ScrambleWords({
                 />
               )}
             </span>
-            {index < words.length - 1 ? ' ' : null}
+            {gap || (index < words.length - 1 ? separator : null)}
           </span>
         )
       })}

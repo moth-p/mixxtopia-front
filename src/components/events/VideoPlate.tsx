@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { eventsPosterUrl, eventsVideoUrl } from '@/data/events'
+import { UI } from '@/data/ui'
 import { useReveal } from '@/hooks/useReveal'
 import { prefersReducedMotion } from '@/hooks/viewport'
+import { useT } from '@/i18n/resolve'
 import { accentVar } from '@/theme/accent'
 import type { EventsVideo } from '@/types'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 interface VideoPlateProps {
   video: EventsVideo
@@ -42,6 +44,7 @@ interface VideoPlateProps {
  * is not — the page's scroll owns the position, so there is nothing to operate.
  */
 export function VideoPlate({ video, fill = false, className = '', style }: VideoPlateProps) {
+  const t = useT()
   const [broken, setBroken] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const { ref, revealed } = useReveal<HTMLDivElement>()
@@ -95,14 +98,14 @@ export function VideoPlate({ video, fill = false, className = '', style }: Video
 
       {broken ? (
         <div className="absolute inset-0 grid place-items-center p-2 text-center">
-          <GridLabel text="NO SIGNAL" />
+          <GridLabel text={t(UI.noSignal)} />
         </div>
       ) : (
         <video
           ref={videoRef}
           src={eventsVideoUrl(video)}
           poster={video.poster ? eventsPosterUrl(video.poster) : undefined}
-          aria-label={video.alt}
+          aria-label={t(video.alt)}
           muted
           loop
           playsInline

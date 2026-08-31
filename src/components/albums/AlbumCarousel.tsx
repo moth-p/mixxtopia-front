@@ -1,12 +1,14 @@
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { AlbumCard } from '@/components/albums/AlbumCard'
 import { AlbumPopover } from '@/components/albums/AlbumPopover'
 import { AlbumRingTitle } from '@/components/albums/AlbumRingTitle'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { ALBUMS_HINT } from '@/data/site'
+import { UI } from '@/data/ui'
 import { useCarousel } from '@/hooks/useCarousel'
 import { useScrollToCentre } from '@/hooks/useScrollToCentre'
+import { useT } from '@/i18n/resolve'
 import type { Album } from '@/types'
+import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 interface AlbumCarouselProps {
   albums: Album[]
@@ -39,6 +41,7 @@ const DRAG_THRESHOLD_PX = 4
  * turn the ring.
  */
 export function AlbumCarousel({ albums }: AlbumCarouselProps) {
+  const t = useT()
   const { ringRef, front, step, select, nudge, resume, dragStart, dragMove, dragEnd } =
     useCarousel(albums.length)
   const [selected, setSelected] = useState<number | null>(null)
@@ -176,7 +179,7 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
         <div
           ref={stageRef}
           role="group"
-          aria-label="Album carousel"
+          aria-label={t(UI.albumCarousel)}
           aria-roledescription="carousel"
           tabIndex={0}
           onKeyDown={onKeyDown}

@@ -4,6 +4,7 @@ import { ScrambleText } from '@/components/ui/ScrambleText'
 import { ScrambleWords } from '@/components/ui/ScrambleWords'
 import { useReveal } from '@/hooks/useReveal'
 import { TITLE_STEP_MS, useTypewriter } from '@/hooks/useTypewriter'
+import { planWords } from '@/i18n/segment'
 
 const EYEBROW = 'SECTION 05 :: EVENTS'
 const LINES = ["I'll Be", 'Moving', 'On'] as const
@@ -11,13 +12,21 @@ const LINES = ["I'll Be", 'Moving', 'On'] as const
 /** Shorter than the boot log's 1.1s: four words at display size, not eight rows. */
 const TITLE_SCRAMBLE_S = 0.8
 
-/** Where each line's words start in the one continuous stagger across all three. */
-const LINE_OFFSETS = LINES.reduce<number[]>((acc, line, index) => {
-  acc.push(index === 0 ? 0 : acc[index - 1] + LINES[index - 1].split(' ').length)
-  return acc
-}, [])
-
-const WORD_COUNT = LINES.reduce((n, line) => n + line.split(' ').length, 0)
+/**
+ * The three lines' words, and where each line starts in the one continuous
+ * stagger across all of them.
+ *
+ * Computed at module scope because this title is a SECTION TITLE and so is
+ * excluded from translation — it is `'en'` forever, and `planWords` on `'en'` is
+ * exactly the `split(' ')` this used to do. It goes through the helper anyway so
+ * there is no second copy of the splitting logic left in the codebase to drift:
+ * the whole point of `i18n/segment.ts` is that one function decides what a word
+ * is. If this line is ever translated, this moves into the component and takes
+ * `lang` from `useLang()`, and nothing else changes.
+ */
+const { words: LINE_WORDS, offsets: LINE_OFFSETS, total: WORD_COUNT } = planWords(
+  LINES.map((line) => [line, 'en'] as const),
+)
 
 /**
  * The reel's opening slide.
@@ -73,7 +82,7 @@ export function EventsTitle() {
         {LINES.map((line, index) => (
           <ScrambleWords
             key={line}
-            text={line}
+            words={LINE_WORDS[index]}
             typed={typed}
             offset={LINE_OFFSETS[index]}
             total={WORD_COUNT}

@@ -1,4 +1,4 @@
-import type { Member, Nationality } from '@/types'
+import type { Localized, Member, Nationality } from '@/types'
 
 /**
  * What a `Nationality` slot resolves to: the flag artwork and the word for it.
@@ -10,9 +10,15 @@ import type { Member, Nationality } from '@/types'
  * The files are 512x512 PNGs holding a 3:2 flag centred in transparent bands,
  * so they are drawn in a SQUARE box. Keep new ones the same shape.
  */
-export const NATIONALITIES: Record<Nationality, { file: string; label: string }> = {
-  kr: { file: 'south-korea.png', label: 'South Korea' },
-  au: { file: 'australia.png', label: 'Australia' },
+export const NATIONALITIES: Record<Nationality, { file: string; label: Localized }> = {
+  kr: {
+    file: 'south-korea.png',
+    label: { en: 'South Korea', 'zh-TW': '南韓', ko: '대한민국' },
+  },
+  au: {
+    file: 'australia.png',
+    label: { en: 'Australia', 'zh-TW': '澳洲', ko: '호주' },
+  },
 }
 
 /**
@@ -22,7 +28,22 @@ export const NATIONALITIES: Record<Nationality, { file: string; label: string }>
  * `bio` is the member's introduction, shown in the detail modal.
  *
  * The bios are double-quoted because they contain apostrophes; a single-quoted
- * string with one in it breaks the build.
+ * string with one in it breaks the build. That still holds inside the localized
+ * objects, so quote all three the same way.
+ *
+ * `bio` is the only `Localized` field here. `name`, `korean`, `realName`, `born`
+ * and `initials` are proper nouns and a date; `role` is the group's own
+ * terminology and stays English on purpose — see `Member.role` in `types.ts`.
+ * Proper nouns stay Latin inside the translated bios too (NMIXX, NSWER, Bubble,
+ * Queen Lily), which is why those read as untranslated and should stay that way.
+ *
+ * **繁中 is the source for the bios, and the three are deliberately UNEQUAL in
+ * length.** The 繁中 was rewritten by hand and carries detail the English does
+ * not — Lily's reading plan, BAE's "ask Lily or Sullyoon", Jiwoo settling down —
+ * and 한국어 follows it in full. The English is deliberately left SHORTER: it is
+ * the original copy and it stays that way by request. So a shorter `en` beside a
+ * longer `ko` is the intended state, not a half-finished translation. The
+ * modal's profile pane scrolls (`MemberModal`), so length costs no layout.
  */
 export const MEMBERS: Member[] = [
   {
@@ -36,7 +57,11 @@ export const MEMBERS: Member[] = [
     avatar: 'lily-avatar.jpg',
     popsDir: 'lily',
     nationalities: ['kr', 'au'],
-    bio: "The little sunshine of the group. Her exceptional singing ability and outstanding talent have earned her the nickname “Queen Lily.” She embodies intelligence, cheerfulness, warmth, and an inherently hilarious personality all at once.",
+    bio: {
+      en: "The little sunshine of the group. Her exceptional singing ability and outstanding talent have earned her the nickname “Queen Lily.” She embodies intelligence, cheerfulness, warmth, and an inherently hilarious personality all at once.",
+      "zh-TW": "小太陽，Vocal 實力超強被人稱作「莉皇」，集智性、開朗、溫暖、搞笑於一身。喜歡讀紙本書，會設立閱讀計劃表。雖然年紀是老大，但似乎時常擔任團欺。",
+      ko: "팀의 작은 햇살. 압도적인 보컬 실력으로 “Queen Lily”라 불린다. 총명함과 밝음, 따뜻함, 그리고 타고난 웃음기까지 한 사람 안에 모두 담겨 있다. 종이책 읽기를 좋아해 독서 계획표까지 세운다. 나이로는 맏이지만, 어쩐지 팀에서 놀림받는 담당을 자주 맡는 듯하다.",
+    },
   },
   {
     name: 'Haewon',
@@ -49,7 +74,11 @@ export const MEMBERS: Member[] = [
     avatar: 'haewon-avatar.jpg',
     popsDir: 'haewon',
     nationalities: ['kr'],
-    bio: "The leader of an all-ACE group. She can be effortlessly cool one moment and mischievous the next. Quick-witted and exceptionally talented at variety shows, she is widely known for her entertaining personality. Her current pursuit of beauty is to become a mature adult.",
+    bio: {
+      en: "The leader of an all-ACE group. She can be effortlessly cool one moment and mischievous the next. Quick-witted and exceptionally talented at variety shows, she is widely known for her entertaining personality. Her current pursuit of beauty is to become a mature adult.",
+      "zh-TW": "全員 ACE 團隊中的隊長，演唱、跳舞和綜藝都很在行。是時而帥氣時而調皮的顏藝大師，因為綜藝能力極為出色而廣為人知，最近的追求美是成熟大人。",
+      ko: "멤버 전원이 ACE인 팀의 리더. 노래와 춤, 예능까지 두루 잘한다. 때로는 멋있고 때로는 장난스러운 표정 연기의 달인으로, 빼어난 예능 감각 덕에 널리 알려져 있다. 요즘 그녀가 좇는 아름다움은 성숙한 어른이 되는 것.",
+    },
   },
   {
     name: 'Sullyoon',
@@ -62,7 +91,11 @@ export const MEMBERS: Member[] = [
     avatar: 'sullyoon-avatar.jpg',
     popsDir: 'sullyoon',
     nationalities: ['kr'],
-    bio: "General Sullyoon, who always expresses her love for NSWERs and food through an astonishing volume of Bubble messages. She can effortlessly switch between a captivating low register and breathtaking high notes. She started out as a very introverted person, but gradually became increasingly uninhibited.",
+    bio: {
+      en: "General Sullyoon, who always expresses her love for NSWERs and food through an astonishing volume of Bubble messages. She can effortlessly switch between a captivating low register and breathtaking high notes. She started out as a very introverted person, but gradually became increasingly uninhibited.",
+      "zh-TW": "薛將軍，總是以驚人的 Bubble 訊息量來表達對 Nswer 和食物的愛。可以自由運用迷人的低音和高音來演唱。本來是個極其 I 的人，逐漸被隊友們的狂野同化，變得越來越放得開。",
+      ko: "설 장군. 언제나 어마어마한 양의 버블 메시지로 NSWER와 음식을 향한 애정을 표현한다. 매혹적인 저음과 고음을 자유자재로 오가며 노래한다. 원래는 극 I 인간이었지만, 멤버들의 자유분방함에 점점 물들어 갈수록 거침없어지고 있다.",
+    },
   },
   {
     name: 'BAE',
@@ -75,7 +108,11 @@ export const MEMBERS: Member[] = [
     avatar: 'bae-avatar.jpg',
     popsDir: 'bae',
     nationalities: ['kr'],
-    bio: "An idol who always shows genuine affection towards NSWERs. She possesses a rich, layered voice with a magnetic quality. She also has the soul of a mischievous little monster — sometimes she simply can't resist the urge to take a bite out of someone she likes.",
+    bio: {
+      en: "An idol who always shows genuine affection towards NSWERs. She possesses a rich, layered voice with a magnetic quality. She also has the soul of a mischievous little monster — sometimes she simply can't resist the urge to take a bite out of someone she likes.",
+      "zh-TW": "總是用力地對 Nswer 展現巨大愛意的人。具備富有磁性與層次的唱腔。雖然非常善良，但有魔童體質，有時候會忍不住想咬一口喜歡的人，可以問朴莉莉或薛侖娥。",
+      ko: "언제나 온 힘을 다해 NSWER에게 커다란 애정을 쏟는 사람. 자석 같은 매력과 깊은 결을 지닌 창법의 소유자. 무척 착하지만 어딘가 악동 기질이 있어, 가끔은 좋아하는 사람을 한 입 깨물고 싶은 충동을 참지 못한다. 릴리나 설윤에게 물어보면 안다.",
+    },
   },
   {
     name: 'Jiwoo',
@@ -96,7 +133,11 @@ export const MEMBERS: Member[] = [
     */
     popScale: { 3: 1.35, 6: 0.75 },
     nationalities: ['kr'],
-    bio: "The little puppy from Namyangju. She is highly skilled at both rap and dancing, and is usually cute and mischievous in her words and actions, but absolutely slays with her charisma on stage. She used to dislike vegetables, though it seems she doesn't hate them quite as much anymore.",
+    bio: {
+      en: "The little puppy from Namyangju. She is highly skilled at both rap and dancing, and is usually cute and mischievous in her words and actions, but absolutely slays with her charisma on stage. She used to dislike vegetables, though it seems she doesn't hate them quite as much anymore.",
+      "zh-TW": "南楊州小狗狗，RAP 和舞蹈都很拿手，平常是可愛鬼，表演時會變得超酷，大殺四方。以前常常露出歡樂可愛小寶寶的形象，逐漸變得性格沉穩。曾經不太喜歡吃蔬菜，似乎已經沒那麼討厭了。",
+      ko: "남양주 강아지. 랩과 춤 모두 능숙하고, 평소에는 귀여움 그 자체지만 무대에 오르면 더없이 멋져져 완전히 압도한다. 예전에는 해맑고 귀여운 아기 같은 모습을 자주 보였는데, 점점 차분한 성격이 되어 간다. 한때는 채소를 그다지 좋아하지 않았지만, 이제는 그렇게까지 싫어하지는 않는 듯하다.",
+    },
   },
   {
     name: 'Kyujin',
@@ -109,7 +150,11 @@ export const MEMBERS: Member[] = [
     avatar: 'kyujin-avatar.jpg',
     popsDir: 'kyujin',
     nationalities: ['kr'],
-    bio: "The golden maknae, with a cat-like image. She is exceptionally good at dancing and serves as the steady pillar of the group's vocal line. She loves healthy food and is an ambitious person who never stops working out. Keywords: Bamboo Salt Water, Yin-Yang Water, Sweet Potatoes.",
+    bio: {
+      en: "The golden maknae, with a cat-like image. She is exceptionally good at dancing and serves as the steady pillar of the group's vocal line. She loves healthy food and is an ambitious person who never stops working out. Keywords: Bamboo Salt Water, Yin-Yang Water, Sweet Potatoes.",
+      "zh-TW": "黃金忙內，有著貓貓的形象，舞蹈擔當，也是團隊 vocal 中的定海神珍，熱愛健康飲食，是個有野心又鍛鍊不輟的人。關鍵字：竹鹽水、陰陽水、地瓜。",
+      ko: "고양이 같은 이미지의 황금막내. 댄스 담당이자, 팀 보컬 라인의 든든한 중심이기도 하다. 건강한 식단을 사랑하고, 야망이 있으면서 운동도 게을리하지 않는 사람. 키워드: 죽염수, 음양탕, 고구마.",
+    },
   },
 ]
 
