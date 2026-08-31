@@ -9,6 +9,7 @@ import { AnimationSection } from "@/sections/AnimationSection";
 import { ConceptSection } from "@/sections/ConceptSection";
 import { EventsSection } from "@/sections/EventsSection";
 import { MembersSection } from "@/sections/MembersSection";
+import { VoyageSection } from "@/sections/VoyageSection";
 import type { SectionKey } from "@/types";
 
 /** Module-level constant so the observer effect has a stable dependency. */
@@ -49,6 +50,14 @@ export function HomePage() {
         <MarqueeBand />
         <EventsSection />
       </div>
+
+      {/*
+        Outside that wrapper, and it has to stay outside. `sticky` is bounded by
+        its parent's box, so folding this in would keep ALBUMS pinned behind the
+        pod for the whole of section 06 as well — the eat is supposed to end
+        with EVENTS.
+      */}
+      <VoyageSection />
     </>
   );
 }

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { chromeHeight, prefersReducedMotion } from '@/hooks/viewport'
+import { useCallback, useEffect, useRef } from "react"
+import { chromeHeight, flowTop, prefersReducedMotion } from "@/hooks/viewport"
 
 /*
  * Motion constants live here rather than in `index.css` — the same split
@@ -35,52 +35,21 @@ const MAX_WAIT_MS = 1400
  * against the current position: a card near the very bottom of the document
  * cannot be centred, and an unclamped target would leave the caller waiting
  * MAX_WAIT_MS for a scroll that is never going to happen.
+ *
+ * The position itself comes from `flowTop`, in `hooks/viewport.ts` — ALBUMS is
+ * sticky, so its rect stops moving with the scroll and a target derived from it
+ * can never converge. `useActiveSection`'s tab jump was caught by that same rect,
+ * which is why the read is shared rather than local to this file.
  */
-/**
- * Where `element` sits in FLOW, which for a pinned sticky element is not what its
- * rect reports.
- *
- * A pinned element's rect stops moving with the scroll, so a target derived from
- * it is a fixed offset from wherever you already are and can never converge. The
- * album stage is exactly this: ALBUMS is `sticky` under `--chrome-h`, its rect
- * top is 156 at every scroll position once pinned, and `centreTarget` reduced to
- * `scrollY - 108`. Clicking a card jolted the page 108px, moved the stage not at
- * all, and opened the popover when the idle timer gave up.
- *
- * `offsetTop` is NOT the answer here, though it is the answer for the reel and
- * the layer float: Chrome shifts a sticky element's `offsetTop` by the sticky
- * offset too, so the whole `offsetParent` chain returns the same moving target.
- * Checked, because this file's neighbours make the opposite recommendation.
- *
- * Neutralising the stick for one synchronous read is what actually works. Nothing
- * paints between the two writes, so it is invisible; it costs one forced reflow
- * per click, on a click.
- */
-function flowTop(element: HTMLElement): number {
-  let sticky: HTMLElement | null = null
-  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
-    if (getComputedStyle(node).position === 'sticky') {
-      sticky = node
-      break
-    }
-  }
-
-  // Nothing pinned above it — MEMBERS takes this path and is untouched.
-  if (!sticky) return window.scrollY + element.getBoundingClientRect().top
-
-  const previous = sticky.style.position
-  sticky.style.position = 'static'
-  const top = window.scrollY + element.getBoundingClientRect().top
-  sticky.style.position = previous
-  return top
-}
-
 function centreTarget(element: HTMLElement): number {
   const chrome = chromeHeight()
   const visible = window.innerHeight - chrome
   const height = element.getBoundingClientRect().height
   const wanted = flowTop(element) - chrome - (visible - height) / 2
-  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+  const maxScroll = Math.max(
+    0,
+    document.documentElement.scrollHeight - window.innerHeight,
+  )
   return Math.max(0, Math.min(wanted, maxScroll))
 }
 
@@ -119,7 +88,7 @@ export function useScrollToCentre() {
       frameRef.current = null
     }
     if (listenerRef.current !== null) {
-      window.removeEventListener('scroll', listenerRef.current)
+      window.removeEventListener("scroll", listenerRef.current)
       listenerRef.current = null
     }
   }, [])
@@ -167,7 +136,7 @@ export function useScrollToCentre() {
       // sets under `prefers-reduced-motion`, so the query has to be read here
       // or a reduced-motion user still gets a smooth glide.
       const reduced = prefersReducedMotion()
-      window.scrollTo({ top: target, behavior: reduced ? 'auto' : 'smooth' })
+      window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" })
 
       if (reduced) {
         // The jump has already landed; one frame is enough to let it paint
@@ -185,7 +154,7 @@ export function useScrollToCentre() {
       }
 
       listenerRef.current = onScroll
-      window.addEventListener('scroll', onScroll, { passive: true })
+      window.addEventListener("scroll", onScroll, { passive: true })
 
       // Both timers are armed up front. The idle one is re-armed by every
       // scroll event, so it only fires early if the scroll never starts at

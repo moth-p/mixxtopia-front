@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import { chromeHeight } from '@/hooks/viewport'
-import type { SectionKey } from '@/types'
+import { useCallback, useEffect, useState } from "react"
+import { chromeHeight, flowTop, prefersReducedMotion } from "@/hooks/viewport"
+import type { SectionKey } from "@/types"
 
 /**
  * Tracks which section is currently in view and exposes a smooth-scroll jump.
@@ -77,17 +77,57 @@ export function useActiveSection(keys: readonly SectionKey[]) {
     }
 
     connect()
-    window.addEventListener('resize', connect)
+    window.addEventListener("resize", connect)
     return () => {
-      window.removeEventListener('resize', connect)
+      window.removeEventListener("resize", connect)
       observer?.disconnect()
     }
   }, [keys])
 
-  const jumpTo = useCallback((key: SectionKey) => {
-    document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    setActive(key)
-  }, [])
+  /**
+   * Scroll a section to the top of the visible area, below the chrome.
+   *
+   * This used to be `scrollIntoView({ block: 'start' })` and that could not move
+   * the page to ALBUMS. `scrollIntoView` works from the element's RENDERED rect,
+   * and ALBUMS is `albums-pin` — sticky under `--chrome-h`, held there by the
+   * wrapper `HomePage` puts around it and EVENTS, so its rect top is 108 at every
+   * scroll position for the whole of EVENTS. `section-anchor` sets its
+   * `scroll-margin-top` to that same 108, so `block: 'start'` asked for a
+   * position the element was already in, computed a delta of zero, and the tab
+   * did nothing at all. `flowTop` neutralises the stick for one synchronous read
+   * and gives the position the section actually occupies in flow.
+   *
+   * The landing offset is read off the element rather than taken from
+   * `chromeHeight()`, because it is not the same for every section: `index.css`
+   * overrides `#events` to 0 above `48rem`, where the reel is full-bleed. Reading
+   * the computed `scroll-margin-top` is what keeps this a drop-in replacement for
+   * `block: 'start'` instead of a second place that has to know about that rule.
+   */
+  const jumpTo = useCallback(
+    (key: SectionKey) => {
+      const element = document.getElementById(key)
+      if (!element) return
+
+      const margin =
+        Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      )
+      const top = Math.max(0, Math.min(flowTop(element) - margin, maxScroll))
+
+      // The explicit option beats the `scroll-behavior: auto` that `index.css` sets
+      // under `prefers-reduced-motion`, so the preference has to be read here —
+      // the same call `useScrollToCentre` makes, and one `scrollIntoView` never
+      // gave us the chance to make.
+      window.scrollTo({
+        top,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      })
+      setActive(key)
+    },
+    [],
+  )
 
   return { active, jumpTo }
 }

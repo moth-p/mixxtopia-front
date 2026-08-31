@@ -1,5 +1,5 @@
-import { GridLabel } from '@/components/ui/GridLabel'
-import { SITE } from '@/data/site'
+import { GridLabel } from "@/components/ui/GridLabel";
+import { SITE } from "@/data/site";
 
 export function Footer() {
   return (
@@ -9,9 +9,10 @@ export function Footer() {
     >
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 md:flex-row">
         <GridLabel text={SITE.copyright} />
-        <GridLabel text={SITE.footerNote} />
+        <a href="https://www.threads.com/@heli_ozoa" className="cursor-pointer" >
+          <GridLabel text={SITE.footerNote} />
+        </a>
       </div>
     </footer>
-  )
+  );
 }
-

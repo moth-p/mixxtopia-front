@@ -1,7 +1,13 @@
 export type Theme = 'light' | 'dark'
 
 /** Scroll-linked sections of the home page. */
-export type SectionKey = 'animation' | 'concept' | 'members' | 'albums' | 'events'
+export type SectionKey =
+  | 'animation'
+  | 'concept'
+  | 'members'
+  | 'albums'
+  | 'events'
+  | 'voyage'
 
 /**
  * Brand accent slot. Components resolve this to `var(--brand-*)` via

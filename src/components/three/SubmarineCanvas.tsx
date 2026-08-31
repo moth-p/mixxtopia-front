@@ -1,7 +1,18 @@
 import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
 import { measureFlight } from '@/flight/anchors'
-import { IDLE_MS, clamp, flightPose, flightProgress } from '@/flight/path'
+import type { DepartFrom } from '@/flight/path'
+import {
+  DEPART_MS,
+  IDLE_MS,
+  clamp,
+  clamp01,
+  departurePose,
+  flightPose,
+  flightProgress,
+  voyagePose,
+  voyageProgress,
+} from '@/flight/path'
 import type { FlightAnchors } from '@/flight/path'
 import { useLoadingReport } from '@/loading/LoadingProvider'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -160,6 +171,17 @@ const FLARE_PITCH = 8 * DEG
 const HERO_Z = '30'
 const TRAVERSE_Z = '0'
 const Z_SWITCH_P = 0.45
+
+/**
+ * The attribute BON VOYAGE's GO button raises on <html> to send the sub away.
+ *
+ * A DOM attribute rather than a prop or a context, and that is not laziness:
+ * this component owns a WebGL context, so it must never re-render — which is
+ * why `App.tsx` keeps it outside `MainGate` and why the boot reveal below is
+ * read through a MutationObserver rather than through `useLoadingStatus()`.
+ * The same channel `data-member-modal` already uses.
+ */
+const DEPART_ATTR = 'data-voyage-depart'
 
 /** How long the sub may sit off-screen with the page still before the loop parks. */
 const SLEEP_MS = 500
@@ -337,6 +359,20 @@ export function SubmarineCanvas() {
         .addScaledVector(WORLD_UP, Math.sin(DOCK_PITCH))
         .normalize()
 
+      // The BON VOYAGE berth faces the other way. Derived by flipping the same
+      // screen-sense test rather than by negating DOCK_YAW, so it stays correct
+      // if the camera ever moves — and pitched by the identical DOCK_PITCH,
+      // which is not decoration: from 30 degrees up, an un-pitched hull projects
+      // nose-down whichever way it is turned. See the constant's own note.
+      const dirVoyageDock = frontLevel.clone().applyAxisAngle(WORLD_UP, DOCK_YAW)
+      if (dirVoyageDock.dot(camRight) < 0) {
+        dirVoyageDock.copy(frontLevel).applyAxisAngle(WORLD_UP, -DOCK_YAW)
+      }
+      dirVoyageDock
+        .multiplyScalar(Math.cos(DOCK_PITCH))
+        .addScaledVector(WORLD_UP, Math.sin(DOCK_PITCH))
+        .normalize()
+
       // Where the idle spin starts, derived the same way rather than tuned:
       // whichever sign of REST_YAW lands on the far side of camRight is the one
       // that points left on screen. `atan2(x, z)` because `dirRest` in the step
@@ -422,7 +458,35 @@ export function SubmarineCanvas() {
       let landed = false
       let settleT = 0
 
-      let lastProgress = -1
+      /**
+       * The departure clock. `-1` until GO is pressed, then seconds since.
+       *
+       * The one accumulator in the flight besides the touchdown spring, and a
+       * deliberate one for the same reason. Legs 1 and 2 stay pure functions of
+       * scroll, so scrubbing still retraces them exactly.
+       */
+      let departT = -1
+      /**
+       * Where the berth was when GO was pressed.
+       *
+       * Snapshotted rather than read live, because pressing GO also swaps the
+       * pad for a dialog of a different size. Flying from the live anchors would
+       * let that relayout move the exit curve's origin out from under a
+       * departure already in flight.
+       */
+      let departFrom: DepartFrom | null = null
+      const departed = () => document.documentElement.hasAttribute(DEPART_ATTR)
+
+      /**
+       * The transform last written, and it memoises the STRING rather than the
+       * progress it came from. With one leg the two were interchangeable; with
+       * three they are not — two legs can report the same progress for different
+       * points, and the departure's first frame reports exactly the value leg 2
+       * finished on, so a progress-keyed guard would skip that write.
+       */
+      let lastTransform = ''
+      /** Whether the sub is still sitting in the hero, where it is grabbable. */
+      let parked = true
       let lastZ = ''
       let sleepRequested = false
       let lastPointerEvents = ''
@@ -452,14 +516,53 @@ export function SubmarineCanvas() {
         if (measureDirty) {
           measureDirty = false
           applyMeasure()
-          lastProgress = -1
+          lastTransform = ''
           needsRender = true
         }
         if (!anchors) return
 
         const scrollY = window.scrollY
+
+        // ---- which leg --------------------------------------------------------
+        // Leg 2 owns the pose from the moment its progress leaves 0. The handover
+        // is a jump in position, and it is invisible because both sides of it are
+        // off-screen at that scroll — the concept dock several viewports above,
+        // the entry point off the left edge. See VOYAGE_ENTRY_CLEAR.
         const p = flightProgress(scrollY, anchors)
-        const pose = flightPose(p, anchors)
+        const pv = voyageProgress(scrollY, anchors)
+        const onVoyage = pv > 0
+
+        // ---- the departure ----------------------------------------------------
+        // Latched once, never re-armed: GO is one-way, so scrolling back into the
+        // section must not fly the sub in again. Reduced motion snaps it straight
+        // to gone rather than playing the climb-out, the same call the touchdown
+        // spring makes below.
+        const departDuration = DEPART_MS / 1000
+        if (departT < 0 && departed()) {
+          departT = reduced ? departDuration : 0
+          const { cx, cy, voyageSize, hostSize, innerW, innerH } = anchors
+          departFrom = { cx, cy, voyageSize, hostSize, innerW, innerH }
+        } else if (departT >= 0 && departT < departDuration) {
+          departT += delta
+          needsRender = true
+        }
+        // `from` rather than a boolean, so the snapshot narrows and the pose
+        // below needs no non-null assertion to reach it.
+        const from = departT >= 0 ? departFrom : null
+        const leaving = from !== null
+        const d = leaving ? clamp01(departT / departDuration) : 0
+
+        const pose = from
+          ? departurePose(d, from)
+          : onVoyage
+            ? voyagePose(pv, anchors)
+            : flightPose(p, anchors)
+
+        // What the rest of the loop treats as "how far along": the leg in charge.
+        // Docked-ness, the loiter and the landing all key off this, so leg 2
+        // lands and loiters exactly the way leg 1 does without a second copy —
+        // and the departure un-lands the sub as it climbs away.
+        const legP = leaving ? 1 - d : onVoyage ? pv : p
 
         // ---- parked heading -------------------------------------------------
         // Frozen the instant the flight starts, so the launch blends off a
@@ -498,12 +601,29 @@ export function SubmarineCanvas() {
         aimInto(qAim, dirTravel)
 
         if (pose.launchBlend < 1) {
-          dirRest.set(Math.sin(launchSpin), 0, Math.cos(launchSpin))
-          aimInto(qBlend, dirRest)
+          // What the aim eases OFF at the start of a leg, and the departure needs
+          // a different answer from the other two.
+          //
+          // `dirRest` is the pose the sub was parked in back in the HERO, which
+          // REST_YAW deliberately points screen-LEFT. Blending off that when the
+          // craft is sitting on the BON VOYAGE berth facing right made it snap
+          // left on the first frame of the departure and swing back over the next
+          // tenth of the flight — read as the sub turning left before leaving.
+          // It eases off the berth attitude instead, so it undocks from exactly
+          // the pose it was in.
+          if (leaving) {
+            aimInto(qBlend, dirVoyageDock)
+          } else {
+            dirRest.set(Math.sin(launchSpin), 0, Math.cos(launchSpin))
+            aimInto(qBlend, dirRest)
+          }
           qAim.slerp(qBlend, 1 - pose.launchBlend)
         }
         if (pose.dockBlend > 0) {
-          aimInto(qBlend, dirDock)
+          // CONCEPT faces left, BON VOYAGE faces right. Chosen on the leg rather
+          // than on a flag, so scrubbing between them picks the right attitude
+          // on the way back up as well as on the way down.
+          aimInto(qBlend, onVoyage || leaving ? dirVoyageDock : dirDock)
           qAim.slerp(qBlend, pose.dockBlend)
         }
 
@@ -518,7 +638,13 @@ export function SubmarineCanvas() {
         // state. In flight it fades in whenever the page goes still, and once
         // docked it stays on regardless of scrolling.
         const idle = performance.now() - lastScrollTs > IDLE_MS
-        const floatTarget = reduced || p <= 0 ? 0 : idle || p >= 1 ? 1 : 0
+        // `leaving` switches the loiter OFF, and that is not tidiness. The bob is
+        // a vertical oscillation, so a craft still loitering while it climbs away
+        // rises non-monotonically — measured on a phone, the departure dipped 11px
+        // mid-lift and read as a wobble rather than a launch. A sub under power
+        // leaving a berth is not idling.
+        const floatTarget =
+          reduced || leaving || legP <= 0 ? 0 : idle || legP >= 1 ? 1 : 0
         if (floatGain !== floatTarget || floatGain > 1e-4) {
           floatGain += (floatTarget - floatGain) * (1 - Math.exp(-delta / FLOAT_TAU))
           if (Math.abs(floatTarget - floatGain) < 1e-4) floatGain = floatTarget
@@ -529,10 +655,10 @@ export function SubmarineCanvas() {
         // Hysteresis between the two thresholds: scrolling back up past RE_ARM_P
         // re-arms it, so landing again replays the touchdown rather than firing
         // once for the lifetime of the page.
-        if (!landed && p >= TOUCHDOWN_P) {
+        if (!landed && legP >= TOUCHDOWN_P) {
           landed = true
           settleT = 0
-        } else if (landed && p < RE_ARM_P) {
+        } else if (landed && legP < RE_ARM_P) {
           landed = false
         }
         if (landed) settleT += delta
@@ -577,10 +703,11 @@ export function SubmarineCanvas() {
         // Read right to left: centre the box on its own origin, scale about that
         // origin, then move the centre to the document point. One composited
         // property, and a constant once docked.
-        if (p !== lastProgress) {
-          lastProgress = p
-          layer.style.transform =
-            `translate3d(${pose.x}px, ${pose.y}px, 0) scale(${pose.scale}) translate(-50%, -50%)`
+        const transform =
+          `translate3d(${pose.x}px, ${pose.y}px, 0) scale(${pose.scale}) translate(-50%, -50%)`
+        if (transform !== lastTransform) {
+          lastTransform = transform
+          layer.style.transform = transform
           needsRender = true
         }
         const z = p < Z_SWITCH_P ? HERO_Z : TRAVERSE_Z
@@ -590,7 +717,8 @@ export function SubmarineCanvas() {
         }
         // Grabbable only while parked, so the layer never eats a click further
         // down the page. The `loaded:` CSS variant cannot see progress.
-        const pointerEvents = p <= 0 ? 'auto' : 'none'
+        parked = p <= 0
+        const pointerEvents = parked ? 'auto' : 'none'
         if (pointerEvents !== lastPointerEvents) {
           lastPointerEvents = pointerEvents
           layer.style.pointerEvents = pointerEvents
@@ -680,7 +808,7 @@ export function SubmarineCanvas() {
       const onPointerDown = (event: PointerEvent) => {
         // Left button only for a mouse; touch and pen report button 0 anyway.
         if (event.pointerType === 'mouse' && event.button !== 0) return
-        if (lastProgress > 0) return
+        if (!parked) return
         dragging = true
         dragPointerId = event.pointerId
         lastX = event.clientX
@@ -728,6 +856,16 @@ export function SubmarineCanvas() {
       loadingObserver.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['data-loading'],
+      })
+
+      // GO. `play()` rather than `markDirty()`: nothing has moved that needs
+      // re-measuring, but the loop is very likely parked — the sub is berthed
+      // and the page has been still — and a departure that waits for the next
+      // scroll to begin is not a departure.
+      const departObserver = new MutationObserver(play)
+      departObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: [DEPART_ATTR],
       })
 
       const bodyObserver = new ResizeObserver(markDirty)
@@ -816,6 +954,7 @@ export function SubmarineCanvas() {
         cancelAnimationFrame(frameId)
         resizeObserver.disconnect()
         loadingObserver.disconnect()
+      departObserver.disconnect()
         bodyObserver.disconnect()
         motionQuery.removeEventListener('change', onMotionChange)
         window.removeEventListener('scroll', onScroll)

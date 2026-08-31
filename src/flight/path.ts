@@ -91,6 +91,111 @@ export const DOCK_VIEWPORT_FRACTION = 0.5
 /** Floor on the flight's scroll span, so `endY` can never be zero. */
 export const MIN_FLIGHT_SPAN = 240
 
+/* ---------------------------------------------------------------------------
+   Leg 2 — the arrival at BON VOYAGE's pad.
+
+   The sub does NOT fly here from the concept dock. A continuous path would
+   cross MEMBERS, the pinned ALBUMS and the six-viewport EVENTS reel, where
+   EVENTS' opaque z-10 would swallow it for most of the trip. It stays docked at
+   CONCEPT, and this leg starts fresh at a point off the left edge of the screen.
+
+   That means there IS a discontinuity, at the scroll where `voyageProgress`
+   leaves 0, and the whole design rests on it being invisible: at that moment the
+   concept dock is several viewports above the top of the screen and the entry
+   point below is off the left edge, so neither is on screen to be seen jumping.
+   Re-check that first if either anchor ever moves.
+   --------------------------------------------------------------------------- */
+
+/**
+ * How far clear of the left edge the sub enters, in multiples of its own box.
+ *
+ * The entry x is `cx - (innerW + hostSize * this)`, which is chosen to be
+ * PROVABLY off-screen rather than approximately so: the pad's centre can be no
+ * further right than `innerW`, so the model's right edge lands at worst on
+ * `-hostSize / 2`. A fraction-of-viewport offset would only hold while the pad
+ * stays centred, and it is what the invisibility above depends on.
+ */
+export const VOYAGE_ENTRY_CLEAR = 1
+
+/** How far above the pad it enters, in viewport heights. */
+export const VOYAGE_ENTRY_RISE = 0.55
+
+/** Direction it is travelling as it comes in: right, and gently down. */
+export const VOYAGE_ENTRY_ANGLE = 0.12 * Math.PI
+
+/** How hard it commits to that heading, as a fraction of the chord. */
+export const VOYAGE_ENTRY_LEAD_RATIO = 0.45
+
+/** Size on entry, as a fraction of its docked size — small, in the distance. */
+export const VOYAGE_ENTRY_SCALE = 0.55
+
+/**
+ * Scroll the fly-in takes, in viewport heights.
+ *
+ * One screen: enough that the approach is a move you watch rather than a jump,
+ * short enough that the sub is on the pad well before the pad leaves the top of
+ * the screen. The pod of dolphins above is what fills the scroll before it.
+ *
+ * The pad is the last thing on the page, so how much document sits beneath it
+ * decides how high in the viewport it is framed when the sub berths — see
+ * `--voyage-tail` in `index.css`, which carries the measurements.
+ */
+export const VOYAGE_SPAN_FRACTION = 1
+
+/* ---------------------------------------------------------------------------
+   Leg 3 — the departure, on the GO button.
+
+   The one part of the flight that is NOT a function of scroll. It is the same
+   exception the touchdown spring makes, for the same reason: a departure that
+   only departs as fast as you scroll is not a departure. Everything else here
+   stays pure, so scrubbing still retraces legs 1 and 2 exactly.
+   --------------------------------------------------------------------------- */
+
+/**
+ * How long the departure takes, in ms.
+ *
+ * Slow enough to read as a craft leaving rather than as one being deleted. The
+ * exit curve and its distance are unchanged from the first version; only this
+ * clock was raised, so the sub covers the same ground more gently.
+ */
+export const DEPART_MS = 3200
+
+/**
+ * Where it ends up, relative to the pad, in viewport widths and heights.
+ *
+ * The rise is modest because the CLIMB now happens early - the craft goes up off
+ * the berth first and turns over to the right, so the exit point only has to be
+ * clear of the right edge rather than high above it.
+ */
+export const DEPART_EXIT_X = 1.25
+export const DEPART_EXIT_RISE = 0.5
+
+/**
+ * Heading as it unsticks from the pad: straight up, near enough.
+ *
+ * Screen angles are DOM convention with **y down**, so -0.5*PI is vertical.
+ * Held a few degrees off true vertical so the curve still has a horizontal
+ * component to resolve and the lift reads as a craft rising rather than as a
+ * rocket launch.
+ */
+export const DEPART_OFF_ANGLE = -0.46 * Math.PI
+
+/** Heading as it leaves the screen: away to the right, barely climbing. */
+export const DEPART_AWAY_ANGLE = -0.04 * Math.PI
+
+/**
+ * Lead on both ends of the exit curve, as a fraction of the chord.
+ *
+ * This is the knob for how far the rise carries before the curve turns over.
+ * Raise it and the craft climbs off the top of the screen before heading right,
+ * which reads as two separate moves rather than one; 0.26 keeps the whole arc
+ * on screen at 1440x900 - measured, by sampling the layer across the departure.
+ */
+export const DEPART_LEAD_RATIO = 0.26
+
+/** Size as it goes, as a fraction of its docked size. */
+export const DEPART_EXIT_SCALE = 0.3
+
 /**
  * Gap with no scroll event that counts as "stopped", in ms. Below ~140 the
  * gaps in trackpad momentum register as stops and the loiter flickers.
@@ -113,6 +218,14 @@ export interface FlightAnchors {
   hostSize: number
   /** Scroll offset at which progress reaches 1. */
   endY: number
+  /** BON VOYAGE pad centre. Equal to the concept dock when there is no pad. */
+  cx: number
+  cy: number
+  /** Px the model renders at once berthed on the pad. */
+  voyageSize: number
+  /** Scroll offsets bounding leg 2. `voyageEndY` is infinite with no pad. */
+  voyageStartY: number
+  voyageEndY: number
   /** Departure lead, solved by `solveDepartLead` so the swing hits its target. */
   departLead: number
   innerW: number
@@ -181,16 +294,31 @@ function approachLead(anchors: FlightAnchors): number {
   return clamp(APPROACH_LEAD_RATIO * chord, Math.min(APPROACH_LEAD_MIN, cap), cap)
 }
 
-export function flightPose(p: number, anchors: FlightAnchors): FlightPose {
-  const { ax, ay, bx, by } = anchors
+/**
+ * One cubic leg: the two endpoints, the two control points that prescribe its
+ * end tangents, and the scale at either end.
+ *
+ * Extracted so all three legs share one set of maths. Leg 1 builds this from
+ * exactly the constants it always used, so the refactor cannot change a pixel
+ * of the flight to CONCEPT — the numbers moved, the values did not. Verified by
+ * measurement: the sub still lands 0,0 against the concept marker.
+ */
+interface Segment {
+  ax: number
+  ay: number
+  bx: number
+  by: number
+  p1x: number
+  p1y: number
+  p2x: number
+  p2y: number
+  fromScale: number
+  toScale: number
+}
 
-  const ld = anchors.departLead
-  const la = approachLead(anchors)
-
-  const p1x = ax + ld * DEPART_DX
-  const p1y = ay + ld * DEPART_DY
-  const p2x = bx - la * APPROACH_DX
-  const p2y = by - la * APPROACH_DY
+/** The pose at `p` along one segment. Pure, and the only place the cubic lives. */
+function cubicPose(seg: Segment, p: number): FlightPose {
+  const { ax, ay, bx, by, p1x, p1y, p2x, p2y } = seg
 
   const u = 1 - p
   const uu = u * u
@@ -210,13 +338,10 @@ export function flightPose(p: number, anchors: FlightAnchors): FlightPose {
   const speedSq = vx * vx + vy * vy
   const turn = speedSq > 1e-6 ? (vx * accY - vy * accX) / speedSq : 0
 
-  const restScale = anchors.restSize / anchors.hostSize
-  const dockScale = anchors.dockSize / anchors.hostSize
-
   return {
     x,
     y,
-    scale: restScale + (dockScale - restScale) * p ** SCALE_EASE_POWER,
+    scale: seg.fromScale + (seg.toScale - seg.fromScale) * p ** SCALE_EASE_POWER,
     launchBlend: smoothstep(clamp01(p / LAUNCH_BLEND_END)),
     dockBlend: ramp(p, DOCK_BLEND_START, 1),
     flare: ramp(p, FLARE_START, 1),
@@ -224,6 +349,166 @@ export function flightPose(p: number, anchors: FlightAnchors): FlightPose {
     vy,
     turn,
   }
+}
+
+export function flightPose(p: number, anchors: FlightAnchors): FlightPose {
+  const { ax, ay, bx, by } = anchors
+
+  const ld = anchors.departLead
+  const la = approachLead(anchors)
+
+  return cubicPose(
+    {
+      ax,
+      ay,
+      bx,
+      by,
+      p1x: ax + ld * DEPART_DX,
+      p1y: ay + ld * DEPART_DY,
+      p2x: bx - la * APPROACH_DX,
+      p2y: by - la * APPROACH_DY,
+      fromScale: anchors.restSize / anchors.hostSize,
+      toScale: anchors.dockSize / anchors.hostSize,
+    },
+    p,
+  )
+}
+
+/**
+ * Leg 2's progress: 0 until the fly-in begins, 1 once berthed on the pad.
+ *
+ * Kept separate from `flightProgress` rather than folded into one 0..2 scalar,
+ * because the two legs are not continuous — see the note on VOYAGE_ENTRY_CLEAR.
+ * A caller reads leg 2 when this is above 0 and leg 1 otherwise, and 0 is
+ * exactly what a missing pad returns, so the section degrades to no submarine
+ * rather than to a broken one.
+ */
+export function voyageProgress(scrollY: number, anchors: FlightAnchors): number {
+  const span = anchors.voyageEndY - anchors.voyageStartY
+  if (!Number.isFinite(span) || span <= 0) return 0
+  return clamp01((scrollY - anchors.voyageStartY) / span)
+}
+
+const VOYAGE_ENTRY_DX = Math.cos(VOYAGE_ENTRY_ANGLE)
+const VOYAGE_ENTRY_DY = Math.sin(VOYAGE_ENTRY_ANGLE)
+const DEPART_OFF_DX = Math.cos(DEPART_OFF_ANGLE)
+const DEPART_OFF_DY = Math.sin(DEPART_OFF_ANGLE)
+const DEPART_AWAY_DX = Math.cos(DEPART_AWAY_ANGLE)
+const DEPART_AWAY_DY = Math.sin(DEPART_AWAY_ANGLE)
+
+/** Where leg 2 starts, in document space. Off the left edge, by construction. */
+function voyageEntry(anchors: FlightAnchors) {
+  return {
+    ex: anchors.cx - (anchors.innerW + anchors.hostSize * VOYAGE_ENTRY_CLEAR),
+    ey: anchors.cy - anchors.innerH * VOYAGE_ENTRY_RISE,
+  }
+}
+
+/**
+ * The fly-in: off-screen left, down and right onto the pad.
+ *
+ * No leftward swing to solve for, unlike leg 1 — it is already off the left
+ * edge, so the shape is just a runway approach. `APPROACH_ANGLE` is reused
+ * deliberately: the arrival should flatten into this pad exactly the way it
+ * flattens onto the concept diagram, and the flare and dock blends come free
+ * from `cubicPose` for the same reason.
+ */
+export function voyagePose(p: number, anchors: FlightAnchors): FlightPose {
+  const { cx, cy } = anchors
+  const { ex, ey } = voyageEntry(anchors)
+
+  const chord = Math.hypot(cx - ex, cy - ey)
+  const lead = Math.max(VOYAGE_ENTRY_LEAD_RATIO * chord, APPROACH_LEAD_MIN)
+  const cap = Math.min(APPROACH_LEAD_MAX, anchors.innerW * APPROACH_LEAD_WIDTH_CAP)
+  const la = clamp(APPROACH_LEAD_RATIO * chord, Math.min(APPROACH_LEAD_MIN, cap), cap)
+
+  const dockScale = anchors.voyageSize / anchors.hostSize
+
+  return cubicPose(
+    {
+      ax: ex,
+      ay: ey,
+      bx: cx,
+      by: cy,
+      p1x: ex + lead * VOYAGE_ENTRY_DX,
+      p1y: ey + lead * VOYAGE_ENTRY_DY,
+      p2x: cx - la * APPROACH_DX,
+      p2y: cy - la * APPROACH_DY,
+      fromScale: dockScale * VOYAGE_ENTRY_SCALE,
+      toScale: dockScale,
+    },
+    p,
+  )
+}
+
+/**
+ * Where the departure flies FROM, snapshotted at the moment GO is pressed.
+ *
+ * A snapshot rather than the live anchors, and that is what lets the pad be
+ * replaced by something a different size the instant the button is pressed: the
+ * exit curve is anchored to where the berth WAS, so a relayout underneath it
+ * cannot move the curve out from under a departure already in flight.
+ *
+ * `FlightAnchors` satisfies this structurally, so the snapshot is just a copy of
+ * these six fields taken on the latch.
+ */
+export interface DepartFrom {
+  cx: number
+  cy: number
+  voyageSize: number
+  hostSize: number
+  innerW: number
+  innerH: number
+}
+
+/**
+ * The departure, at `d` from 0 to 1 — the only pose driven by a clock.
+ *
+ * Off the pad and away to the upper right, shrinking. It is a separate curve
+ * rather than leg 2 played backwards: reversing the approach would fly it back
+ * out the way it came in, which reads as an undo rather than as leaving.
+ */
+export function departurePose(d: number, from: DepartFrom): FlightPose {
+  const { cx, cy } = from
+  const xx = cx + from.innerW * DEPART_EXIT_X
+  const xy = cy - from.innerH * DEPART_EXIT_RISE
+
+  const chord = Math.hypot(xx - cx, xy - cy)
+  const lead = Math.max(DEPART_LEAD_RATIO * chord, APPROACH_LEAD_MIN)
+
+  const dockScale = from.voyageSize / from.hostSize
+
+  // Ease IN, so the craft lifts gently off the berth and accelerates away rather
+  // than covering the rise and the exit at one rate. The pacing belongs here with
+  // the rest of the choreography; the loop only ever hands over a linear clock.
+  const eased = d * d
+
+  const pose = cubicPose(
+    {
+      ax: cx,
+      ay: cy,
+      bx: xx,
+      by: xy,
+      p1x: cx + lead * DEPART_OFF_DX,
+      p1y: cy + lead * DEPART_OFF_DY,
+      p2x: xx - lead * DEPART_AWAY_DX,
+      p2y: xy - lead * DEPART_AWAY_DY,
+      fromScale: dockScale,
+      toScale: dockScale * DEPART_EXIT_SCALE,
+    },
+    eased,
+  )
+
+  // A departure has nothing to arrive at, and `cubicPose` scores every leg as
+  // though it does. Left alone, `dockBlend` would slerp the nose back onto the
+  // berth attitude over the last fifth of the exit - a settle onto the dock it
+  // is leaving - and `flare` would bring the nose up for a landing. Both are
+  // meaningless here, and both would show the moment the exit were shortened.
+  //
+  // `launchBlend` is kept, and it is the one that matters: `SubmarineCanvas`
+  // uses it to ease OFF the berth attitude, which is what makes this an undock
+  // rather than a re-aim. See the note at that call site.
+  return { ...pose, dockBlend: 0, flare: 0 }
 }
 
 /** Leftmost x the curve reaches for a given departure lead. Sampling beats

@@ -446,6 +446,117 @@
    */
   --copy-ink: var(--ink);
   --copy-ink-muted: var(--ink-muted);
+
+  /* --------------------------------------------------------------------------
+     BON VOYAGE - the pod's geometry
+
+     All three are pure geometry and none follows the theme, so they are declared
+     once here and never re-declared under [data-theme='dark'].
+     -------------------------------------------------------------------------- */
+
+  /*
+   * How far the outermost dolphins swing off centre. The S's amplitude, and the
+   * only knob that decides how pronounced it reads - the SHAPE is `swayAt` in
+   * VoyageSection, the same choreography-in-TS / geometry-in-CSS split
+   * flight/path.ts and events/reel.ts use.
+   *
+   * The floor matters more than the ceiling. At 375px a 10vw sway is 37px,
+   * which is still a visible lean without pushing a dolphin off the screen; the
+   * clamp's lower bound is what guarantees the S survives on a phone rather
+   * than collapsing into a straight line.
+   */
+  --voyage-sway: clamp(1.5rem, 10vw, 7rem);
+
+  /*
+   * Space between rows. A margin between siblings rather than the column's
+   * `gap`, so nothing is added above the first dolphin or below the last - the
+   * section's own padding owns those.
+   */
+  --voyage-gap: clamp(1rem, 3vw, 2rem);
+
+  /*
+   * How big one dolphin is drawn. The source is a 640px square, so this is a
+   * heavy downscale - see `voyage-dolphin` for why that is safe for this art and
+   * would not be for a photograph.
+   */
+  --voyage-size: clamp(4rem, 9vw, 7rem);
+
+  /*
+   * The berth the submarine lands on - the box `flight/anchors.ts` measures, and
+   * therefore the knob for how big the model parks. `path.ts` scales it by
+   * DOCK_SIZE_RATIO, the same multiple the concept diagram gets, so the two
+   * docks frame the sub identically.
+   *
+   * Changing this changes the arrival, not just the artwork.
+   */
+  --voyage-dock-size: clamp(9rem, 24vw, 16rem);
+
+  /*
+   * Scroll left below the pad, and it is FLIGHT geometry rather than padding.
+   *
+   * It does NOT decide whether the sub reaches the pad - it always does, because
+   * `arrivalScroll` clamps to `maxScroll` and progress then hits 1 at the bottom
+   * of the page. What it decides is WHERE THE PAD SITS ON SCREEN once you get
+   * there, by giving the arrival somewhere to finish.
+   *
+   * Measured at 1440x900, pad centre against the 504px the arrival aims for:
+   *
+   *     tail   0vh -> 650px   (146 low)
+   *            8vh -> 578px   ( 74 low)
+   *           16vh -> 506px   (  2 low)   <- here
+   *           24vh -> 434px   ( 70 high)
+   *           40vh -> 290px   (214 high, and you scroll far past the docking)
+   *
+   * At 1080 tall the same values run ~60px lower, which is within tolerance.
+   * Shorten this and the berth drifts toward the bottom of the screen; lengthen
+   * it and you scroll past a docked submarine to reach the footer.
+   */
+  --voyage-tail: 16vh;
+
+  /* The social marks, once the pad is theirs. */
+  --voyage-icon: clamp(1.5rem, 4vw, 2rem);
+
+  /*
+   * How long between one mark arriving and the next.
+   *
+   * Longer than --animate-delay's 0.12s, which paces a stack of panels already
+   * on screen; these are four small things arriving into empty space, and at the
+   * panels' step they read as one clump rather than as a count.
+   */
+  --voyage-icon-step: 0.18s;
+
+  /*
+   * The dock's exit when GO is pressed: how far it lifts, and over how long.
+   *
+   * A LOCAL keyframe with a fixed distance, not animate.css's `fadeOutUp` -
+   * exactly the reason `riseIn` exists. Animate.css translates 100% of the
+   * element's OWN height, and this block is ~350px tall, so it would be flung
+   * most of a screen upward rather than lifted off the page.
+   *
+   * Note this is the one deliberate EXIT animation on the site. The scroll
+   * reveals refuse to have one on purpose (see the note on <Reveal>), but that
+   * argument is about things leaving the viewport unwatched; this one is a
+   * direct answer to a click the reader just made, in the middle of the screen.
+   */
+  --voyage-leave-dist: 2.5rem;
+  --voyage-leave-duration: 0.45s;
+
+  /*
+   * The bay's reserved height, so the dock and the marks that replace it occupy
+   * the same box.
+   *
+   * Without it the section shortens by ~250px the instant GO is pressed, and
+   * since the reader is at the bottom of the page when they press it, the
+   * browser answers by scrolling - the page lurches under the very click that
+   * caused it. Derived from the dock so the two cannot drift apart.
+   *
+   * The addend is the dock's own chrome - label, two gaps and the button - and
+   * it is MEASURED, not estimated: 129px at 1440, which 7rem (112px) undercut,
+   * so the docked block overhung its own reservation by 17px and the page still
+   * moved by that much. Re-measure it if the label or the button changes; the
+   * symptom is a small scroll jump on GO rather than anything obviously broken.
+   */
+  --voyage-bay-h: calc(var(--voyage-dock-size) + 8.5rem);
 }
 
 /*
@@ -679,6 +790,7 @@
    */
   --font-display: 'Neco', 'Pixelify Sans', ui-monospace, monospace;
 
+
   /* Tracking -> tracking-label, tracking-wordmark, ... */
   --tracking-label: 0.15em;
   --tracking-tag: 0.3em;
@@ -699,6 +811,7 @@
   --animate-horz-scan: horzScan 3s linear infinite;
   --animate-hint-down: hintDown 1.4s ease-in-out infinite;
   --animate-rise-in: riseIn var(--rise-duration) ease-out both;
+  --animate-voyage-leave: voyageLeave var(--voyage-leave-duration) ease-in forwards;
   --animate-marquee: marqueeShift var(--marquee-duration) linear infinite;
   --animate-member-pop: memberPop var(--pop-life) ease-out forwards;
 }
@@ -780,6 +893,21 @@
  * motion cuts every animation to 0.01ms, so the panel has to land on its `to`
  * state rather than be faded up by the keyframes.
  */
+/*
+ * The dock leaving, on the GO button.
+ *
+ * `forwards`, not `both`: the block is on screen at full opacity when this
+ * starts, so there is nothing to hold at the `from` end - but it MUST hold the
+ * `to` end, because React only unmounts it once `animationend` has fired and a
+ * frame of it popping back to full opacity in between would be visible.
+ */
+@keyframes voyageLeave {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--voyage-leave-dist)));
+  }
+}
+
 @keyframes riseIn {
   from {
     opacity: 0;
@@ -1104,11 +1232,12 @@ body {
 /*
  * Except the events section, on a wide screen, where the reel is full-bleed.
  *
- * `jumpTo` scrolls with `scrollIntoView({ block: 'start' })`, which honours the
- * margin above — so a tab click would land the section's top 108px down, with
- * the panel at its natural position rather than pinned, and the moment the bar
- * hid you would see a strip of ALBUMS above the first frame. The pin has to
- * start at the top of the viewport because that is where the panel now sits.
+ * `jumpTo` reads the target's computed `scroll-margin-top` and subtracts it, so
+ * it honours the margin above — a tab click would otherwise land the section's
+ * top 108px down, with the panel at its natural position rather than pinned, and
+ * the moment the bar hid you would see a strip of ALBUMS above the first frame.
+ * The pin has to start at the top of the viewport because that is where the
+ * panel now sits.
  *
  * The id, because that is already the anchor `useActiveSection` scrolls to. Wide
  * only: on a phone the reel is a plain stack and the chrome really does cover
@@ -2132,4 +2261,91 @@ body {
     width: 100%;
   }
 
+}
+
+/* --------------------------------------------------------------------------
+   BON VOYAGE — the pod
+
+   Section 06's ten pixel dolphins swim an S down the page. `swayAt` in
+   VoyageSection stamps each row's position as a unitless `--voyage-x` in the
+   range -1..1; the only thing left to do here is scale it by the amplitude.
+
+   Nothing in this block animates or transitions. Apart from the header's
+   reveal the section asks nothing of the scroll, so the transform is written
+   once and never touched again.
+   -------------------------------------------------------------------------- */
+
+@utility voyage-row {
+  /*
+   * The default of 0 is what a row falls back to if `--voyage-x` never arrives
+   * — dead centre, the same place the first and last dolphins sit, rather than
+   * a dropped declaration's undefined position.
+   */
+  transform: translateX(calc(var(--voyage-x, 0) * var(--voyage-sway)));
+}
+
+/*
+ * A margin BETWEEN siblings, not the column's `gap` — the same argument
+ * `events-rail` makes one axis over. A gap would also open above the first
+ * dolphin and below the last, doubling up with the section's own `py`, and
+ * those two edges want the section's spacing rather than the column's.
+ */
+.voyage-row + .voyage-row {
+  margin-top: var(--voyage-gap);
+}
+
+/*
+ * The dock on its way out. Pointer events go with it - the button is still in
+ * the tree for the length of the fade, and a second click on a control that has
+ * already been answered should do nothing.
+ */
+@utility voyage-leave {
+  animation: var(--animate-voyage-leave);
+  pointer-events: none;
+}
+
+/*
+ * One of the social marks, or the wordmark above them, arriving in turn.
+ *
+ * The index is stamped on the element and the step lives here, so the whole
+ * sequence is one declaration however many links there are.
+ */
+@utility voyage-mark {
+  animation: var(--animate-rise-in);
+  animation-delay: calc(var(--icon-i, 0) * var(--voyage-icon-step));
+}
+
+/*
+ * Reduced motion needs this said explicitly, and it is easy to miss why.
+ *
+ * The global rule below forces `animation-duration` to 0.01ms but says nothing
+ * about `animation-delay` — so without this the marks would still arrive one at
+ * a time, each one instantly, over most of a second of waiting. That is motion's
+ * timing with its motion removed, which is the worst of both. They arrive
+ * together instead.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .voyage-mark {
+    animation-delay: 0s;
+  }
+}
+
+@utility voyage-dolphin {
+  width: var(--voyage-size);
+  height: auto;
+
+  /*
+   * `pixelated`, and it is the whole reason this art survives the downscale.
+   *
+   * The source is a 640px square of ~40px blocks rendered at around a tenth of
+   * that. The default `auto` resampling averages across block edges, which on
+   * pixel art turns every hard edge into a two-tone smear and reads as a
+   * blurry image rather than as a style. `pixelated` keeps the edges hard.
+   *
+   * It is also what makes the heavy downscale safe HERE and nowhere else: the
+   * picture is a grid of flat blocks, so nearest-neighbour has real colours to
+   * pick from. Point-sampling a photograph this far down would alias badly —
+   * `PhotoPlate` is right to leave this alone.
+   */
+  image-rendering: pixelated;
 }

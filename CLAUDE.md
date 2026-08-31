@@ -11,8 +11,8 @@ Companion docs: **`project-scope.md`** (what exists / what doesn't) and
 A single-page NMIXX brand site: React 19 + TypeScript + Tailwind CSS v4 + Vite 8.
 Blueprint / terminal-HUD aesthetic. Light and dark themes.
 
-One page, five scroll-linked sections (VISUAL, CONCEPT, MEMBERS, ALBUMS, EVENTS), behind a
-boot loading gate. There are no other routes — see `project-scope.md` §5 for what is out of scope.
+One page, six scroll-linked sections (VISUAL, CONCEPT, MEMBERS, ALBUMS, EVENTS, BON VOYAGE),
+behind a boot loading gate. There are no other routes — see `project-scope.md` §5 for what is out of scope.
 
 ---
 
@@ -32,21 +32,63 @@ token to `index.css` — both themes — and use the generated utility.
 
 **The submarine flies.** It is rendered from `App.tsx`, not from a section: a
 document-positioned layer whose transform and z-index are written from the render loop.
-Scroll carries it along one continuous cubic Bezier — out to the left until half the hull
-hangs off the edge of the viewport, then back and down onto `ConceptSection`'s MixxDiagram,
-shrinking as it goes. It is visible the whole way and never fades. Both ends are measured
-from empty marker elements (`flight/anchors.ts`) — never hard-coded, and never
-`position: fixed`, which would make the docked sub swim against the diagram on every
-scroll. All the tuning knobs live in `flight/path.ts`, which is pure and has no DOM in it.
+Scroll carries it along a cubic Bezier — out to the left until half the hull hangs off the
+edge of the viewport, then back and down onto `ConceptSection`'s MixxDiagram, shrinking as it
+goes. It is visible the whole way and never fades. Every endpoint is measured from an empty
+marker element (`flight/anchors.ts`) — never hard-coded, and never `position: fixed`, which
+would make the docked sub swim against the diagram on every scroll. All the tuning knobs live
+in `flight/path.ts`, which is pure and has no DOM in it.
+
+**There are three legs, not one, and only the first two are scroll-linked.** `flightPose`'s
+body was extracted into a shared `cubicPose(seg, t)`; three callers build a segment from it.
+
+| Leg | From → To | Driven by |
+|---|---|---|
+| 1 | hero → CONCEPT dock | `flightProgress` — `scrollY / endY` |
+| 2 | off-screen left → BON VOYAGE pad | `voyageProgress` — one viewport of scroll |
+| 3 | the pad → off the top-right | **real time**, latched by section 06's GO button |
+
+**Leg 2 does NOT start where leg 1 ends, and that is the load-bearing decision.** A
+continuous path from the concept dock would cross MEMBERS, the pinned ALBUMS and the
+six-viewport EVENTS reel — where EVENTS' opaque `z-10` would swallow it for most of the trip.
+So the sub stays docked at CONCEPT, and leg 2 begins fresh off the left edge of the screen.
+
+**Which means there is one discontinuity in the flight, and the whole thing rests on it being
+invisible.** At the scroll where `voyageProgress` leaves 0, the concept dock is several
+viewports above the top of the screen and leg 2's entry point is off the left edge, so
+neither is on screen to be seen jumping. Two things protect that, and both are deliberate:
+the entry x is `cx - (innerW + hostSize)`, which is *provably* off-screen for any pad
+position rather than merely off-screen for a centred one; and the pad is thousands of pixels
+below the diagram. **Re-check this first if either marker ever moves** — measured by sweeping
+±300px either side of the handover at 1440x900 and 390x844 and asserting the layer's rect
+never intersects the viewport.
 
 **Everything is a pure function of scroll progress** — no accumulators anywhere. That is
 what makes scrubbing back up the page retrace the flight exactly, and it is worth
 protecting: the first version accumulated the heading and drifted.
 
-**The one exception is the touchdown spring**, and it is deliberate. The landing flare is
-scroll-linked like everything else, but the compression that follows runs on real time from
-a latch, because a spring that only springs as fast as you scroll is not a spring. It
-re-arms below `RE_ARM_P`, so landing again replays it.
+**Two things run on a clock instead, and both are deliberate.** The first is the touchdown
+spring: the landing flare is scroll-linked like everything else, but the compression that
+follows runs on real time from a latch, because a spring that only springs as fast as you
+scroll is not a spring. It re-arms below `RE_ARM_P`, so landing again replays it. The second
+is leg 3, for exactly the same reason — a departure that only departs as fast as you scroll
+is not a departure. Legs 1 and 2 stay pure, so scrubbing still retraces them exactly:
+measured at **0.0px drift** across four sample points after a full round trip, at both widths.
+
+**The departure is latched from a DOM attribute, not from React.** `SubmarineCanvas` owns a
+WebGL context and must never re-render — which is why `App.tsx` keeps it outside `MainGate`
+and why the boot reveal reaches it through a `MutationObserver` rather than through
+`useLoadingStatus()`. Section 06's GO button raises `data-voyage-depart` on `<html>` and a
+second observer watches for it. That observer calls `play()` rather than `markDirty()`:
+nothing has moved that needs re-measuring, but the loop is very likely parked — the sub is
+berthed and the page has been still — and a departure that waits for the next scroll to begin
+is not one either.
+
+**The transform guard is `lastTransform`, not `lastProgress`, and it had to change.** With
+one leg, progress and position were interchangeable; with three they are not — two legs can
+report the same progress for different points, and the departure's first frame reports
+exactly the value leg 2 finished on, so a progress-keyed guard would skip that write. It
+compares the string it is about to set instead.
 
 **The arrival is a runway landing.** `APPROACH_ANGLE` is shallow (18°) so the curve *flattens*
 into the dock rather than steepening, `FLARE_START` brings the nose up as you scroll in, and
@@ -146,7 +188,7 @@ src/
   index.css        ★ the entire design system
   types.ts         shared types
   theme/           ThemeProvider.tsx, accent.ts (accentVar + slideTone)
-  data/            ★ all copy — site.ts, members.ts, albums.ts, events.ts
+  data/            ★ all copy — site.ts, members.ts, albums.ts, events.ts, voyage.ts
   hooks/           useReveal.ts (scroll reveal), useCarousel.ts (album ring rotation),
                    useActiveSection.ts (scroll spy + jump), useHideOnScroll.ts,
                    useScrollToCentre.ts (centre a card before its panel opens),
@@ -163,7 +205,7 @@ src/
   components/three/   SubmarineCanvas (WebGL sub — rendered from App, not a section)
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, AlbumsSection,
-                   EventsSection
+                   EventsSection, VoyageSection
   pages/           HomePage
 public/
   img/             albums/ · avatars/ · events/ — resolved through BASE_URL, never
@@ -209,7 +251,7 @@ Layering: `pages → sections → components → {data, theme, hooks, types}`. N
 - **There are no routes, but there is navigation.** One page, no router, no URLs, no deep
   links — adding a second page is a real decision, not a drive-by change. What the top
   chrome *does* have is two fixed bars: `Nav` (wordmark scroll-to-top, a blinking LIVE
-  status dot, theme toggle) at `z-50`, and `SectionBar` beneath it at `z-40`, five tabs that
+  status dot, theme toggle) at `z-50`, and `SectionBar` beneath it at `z-40`, six tabs that
   scroll-spy and jump between the sections. See the section-bar notes below.
 - **Chrome hides behind the boot gate.** Nav, section bar and footer are all `opacity-0`
   until `loaded:` flips (see `index.css`'s `@custom-variant loaded`). Nav also carries
@@ -234,7 +276,7 @@ check **both themes** and a reload with `localStorage` cleared.
 
 ## The section bar
 
-Five tabs under the nav that scroll-spy the page and jump between sections. `HomePage` owns
+Six tabs under the nav that scroll-spy the page and jump between sections. `HomePage` owns
 the state — `useActiveSection` (which is in view, and the smooth-scroll jump) and
 `useHideOnScroll` (whether the bar is showing) — and `SectionBar` stays presentational.
 
@@ -269,8 +311,9 @@ a trackpad rubber-band cannot blink the bar. Motion constants live in the hook, 
 no handling: `index.css` already forces `transition-duration: 0.01ms !important` globally,
 which turns the slide into a snap.
 
-On phones the word labels are dropped and the numbers stand alone (`hidden sm:inline`); five
-`01`–`05` chips fit a 375px screen with room to spare.
+On phones the word labels are dropped and the numbers stand alone (`hidden sm:inline`); six
+`01`–`06` chips fit a 375px screen with room to spare — `gap-1` and `px-3` at `text-[10px]`
+measures ~296px inside the nav's `px-6`, against 375.
 
 
 ## Scroll reveals
@@ -444,7 +487,8 @@ pass an element and a callback.
   stage's `rect.top` is 156 at every scroll position from the pin to the end of EVENTS. A target
   derived from that rect is therefore a fixed offset from wherever you already are; here it
   reduced to exactly `scrollY - 108`, so clicking a card jolted the page 108px, moved the stage
-  not at all, and opened the popover when the idle timer gave up. `flowTop()` sets the nearest
+  not at all, and opened the popover when the idle timer gave up. `flowTop()` (in
+  `hooks/viewport.ts`, shared with the section-bar jump) sets the nearest
   sticky ancestor to `static` for one synchronous read and puts it back — nothing paints in
   between — which returns a stable 2956 from every scroll depth, where the stage's centre is
   genuinely the visible centre and clear of EVENTS.
@@ -479,9 +523,9 @@ is snatched away early. Both used to subtract `--chrome-h`.
 
 **EVENTS is the one section whose landing offset is zero.** `section-anchor` gives every
 section `scroll-margin-top: var(--chrome-h)` so a jump does not park a heading under the
-chrome, and `jumpTo`'s `scrollIntoView({ block: 'start' })` honours it — which for a
-full-bleed reel would land the section 108px down, unpinned, showing a strip of ALBUMS above
-the first frame as soon as the bar hid. `#events` overrides it to 0 above `48rem` only; on a
+chrome, and `jumpTo` honours it by subtracting the target's own computed
+`scroll-margin-top` — which for a full-bleed reel would land the section 108px down, unpinned,
+showing a strip of ALBUMS above the first frame as soon as the bar hid. `#events` overrides it to 0 above `48rem` only; on a
 phone the reel is a plain stack and the chrome really does cover its content.
 
 **A slide is one full screen, and they butt against each other with no gap.** Each paints its
@@ -939,6 +983,222 @@ chrome and asks "does this section's box cross the probe line?", breaking ties t
 **last** section in key order — the one painted on top. The observer is rebuilt on resize,
 since the margin is computed from `innerHeight`.
 
+**So did the jump, for the same reason one layer down.** `jumpTo` cannot use
+`scrollIntoView({ block: 'start' })`: that works from the RENDERED rect, and a pinned ALBUMS has
+a rect top of exactly its own `scroll-margin-top` for the whole of EVENTS — so the browser
+computed a delta of zero and the 04 tab did nothing at all from anywhere inside 05. It measures
+with `flowTop()` instead (now in `hooks/viewport.ts`, shared with `useScrollToCentre`, which was
+bitten by the same rect) and subtracts the target's own computed `scroll-margin-top`, so the
+`#events` override above still lands the reel full-bleed. That is the second scroll target this
+pin has caught; anything else that aims at a section by its rect is the third.
+
+---
+
+## BON VOYAGE
+
+Section 06, the sign-off: a `SectionHeader` in the house style over a pod of ten pixel
+dolphins, one per row, centred but nudged left and right so the column traces a shallow
+**S** down the page. It is the simplest section on the site: apart from the header's reveal
+it asks nothing of the scroll — no rAF loop, no observer, no React state. The S is fixed
+geometry, painted once.
+
+**The header is the one thing here that moves.** It is wrapped in the same `<Reveal>` MEMBERS
+and CONCEPT use, so the sign-off fades up on approach with the same beat as every heading
+above it; the pod below stays still. The `mb-*` belongs on the `<Reveal>` rather than on
+`SectionHeader` — the wrapper is the element in flow, and the animation transforms its box.
+The aside counts the pod off `VOYAGE_POD` rather than a literal, so the HUD cannot drift
+from the column.
+
+**It renders OUTSIDE the ALBUMS/EVENTS wrapper, and that is not cosmetic.** `sticky` is
+bounded by its parent's box, so folding `VoyageSection` into that `<div className="relative">`
+would keep ALBUMS pinned behind the pod for the whole of section 06 as well. The eat is
+supposed to end with EVENTS.
+
+**The S is one full sine period, and the maths lives in TS while the amplitude lives in CSS**
+— `flight/path.ts`'s split, one layer down. `swayAt(i, count)` in `VoyageSection` spreads
+`sin(2πt)` across `count - 1` steps and stamps the result as a unitless `--voyage-x` in
+-1..1; `index.css` multiplies it by `--voyage-sway`. So the first and last dolphin always
+land dead centre whatever `VOYAGE_POD` is set to, and changing the count needs no other edit.
+
+**Deliberately not CSS `sin()`.** Dividing by a `var()` inside `calc()` is the shakiest
+corner of trig support, and the failure mode is the whole declaration being dropped — all ten
+dolphins stack in a straight line, which looks like the S was never written rather than like
+a browser gap. A number stamped from JS cannot fail that way.
+
+**`image-rendering: pixelated` is what makes the art survive the downscale**, and it is the
+only place on the site that needs it. The source is a 640px square of ~40px blocks drawn at
+around a tenth of that; the default `auto` resampling averages across the block edges and
+turns every hard edge into a two-tone smear, which reads as a blurry image rather than as a
+style. It is also why such a heavy downscale is safe *here* and nowhere else — the picture is
+a grid of flat blocks, so nearest-neighbour has real colours to pick from. Point-sampling a
+photograph this far down would alias badly, and `PhotoPlate` is right to leave this alone.
+
+**The filename is `dophin.png`, missing the `l`, and that is what is on disk.** `VOYAGE_IMAGE`
+says so in a comment because it reads exactly like a typo waiting to be tidied — "fix" it in
+the string without renaming the file and all ten dolphins become broken images. Built from
+`BASE_URL` like every other asset, so the Pages subpath does not 404 it.
+
+**Ten `<img>`s, one URL.** The browser fetches the file once and paints it ten times, so the
+pod costs a single request however long it gets. `width`/`height` carry the intrinsic 640
+square so each row reserves its box before the file lands, and the PNG's ground is genuinely
+transparent — there is no white plate to hide in dark mode.
+
+**`overflow-x-clip`, never `overflow-x-hidden`.** Hiding one axis silently forces the other
+to `auto` — the trap `html, body` and the events rail both document. `clip` does not, and it
+is what stops a wide sway on a narrow screen from adding horizontal scroll to the page. The
+sway's `clamp()` floor matters more than its ceiling for the same reason: at 375px a 10vw
+sway is 37px, still a visible lean, and the floor is what stops the S collapsing into a line.
+
+**Rows are spaced by a margin between siblings, not the column's `gap`** — `events-rail`'s
+argument one axis over. A gap would also open above the first dolphin and below the last,
+doubling up with the section's own `py`.
+
+**The list is `aria-hidden` and every `alt` is empty.** The pod is decoration, and ten
+identical dolphins announced one after another are noise. The header's `<h2>` is what names
+the section for assistive tech — it replaced an `sr-only` heading from when the section was
+wordless, and only one of the two should ever exist.
+
+### The dock, the departure, and the rail
+
+Below the pod the dolphins are pointing at something: a landing pad the submarine berths on,
+a GO button, and — once GO is pressed — four social links where the sub used to be.
+`VoyageDock` owns all three states; `flight/path.ts` owns the arrival and the departure (see
+the three-leg model at the top of this file).
+
+**`--voyage-tail` is flight geometry wearing padding's clothes, and what it does is narrower
+than it first looks.** An earlier version of this note claimed the sub landed 160px short of
+the pad without it. That was wrong — a measurement taken before the page had finished growing,
+so the test never reached the real bottom. Measured properly, the sub reaches the pad at
+**every** tail length including zero, because `arrivalScroll` clamps to `maxScroll` and
+progress therefore hits 1 at the end of the document either way.
+
+What the tail actually buys is the **framing**: how high the pad sits when you get there. The
+arrival aims to put the pad's centre at `DOCK_VIEWPORT_FRACTION` of the viewport, and whatever
+the clamp takes away comes straight off that. At 1440x900, against a 504px target:
+
+| tail | pad centre | |
+|---|---|---|
+| 0vh | 650px | 146 low |
+| 8vh | 578px | 74 low |
+| **16vh** | **506px** | **2 low — here** |
+| 24vh | 434px | 70 high |
+| 40vh | 290px | 214 high, and you scroll well past a docked sub to reach the footer |
+
+Shorten it and the berth drifts toward the bottom of the screen; lengthen it and there is dead
+page after the submarine has already parked. Both docks land **0,0** against their marker at
+1440x900, 1440x700, 1920x1080, 390x844 and 375x667.
+
+**The departure flies from a SNAPSHOT, and that is what lets the pad be replaced.**
+`departurePose` used to read `anchors.cx/cy` every frame, which pinned the berth's size and
+position for the whole of the departure — swap it for something else and the exit curve's
+origin moved out from under a flight already under way. It now copies
+`{ cx, cy, voyageSize, hostSize, innerW, innerH }` on the latch and flies from that, so the
+bay is free to relayout the instant GO is pressed.
+
+**The bay has three beats, and `leaving` is a phase rather than a boolean for one reason: an
+exit animation needs its element still in the tree while it plays.** A boolean would swap the
+dock out on the click and leave nothing to fade. So GO moves `docked → leaving → gone`: the
+dock lifts and fades on `voyage-leave`, `animationend` on that element promotes the phase, and
+only then do the wordmark and the four marks mount — which is what makes their delays measure
+from an empty bay rather than from the click, with no beat needing to know another's timing.
+
+`animationend` is the right signal because it tracks whatever the duration actually is,
+including the 0.01ms reduced motion forces. It carries a `setTimeout` backstop anyway
+(`LEAVE_BACKSTOP_MS`), the same belt-and-braces shape `useScrollToCentre`'s `MAX_WAIT_MS` has:
+if the event never arrives the bay would otherwise be stranded showing a faded-out dock and no
+marks. The rings spin on *infinite* animations, which never fire `animationend`, so nothing
+inside can trigger it early — and the handler checks `target === currentTarget` regardless.
+
+**`voyageLeave` is a local keyframe, not animate.css's `fadeOutUp`** — exactly the reason
+`riseIn` exists. Animate.css translates 100% of the element's *own* height, and this block is
+~350px tall, so it would be flung most of a screen upward instead of lifted off the page. It
+fills `forwards` rather than `both`: there is nothing to hold at the `from` end, but the `to`
+end must hold or the block flashes back to full opacity in the frame before React unmounts it.
+
+**This is the site's one deliberate exit animation, and it does not contradict the reveals.**
+`<Reveal>` refuses to have one on purpose — but that argument is about elements leaving the
+viewport unwatched, where the reset is an instant snap nobody sees. This one is a direct answer
+to a click the reader just made, in the middle of the screen.
+
+**`--voyage-bay-h` reserves the height across the swap**, and it is not cosmetic. The marks are
+far shorter than the dock, and the reader is at the very bottom of the page when they press GO —
+so without it the document shortens under them, the browser scrolls to compensate, and the page
+lurches away from the click. Verified: page height and scroll position both unchanged across the
+whole transition. It is derived from `--voyage-dock-size` so the two cannot drift apart — but its addend is the dock's
+own chrome (label, two gaps, button) and that is **measured**, not estimated. At 7rem it
+undercut the real 129px by 17px, the docked block overhung its own reservation, and the page
+still moved by that much on GO. The symptom of getting it wrong is a small scroll jump rather
+than anything obviously broken.
+
+**The dock is drawn in lines; nothing replaces it in kind.** The submarine has to sit *in* the
+dock, and a filled plate behind a 3D model reads as a card with a sticker on it, so the berth
+borrows `MixxDiagram`'s idiom — but **its orbit markers cannot borrow the numbers**: the diagram
+hard-codes `translateY(-148px)`, correct only for its own fixed `size-80`, while the berth is a
+`clamp()` ranging 144–256px, so the offset is computed from `--voyage-dock-size`.
+
+**BON VOYAGE's berth faces right; CONCEPT still faces left.** `dirVoyageDock` is derived by
+flipping the same `dot(camRight)` screen-sense test `dirDock` uses rather than by negating
+`DOCK_YAW`, so it stays correct if the camera ever moves, and it takes the identical
+`DOCK_PITCH` — which is not decoration, as that constant's own note explains. Which one is used
+is chosen from the leg in charge, not from a flag, so scrubbing back up picks the right
+attitude on the way out as well as on the way in.
+
+**A tracked wordmark does not centre, and the fix is a negative margin the width of the
+tracking.** `letter-spacing` is applied after *every* character including the last, so the box
+is one whole step wider than the glyphs — measured, not assumed: "NMIXX" is 87.88px unspaced
+and 162.88px at `tracking-wordmark`, a clean 5 x 15px for five characters rather than 4 x 15
+for four gaps. Centring that box parks the ink half a step (7.5px) LEFT of true centre, which
+is plainly visible against the icon row beneath it. `-me-(--tracking-wordmark)` cancels the
+trailing step; written as the token rather than as `0.5em` so it cannot drift from the tracking
+it undoes. Verified 0.0px offset against the rail at 1440, 390 and 375. Anything else on this
+site that centres tracked type has the same bug waiting in it.
+
+**The wordmark and marks arrive in turn, and reduced motion needs saying explicitly.** Each
+stamps `--icon-i` — `EventsStrip`'s `--slide-i` pattern — and `index.css` turns it into an
+`animation-delay` off `--voyage-icon-step`. The wordmark holds slot 0 and the marks follow at
+`index + 1`, and it is `SITE.wordmark` rather than a second spelling of the name. The global
+reduced-motion rule forces `animation-duration` to 0.01ms but says **nothing about
+`animation-delay`**, so without the explicit override they would still arrive one at a time,
+each instantly, over most of a second of waiting — motion's timing with its motion removed.
+They arrive together instead.
+
+**The departure blends off the BERTH attitude, not off the hero's.** `cubicPose` scores every
+leg with `launchBlend`, and `SubmarineCanvas` reads it as "ease off the pose it was parked in"
+— where "parked" meant `dirRest`, the hero's heading, which `REST_YAW` deliberately points
+screen-**left**. On the departure that replaced the aim outright on the first frame, so the sub
+snapped from its right-facing berth to a left-facing heading and swung back over the next tenth
+of the flight: it read as the craft turning left before leaving. It eases off `dirVoyageDock`
+instead, which makes it an undock rather than a re-aim.
+
+**`departurePose` returns `dockBlend` and `flare` as zero**, for the same reason: they are a
+landing's blends. Left alone the nose would slerp *back* onto the berth attitude over the last
+fifth of the exit — a settle onto the dock it is leaving — and pitch up in a landing flare on
+the way out. The departure is the one leg with nothing to arrive at.
+
+**The loiter is switched off while leaving, and that is not tidiness.** The bob is a vertical
+oscillation, so a craft still loitering as it climbs rises non-monotonically — measured on a
+phone, the lift dipped 11px mid-departure and read as a wobble rather than a launch.
+
+**The exit rises before it runs**, which is a property of `DEPART_OFF_ANGLE` (near-vertical,
+`-0.46π` in the y-down screen convention) against `DEPART_AWAY_ANGLE` (near-horizontal), plus
+an ease-in on `d` inside `departurePose` so it lifts gently and accelerates away. Measured: at
+a quarter of its total rise it has used **4%** of its run at 1440x900 and 13% at 390x844, x
+never goes left of the berth, and the arc never leaves the top of the viewport before turning.
+`DEPART_LEAD_RATIO` is the knob for that last one — raise it and the climb exits the top of the
+screen before heading right, which reads as two moves rather than one.
+
+**GO is one-way by construction.** The phase only ever moves forward and the button goes with
+the dock, so scrolling away and back cannot fly the sub in again — the latch in the render loop
+is never re-armed either. `data-voyage-depart` is raised on `leaving` rather than on `gone`, so
+the submarine pulls away as the dock starts to lift rather than after it. Under
+`prefers-reduced-motion` the departure snaps instead of arcing: verified gone within 150ms
+rather than over the full `DEPART_MS`.
+
+**The sub is still docked at CONCEPT after it has "left", and that is a call rather than an
+oversight.** Leg 1 is scroll-linked and untouched by the departure, so scrolling back up finds
+it on the diagram as always. Retiring it there too would mean one button quietly deletes a
+core piece of the page's identity.
+
 ---
 
 ## Webfonts
@@ -1006,12 +1266,16 @@ as long as the swap takes. A wordmark that looks fine once loaded can still be c
 
 ## Deliberately absent
 
-Router · backend/API/auth · state library · UI kit · icon package · tests · i18n ·
+Router · backend/API/auth · state library · UI kit · tests · i18n ·
 commerce of any kind · real member photography.
 
-There are exactly **two** runtime *JavaScript* dependencies beyond React, and both follow the
-same rule: **dynamically imported**, so each lands in its own Vite chunk rather than the initial
-bundle.
+**"No icon package" used to be on that list.** Section 06's social rail took it off, on
+request. It is the one exception and it was made deliberately, so the reasoning is recorded
+below rather than left to be rediscovered.
+
+There are **three** runtime *JavaScript* dependencies beyond React. The first two follow the
+same rule — **dynamically imported**, so each lands in its own Vite chunk rather than the
+initial bundle.
 
 - `three` — the VISUAL section's 3D hero (`await import('three')`). `@types/three` is a dev
   dependency because `three@0.185` ships no type declarations of its own. Nothing around it —
@@ -1020,8 +1284,24 @@ bundle.
   singleton in `components/ui/ScrambleText.tsx`, so all eight call sites share one fetch and one
   `registerPlugin`. Needs **≥ 3.13**, where the former Club plugins became free on public npm.
   GSAP ships its own types; there is no `@types/gsap`.
+- `@iconify/react` — the four social marks in BON VOYAGE's rail, and the exception to both
+  rules above. It is imported **statically**, unlike the other two: the chunking rule exists
+  to keep a heavy library out of the initial bundle, and this one costs **+13.5 kB raw /
+  +5.7 kB gzipped** measured, against icons that have to paint the instant GO is pressed.
 
-Keep it at two without a concrete reason.
+  **Import it from `@iconify/react/offline`.** The default entry carries the machinery for
+  fetching icon data from Iconify's API at runtime; the offline entry drops it. That one
+  change was worth 4 kB gzipped on its own, and it also means the marks cannot be broken by
+  being offline, by the Pages subpath, or by the API being blocked.
+
+  **And never `addCollection`.** Iconify's documented offline route is to import a whole
+  `@iconify-json/*` set and register it — but `simple-icons` holds **3,730** icons, well over
+  a megabyte, to show four logos. `@iconify-json/simple-icons` is therefore a *dev*
+  dependency, and the four icon objects are extracted from it into `data/social-icons.ts` and
+  passed straight to `<Icon icon={...} />`, which is equally supported. The bundle carries
+  four paths. That file says all of this at the top; keep it there.
+
+Keep it at three without a concrete reason.
 
 The third dependency is **CSS only**: `animate.css` (4.x), imported at the top of `index.css`
 and used for the scroll reveals. It ships no JavaScript, so the rule above does not apply to it —

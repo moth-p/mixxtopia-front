@@ -7,7 +7,7 @@ export const SITE = {
   debutLine: 'DEBUT 2022.02.22',
   badge: 'MIXXTOPIA',
   copyright: '© 2026 · All rights reserved.',
-  footerNote: 'FROM TAIWAN NSWER',
+  footerNote: 'By TAIWAN NSWER @heli_ozoa',
 } as const
 
 export const SECTION_TABS: SectionTab[] = [
@@ -16,6 +16,7 @@ export const SECTION_TABS: SectionTab[] = [
   { key: 'members', label: 'MEMBERS', num: '03' },
   { key: 'albums', label: 'ALBUMS', num: '04' },
   { key: 'events', label: 'EVENTS', num: '05' },
+  { key: 'voyage', label: 'BON VOYAGE', num: '06' },
 ]
 
 export const LOADING = {

@@ -1,7 +1,7 @@
 /*
  * Small viewport reads shared by the hooks below this directory.
  *
- * Not hooks themselves, and deliberately not a new top-level `lib/`: two
+ * Not hooks themselves, and deliberately not a new top-level `lib/`: three small
  * functions do not earn a directory, and nothing outside `hooks/` needs them.
  */
 
@@ -16,13 +16,15 @@ const CHROME_FALLBACK = 108
  * translating, not by collapsing), so a call per use is enough.
  */
 export function chromeHeight(): number {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--chrome-h')
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(
+    "--chrome-h",
+  )
   return Number.parseFloat(raw) || CHROME_FALLBACK
 }
 
 /** Live read, not a cached one — the OS setting can change mid-session. */
 export function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
 /**
@@ -39,4 +41,52 @@ export function prefersReducedMotion(): boolean {
  * a different page and made a real bug much harder to see. What the preference
  * does switch off is the float, and that is the float's own business.
  */
-export const STATIC_REEL_QUERY = '(width < 48rem)'
+export const STATIC_REEL_QUERY = "(width < 48rem)"
+
+/**
+ * Where `element` sits in FLOW, which for a pinned sticky element is not what its
+ * rect reports.
+ *
+ * A pinned element's rect stops moving with the scroll, so a target derived from
+ * it is a fixed offset from wherever you already are and can never converge. The
+ * album section is exactly this: `albums-pin` is `sticky` under `--chrome-h` and
+ * the wrapper `HomePage` puts around ALBUMS and EVENTS keeps it pinned for the
+ * whole of EVENTS, so its rect top is 108 at every scroll position in between.
+ * Both callers were bitten by it. `useScrollToCentre`'s target reduced to
+ * `scrollY - 108`, so clicking a card jolted the page 108px and moved the stage
+ * not at all; and `useActiveSection`'s jump reduced to zero outright, because a
+ * rect top of 108 already satisfies the section's own `scroll-margin-top` — the
+ * ALBUMS tab simply did nothing for the whole of EVENTS.
+ *
+ * `offsetTop` is NOT the answer here, though it is the answer for the reel and
+ * the layer float: Chrome shifts a sticky element's `offsetTop` by the sticky
+ * offset too, so the whole `offsetParent` chain returns the same moving target.
+ * Checked, because this file's callers make the opposite recommendation.
+ *
+ * Neutralising the stick for one synchronous read is what actually works. Nothing
+ * paints between the two writes, so it is invisible; it costs one forced reflow
+ * per click, on a click.
+ */
+export function flowTop(element: HTMLElement): number {
+  let sticky: HTMLElement | null = null
+  for (
+    let node: HTMLElement | null = element;
+    node;
+    node = node.parentElement
+  ) {
+    if (getComputedStyle(node).position === "sticky") {
+      sticky = node
+      break
+    }
+  }
+
+  // Nothing pinned above it — MEMBERS and sections 01-03 take this path and are
+  // untouched.
+  if (!sticky) return window.scrollY + element.getBoundingClientRect().top
+
+  const previous = sticky.style.position
+  sticky.style.position = "static"
+  const top = window.scrollY + element.getBoundingClientRect().top
+  sticky.style.position = previous
+  return top
+}
