@@ -46,6 +46,25 @@ export interface Member {
    * `data/` is meant to be the only place that knows where images live.
    */
   popsDir: string
+  /**
+   * Per-photograph size multipliers for the pop-outs, keyed by the photograph's
+   * NUMBER — the `3` in `3.png` — and NOT by the 0-based index the hook passes
+   * around. Keyed that way because these are authored by looking at the files on
+   * disk, and an off-by-one here mis-sizes the wrong photograph silently rather
+   * than failing.
+   *
+   * Every pop is drawn at one shared height (`--pop-size`) with `width: auto`, so
+   * a cut-out's size on screen falls out of its own aspect ratio. That is right
+   * for almost all of them; this is the opt-out for the few whose framing fights
+   * it — a wide crop covers far more ground than a square one at equal height,
+   * and a photo of two full figures reads smaller than a close-up. Omitted
+   * photographs draw at 1, so a member with no awkward ones carries no table.
+   *
+   * Applied to the HEIGHT, never to a transform: `memberPop`'s keyframes own the
+   * transform outright, centring included, and would overwrite it. See the
+   * `member-pop` utility in `index.css`.
+   */
+  popScale?: Partial<Record<number, number>>
   /** The member's introduction, shown under PROFILE in the detail modal. */
   bio: string
 }

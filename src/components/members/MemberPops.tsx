@@ -1,15 +1,92 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Dot } from '@/components/ui/Dot'
-import { memberPopUrl } from '@/data/members'
-import { useMemberPops } from '@/hooks/useMemberPops'
+import { memberPopUrl, POP_PHOTO_COUNT } from '@/data/members'
+import { useMemberPops, type Pop } from '@/hooks/useMemberPops'
 import type { Member } from '@/types'
+
+/**
+ * One photograph in flight.
+ *
+ * It mounts unarmed and starts nothing. `decode()` resolves once the bitmap is
+ * ready to paint, and only then does `data-armed` let `index.css` hand it to
+ * `memberPop` — which is what stops the rise juddering on a phone. The utility's
+ * comment has the two mechanisms; the short version is that a photo animating
+ * around a picture that has not arrived yet is animating around the wrong width.
+ *
+ * BOTH settlements arm it. `decode()` rejects when the file is missing or
+ * corrupt, and a pop that never animates never fires `animationend`, so it would
+ * hold its slot for the life of the dialog and eventually strand the button at
+ * `full` with nothing on screen. Arming on rejection keeps today's behaviour for
+ * an absent file — an empty box that runs and retires on time — which is the
+ * same call `PhotoPlate` makes for a photograph that has not been shot yet.
+ */
+function MemberPop({ member, pop, onRetire }: {
+  member: Member
+  pop: Pop
+  onRetire: () => void
+}) {
+  const ref = useRef<HTMLImageElement>(null)
+  const [armed, setArmed] = useState(false)
+
+  /*
+    `popScale` is keyed by the photograph's number, so this is the same 0-based
+    index -> filename conversion `memberPopUrl` does, and it has to agree with it.
+    Left undefined when there is no override, which drops the property from the
+    element and lets `member-pop`'s own `var(--pop-scale, 1)` fallback do the
+    work — 40 of the 42 photographs then render exactly as they always have.
+  */
+  const scale = member.popScale?.[pop.index + 1]
+
+  useEffect(() => {
+    const img = ref.current
+    if (!img) return
+
+    let live = true
+    const arm = () => {
+      if (live) setArmed(true)
+    }
+
+    img.decode().then(arm, arm)
+    return () => {
+      live = false
+    }
+  }, [])
+
+  return (
+    <img
+      ref={ref}
+      src={memberPopUrl(member, pop.index)}
+      /*
+        Decorative: the dialog is already labelled by the member's name, and
+        announcing seven unnamed cut-outs would be noise. Same call the portrait
+        in the header makes.
+      */
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      draggable={false}
+      data-armed={armed || undefined}
+      onAnimationEnd={onRetire}
+      style={
+        {
+          '--pop-x': `${pop.x}%`,
+          '--pop-rise': `${pop.rise}rem`,
+          '--pop-rot': `${pop.rot}deg`,
+          ...(scale === undefined ? null : { '--pop-scale': `${scale}` }),
+        } as CSSProperties
+      }
+      className="member-pop"
+    />
+  )
+}
 
 /**
  * The "Click Me!" button under the detail modal, and the photographs it throws.
  *
  * Each click pops one of the member's seven photos up over the panel, where it
  * bounces, holds, then fades and frees its slot. `useMemberPops` owns which
- * photo and where; `index.css`'s `member-pop` owns how it moves.
+ * photo and where; `index.css`'s `member-pop` owns how it moves; `MemberPop`
+ * above owns only when it is allowed to start.
  *
  * This renders INSIDE the dialog root, after the panel — which is what puts the
  * button below the modal on screen and, more importantly, inside the modal's
@@ -18,6 +95,25 @@ import type { Member } from '@/types'
  */
 export function MemberPops({ member }: { member: Member }) {
   const { pops, pop, retire, full } = useMemberPops()
+
+  /*
+    Warm the whole set the moment the dialog opens, so the decode gate above
+    usually has nothing left to wait for by the time a finger reaches the button
+    — the reader spends a beat on the header and the bio first. Without this the
+    gate would still be correct, but the first tap on each photo would answer
+    late instead of instantly.
+
+    There is no cleanup to write, and that is the point rather than an omission:
+    the only lasting effect of these requests is a warm HTTP cache, which is
+    exactly what should survive the dialog closing and reopening. Cancelling
+    them by clearing `src` is the usual trick and it would throw away the work
+    for no benefit.
+  */
+  useEffect(() => {
+    for (let i = 0; i < POP_PHOTO_COUNT; i += 1) {
+      new Image().src = memberPopUrl(member, i)
+    }
+  }, [member])
 
   return (
     <>
@@ -31,28 +127,12 @@ export function MemberPops({ member }: { member: Member }) {
         over the ✕ would otherwise swallow the click that closes the dialog.
       */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
-        {pops.map(({ key, index, x, rise, rot }) => (
-          <img
-            key={key}
-            src={memberPopUrl(member, index)}
-            /*
-              Decorative: the dialog is already labelled by the member's name,
-              and announcing seven unnamed cut-outs would be noise. Same call
-              the portrait in the header makes.
-            */
-            alt=""
-            aria-hidden="true"
-            decoding="async"
-            draggable={false}
-            onAnimationEnd={() => retire(key)}
-            style={
-              {
-                '--pop-x': `${x}%`,
-                '--pop-rise': `${rise}rem`,
-                '--pop-rot': `${rot}deg`,
-              } as CSSProperties
-            }
-            className="member-pop"
+        {pops.map((item) => (
+          <MemberPop
+            key={item.key}
+            member={member}
+            pop={item}
+            onRetire={() => retire(item.key)}
           />
         ))}
       </div>

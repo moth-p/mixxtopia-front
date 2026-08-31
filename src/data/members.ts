@@ -87,6 +87,14 @@ export const MEMBERS: Member[] = [
     accent: 'brand-light',
     avatar: 'jiwoo-avatar.jpg',
     popsDir: 'jiwoo',
+    /*
+      The only two cut-outs in the roster whose framing fights the shared height.
+      `6.png` is a wide close-up crop, and a wide photo at a pinned height covers
+      about twice the ground a square one does — it arrived like a banner. `3.png`
+      is the opposite: a square frame holding two full figures, so the subjects
+      come out small even though the box does not.
+    */
+    popScale: { 3: 1.35, 6: 0.75 },
     nationalities: ['kr'],
     bio: "The little puppy from Namyangju. She is highly skilled at both rap and dancing, and is usually cute and mischievous in her words and actions, but absolutely slays with her charisma on stage. She used to dislike vegetables, though it seems she doesn't hate them quite as much anymore.",
   },
@@ -147,7 +155,15 @@ export const POP_PHOTO_COUNT = 7
  *
  * They are ~360px on the long edge, drawn at --pop-size (7rem). Keep new ones
  * small: they are transparent PNGs, which is a heavy format for photographs,
- * and there are 42 of them.
+ * and there are 42 of them. A megabyte cut-out does not just cost the download —
+ * `MemberPops` waits for the decode before it will animate, so a heavy file is a
+ * photo that answers the tap late.
+ *
+ * The real rule behind that 360 is ~3x the height it is DRAWN at, for the sake of
+ * dense screens. A photograph carrying a `popScale` above 1 is drawn larger and
+ * so needs a larger source to match: jiwoo's `3.png` is 452px because it draws at
+ * 1.35x, and shrinking it to the nominal 360 would soften the one cut-out that
+ * was enlarged on purpose.
  */
 export const memberPopUrl = (member: Member, index: number) =>
   `${import.meta.env.BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.png`
