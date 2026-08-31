@@ -317,8 +317,16 @@
    *
    * --events-frame-scroll is the reel's pace: how much vertical scroll one
    * frame costs, travel plus dwell together. The section's whole height is this
-   * times the frame count, so raising it makes the reel longer, not slower in
-   * any other sense.
+   * times the frame count, and every other number falls out of it — `reel-track`'s
+   * height, `useReel`'s span, and so the slice, the hold and the wipe all stretch
+   * together when this moves.
+   *
+   * At 100vh on a 900px screen that is a 750px slice per frame: a 225px hold and
+   * a 525px wipe, six screens of scrolling for the section. It was 70vh, where
+   * the wipe was quick enough that one hard flick could carry a whole frame past
+   * unseen — and with nothing snapping the scroll, this token is the ONLY thing
+   * standing between a fast gesture and a skipped frame. Lower it and that comes
+   * back.
    *
    * One slide is one screen, and --events-slide-w is a LENGTH rather than
    * 100%: the rail is `width: max-content`, so a percentage flex-basis resolves
@@ -326,7 +334,7 @@
    * silently shrinks to fit its contents. Scrollbars are hidden site-wide, so
    * 100vw and the panel's client width agree.
    */
-  --events-frame-scroll: 70vh;
+  --events-frame-scroll: 100vh;
   --events-slide-w: 100vw;
 
   /* Breathing room inside a slide, for the layouts that are not full bleed. */
@@ -414,6 +422,24 @@
   --shadow-over-blur: 6px;
 
   /*
+   * And the same contact shadow for copy that keeps the THEME's ink over a
+   * photograph — frame 02, the one slide that does.
+   *
+   * This one IS re-declared for dark, unlike --shadow-over above, and the
+   * difference is the whole point rather than an inconsistency. That shadow sits
+   * under `reel-copy-over`'s FIXED light pair, so it is fixed too and stays
+   * dark. Frame 02's copy has no such pair: it starts on the slide's own panel,
+   * where it has to be the theme's ink to read at all, and only later travels
+   * over the picture. Its ink therefore flips with the theme, and a halo only
+   * works while it is OPPOSITE the ink — so this has to flip with it. Pin it and
+   * exactly one theme is legible.
+   *
+   * White here, behind light mode's dark ink; the dark twin is under
+   * [data-theme='dark'].
+   */
+  --shadow-theme-over: rgb(255 255 255 / 0.85);
+
+  /*
    * What a copy block actually paints with. Defaults to the ordinary theme inks,
    * so every layout that is NOT over a photograph is untouched; `reel-copy-over`
    * swaps them for the pair above.
@@ -477,6 +503,13 @@
    Layer 1c — Dark theme
    -------------------------------------------------------------------------- */
 [data-theme='dark'] {
+  /*
+   * The dark twin of --shadow-theme-over: dark mode inks frame 02's copy
+   * near-white, so its halo has to go the other way to stay opposite it. See the
+   * note on the light value for why this token flips and --shadow-over does not.
+   */
+  --shadow-theme-over: rgb(2 6 16 / 0.8);
+
   color-scheme: dark;
 
   --surface-page: #050a14;
@@ -1768,6 +1801,57 @@ body {
   /* Same brace: stacked, the copy blocks must not acquire a transform either. */
   .events-slide[data-eaten] .reel-copy {
     transform: none;
+  }
+
+  /*
+   * Except on frames 02 and 03, where the copy rides up as the frame is eaten.
+   *
+   * The phone's version of the travel frames 01 and 04 have on a wide screen,
+   * rotated: this stack eats from the BOTTOM, so the covering edge rises through
+   * the held frame and the words move up ahead of it, keeping pace until they
+   * reach the top of their own frame and are overtaken there. `useCopyRise`
+   * publishes the distance, damped; see it for why the eaten amount is read off
+   * the next frame's rect rather than from pin arithmetic.
+   *
+   * These two and no others because they are the only frames with anywhere to
+   * go: 01 and 04 carry their copy on the media band 32px from the top, and 05
+   * is never pinned. `--copy-rise` defaults to 0px, so a frame the hook has not
+   * written to yet, or that this rule does not name, has the identity transform.
+   *
+   * FOUR compound selectors against the reset's three, so this wins on
+   * specificity rather than on coming after it — deliberate, given how often a
+   * same-weight tie has bitten this file.
+   *
+   * Known cost, on 02 only: its copy is theme-inked and ends its travel ACROSS
+   * its own photograph, with no scrim and no `over` pair. That photo is pale, so
+   * it reads in light mode and washes out in dark — the same thing that got the
+   * desktop `split` travel deleted, accepted here deliberately rather than
+   * arrived at by accident. 03 is fine: its copy already carries `over`.
+   */
+  .events-slide[data-eaten][data-kind='split'] .reel-copy,
+  .events-slide[data-eaten][data-kind='layers'] .reel-copy {
+    transform: translate3d(0, calc(-1 * var(--copy-rise, 0px)), 0);
+  }
+
+  /*
+   * And 02 gets a halo for the trip, since it is the one that ends up on a
+   * picture with the theme's own ink.
+   *
+   * The same contact shadow frame 01 wears, mirrored: `--shadow-theme-over` is
+   * white in light mode behind that mode's dark ink, and dark in dark mode behind
+   * its near-white ink. A halo only does anything while it is OPPOSITE the ink,
+   * and this copy's ink flips with the theme, so the shadow has to as well —
+   * which is exactly why this token is re-declared for dark and `--shadow-over`,
+   * sitting under `reel-copy-over`'s fixed pair, is not.
+   *
+   * It is worn for the whole slide rather than faded in over the travel: a shadow
+   * appearing mid-move reads as a glitch, and on the flat panel it costs nothing
+   * visible, the ground there being the same value the halo is.
+   *
+   * 03 needs none — its copy carries `reel-copy-over` already.
+   */
+  .events-slide[data-kind='split'] .reel-copy {
+    text-shadow: 0 1px var(--shadow-over-blur) var(--shadow-theme-over);
   }
 
   .events-slide + .events-slide {

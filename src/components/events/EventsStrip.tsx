@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { EventsSlide } from '@/components/events/EventsSlide'
 import { SLIDES } from '@/data/events'
+import { useCopyRise } from '@/hooks/useCopyRise'
 import { useReel } from '@/hooks/useReel'
 import { useSlideHeights } from '@/hooks/useSlideHeights'
 
@@ -32,6 +33,12 @@ export function EventsStrip() {
   // screen should pin. Shares the rail's ref rather than adding a second one to
   // the same element, and does nothing above `STATIC_REEL_QUERY`.
   useSlideHeights(railRef)
+
+  // And the phone's version of the copy travel frames 01 and 04 have on a wide
+  // screen: while a frame is held, its words ride up ahead of the frame eating
+  // it until they reach the top of their own. Publishes one number per slide;
+  // `index.css` decides which frames use it.
+  useCopyRise(railRef)
 
   if (SLIDES.length === 0) return null
 

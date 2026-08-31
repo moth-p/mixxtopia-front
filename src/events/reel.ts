@@ -8,9 +8,9 @@ import { clamp01, smoothstep } from '@/flight/path'
  * vertical scroll progress goes in, a horizontal position comes out.
  *
  * The whole point is the *staircase*. Each frame owns an equal slice of the
- * progress; the first TRAVEL_RATIO of that slice eases the strip on to the next
- * frame, and the rest is a plateau where the offset does not change at all — so
- * scrolling through it moves the page but not the strip. That plateau is the
+ * progress; the first DWELL_RATIO of that slice is a plateau where the offset
+ * does not change at all — so scrolling through it moves the page but not the
+ * strip — and the rest eases the strip on to the next frame. That plateau is the
  * dwell, and it is the thing CSS scroll-snap cannot express: a snap container
  * stops on a frame and immediately releases, it never holds.
  *

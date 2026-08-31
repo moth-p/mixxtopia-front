@@ -550,6 +550,33 @@ eases it on to the next frame. CSS scroll-snap stops on a frame and releases it 
 instant; it can stop, it can never *hold*. Locking the scroller from JS after each snap was the
 other option and it fights trackpad momentum and touch flings.
 
+**`--events-frame-scroll` is 100vh, and with nothing snapping the scroll it is the only thing
+between a fast gesture and a skipped frame.** At a 900px screen that is a 750px slice per frame —
+a 225px hold and a 525px wipe, six screens for the section. It was 70vh, where the wipe was quick
+enough that one hard flick could carry a whole frame past unseen. Lower it and that comes back.
+
+**Snap was built twice here and removed twice. Do not reach for it a third time without reading
+this.** Both attempts are gone; what is worth keeping is what they measured.
+
+- **CSS `scroll-snap` cannot be made gentle.** `proximity`'s capture radius is **absolute** —
+  about a third of the viewport, ~300px at 900 — and not tunable: measured at gaps of 480, 720,
+  960 and 1400px it stayed ~300px, so it does not shrink with the spacing. Against a 480px slice
+  it swallowed 96% of the gap: every nudge up to 240px was undone and the only escape was a shove
+  that threw you a whole frame. `mandatory` is worse — with targets in one section only it made
+  the rest of the page unreachable, throwing a scroll to MEMBERS into EVENTS.
+- **A JS catch has two traps of its own.** Choosing the target by *proximity* moves the page
+  against the gesture about half the time (scrolling down ended with the page moving up in six of
+  eight samples, by up to 95px) — it has to be chosen by direction of travel. And handing the
+  motion to `behavior: 'smooth'` reads as a magnet, because Chrome's easing is savagely
+  front-loaded over short distances: on a 50px pull the per-frame steps were 4, 22, 13, 6, 3, 2,
+  over half the move in one frame.
+
+Even with both fixed it was not wanted. The dwell is what gives each frame its beat, and the
+pace above is what keeps a flick from skipping one.
+
+Measured on a 750px slice: nudges of 40–225px (inside the dwell) and 400–620px (mid-wipe) are all
+honoured untouched — a 325px band where nothing moves you, against 0px under CSS snap.
+
 **The plateau comes first in the slice, not last.** Travel-then-dwell sets the strip moving
 the instant the panel pins, and the opening title is never still. And there are `count` slices,
 not `count - 1` gaps: give the last frame no slice of its own and it is reached only at p = 1,
@@ -646,6 +673,36 @@ flat panel and finished it over its own photograph — the one place in the reel
 copy crossed a picture, and against that pale photo **dark mode's near-white ink washed out**
 while light mode read fine. Dropping the travel retired the problem instead of papering over it
 with a scrim.
+
+**On a phone the same move exists, rotated, on frames 02 and 03.** The stack eats from the
+BOTTOM — a frame pins and the next scrolls up over it — so the covering edge rises through the
+held frame and the copy rides up ahead of it, stopping at the top of its own frame and being
+overtaken there. Those two and no others because they are the only frames with anywhere to go:
+01 and 04 carry their copy on the media band 32px from the top, and 05 is never pinned. Measured
+travel: 544px and 444px at 390×844, 525 and 433 at 375×667, and it lands exactly on the frame's
+top edge at both.
+
+`useCopyRise` supplies the distance. **How far a frame has been eaten is read straight off the
+DOM** — `(slide.top + slide.offsetHeight) - next.top` — with no arithmetic about where the pin
+began: adjacent frames give exactly 0 before the pin, and the gap grows as the successor rises.
+That works the same for a frame pinning its top and one pinning its bottom, which matters because
+a sticky element's flow position cannot be read back out of the DOM at all. The stopping distance
+is walked up the `offsetTop` chain rather than measured from a rect, since the loop writes a
+transform to that very element. Damped at `useReel`'s TAU, and it converges — scrubbed down and
+back up to the same positions it returns the same values exactly.
+
+**And frame 02 is the one slide that keeps the THEME's ink over a photograph**, so it wears a
+halo for the trip: `--shadow-theme-over`, the same contact shadow frame 01 has, mirrored. It is
+**white in light mode** behind that mode's dark ink and **dark in dark mode** behind its
+near-white ink — and that token is deliberately re-declared under `[data-theme='dark']` while
+`--shadow-over` beside it is not. The difference is the point: `--shadow-over` sits under
+`reel-copy-over`'s FIXED light pair, so it can be fixed too, whereas frame 02's copy has to be the
+theme's ink to read on its own panel before it ever reaches the picture. A halo only works while
+it is opposite the ink, so an ink that flips needs a shadow that flips; pin it and exactly one
+theme is legible. It is worn for the whole slide rather than faded in over the travel, because a
+shadow appearing mid-move reads as a glitch. Frame 03 is fine: its copy already carries `over`. If frame 02's
+photograph is ever replaced with a darker one, or this starts to grate, the phone rule is one
+selector to drop.
 
 **Which is why every `.events-slide` is `position: relative`, and that one is a trap.** A
 transform creates a stacking context, and a stacking context paints *after* its in-flow
