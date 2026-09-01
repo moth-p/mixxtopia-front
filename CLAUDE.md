@@ -233,17 +233,25 @@ third wider read as a different component; that was **reversed** once the profil
 342px of text in the middle of a 1440px screen is a column, not a dialog. 448 + the wrapper's
 48px still clears the 640px `sm:` breakpoint, so the wide value can never be the one that overflows.
 
-**The height is `max-h-[70svh] sm:max-h-[80vh]`, and the UNIT is the point on the narrow half.**
+**The height is `max-h-[64svh] sm:max-h-[80vh]`, and the UNIT is the point on the narrow half.**
 `vh` on a mobile browser measures the viewport with the URL bar retracted, so an 80vh panel is
 taller than the screen actually is while the bar is showing — the same call the events stack's
 `top: min(0px, calc(100svh - var(--slide-h)))` makes. The wide step keeps `vh`: there is no
-retracting chrome to allow for.
+retracting chrome to allow for. The phone value was 70svh and came down a step when the dossier
+stopped scrolling (below) — the panel no longer has to be as tall as its longest profile.
 
-**The profile pane scrolls, and it carries `AlbumPopover`'s chevron cue.** One `useScrollHint`
-keyed on the member — a language switch swaps the whole bio with no scroll event to re-measure
-from — and the row is gated on `overflows` rather than `showHint`, so reaching the bottom does
-not collapse it and jump the panel shorter under the cursor. The chevron is `text-ink-label`
-rather than the member's accent, for the reason the `<h3>` above it already gives.
+**The BIO is the scroller, and nothing else in the panel is.** The header, the three-row dossier
+(`REAL NAME` / `POSITION` / `BORN`) and the `PROFILE` caption are all pinned `shrink-0`; only the
+paragraph under them moves. They used to scroll with it, which meant a long profile — English,
+mostly — carried the member's real name and birth date off the top of the panel. It is also what
+makes `track-fade` honest: the mask now sits over prose only, so its soft edge always reads as
+"more of this paragraph" rather than fading out a `<dl>` row mid-value.
+
+**That pane carries `AlbumPopover`'s chevron cue.** One `useScrollHint` keyed on the member — a
+language switch swaps the whole bio with no scroll event to re-measure from — and the row is
+gated on `overflows` rather than `showHint`, so reaching the bottom does not collapse it and jump
+the panel shorter under the cursor. The chevron is `text-ink-label` rather than the member's
+accent, for the reason the `<h3>` above it already gives.
 
 ### `wire-corners`
 

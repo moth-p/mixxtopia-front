@@ -52,7 +52,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Lily',
     korean: '릴리',
-    realName: 'Lily Jin Park Morrow／박진 (Park Jin)／朴珍',
+    realName: 'Lily Jin Park Morrow／박진／朴珍',
     role: 'Main Vocal',
     born: '2002.10.17',
     initials: 'L',
@@ -69,7 +69,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Haewon',
     korean: '해원',
-    realName: '오해원 (Oh Hae-Won)／吳海嫄',
+    realName: '오해원／吳海嫄',
     role: 'Leader · Vocal',
     born: '2003.02.25',
     initials: 'H',
@@ -86,7 +86,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Sullyoon',
     korean: '설윤',
-    realName: '설윤아 (Seol Yoon-A)／薛侖娥',
+    realName: '설윤아／薛侖娥',
     role: 'Vocal',
     born: '2004.01.26',
     initials: 'S',
@@ -103,7 +103,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'BAE',
     korean: '배이',
-    realName: '배진솔 (Bae Jin-Sol)／裴真率',
+    realName: '배진솔／裴真率',
     role: 'Vocal · Rap',
     born: '2004.12.28',
     initials: 'B',
@@ -120,7 +120,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Jiwoo',
     korean: '지우',
-    realName: '김지우 (Kim Ji-Woo)／金智佑',
+    realName: '김지우／金智佑',
     role: 'Vocal · Rap',
     born: '2005.04.13',
     initials: 'J',
@@ -143,7 +143,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Kyujin',
     korean: '규진',
-    realName: '장규진 (Jang Kyu-Jin)／張圭珍',
+    realName: '장규진／張圭珍',
     role: 'Dancer · Rap',
     born: '2006.05.26',
     initials: 'K',

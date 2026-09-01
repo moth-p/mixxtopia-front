@@ -41,7 +41,7 @@ function Field({
       <dt>
         <GridLabel text={label} />
       </dt>
-      <dd className={`mt-1 font-body text-sm tracking-copy ${ink}`}>{value}</dd>
+      <dd className={`mt-1 font-body text-xs tracking-copy ${ink}`}>{value}</dd>
     </div>
   )
 }
@@ -150,22 +150,35 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
         the header's height, which changes with the length of a name.
       */}
       {/*
-        `70svh` on a phone, `80vh` from `sm:` up, and the UNIT is the point on
+        `64svh` on a phone, `80vh` from `sm:` up, and the UNIT is the point on
         the narrow half: `vh` on a mobile browser measures the viewport with the
         URL bar retracted, so an 80vh panel is taller than the screen actually
         is while the bar is showing — the same call the events stack's
         `top: min(0px, calc(100svh - var(--slide-h)))` makes. `svh` is the small
         viewport, which is the one that is always really there.
 
+        The phone value was 70svh and came down a step once the dossier stopped
+        scrolling with the bio (below): the panel is no longer as tall as its
+        longest profile, so the extra height was being spent on empty scroller
+        rather than on copy.
+
         The wide step keeps `vh`: there is no retracting chrome to allow for,
         and the panel has never been the thing that overflowed on a desktop.
       */}
       <WireBox
         cornerSize={14}
-        className="flex max-h-[70svh] flex-col overflow-hidden border border-(--member-accent)
+        className="flex max-h-[64svh] flex-col overflow-hidden border border-(--member-accent)
           bg-overlay-strong backdrop-blur-[10px] sm:max-h-[80vh]"
       >
-        <div className="relative flex shrink-0 items-start justify-between border-b border-line-muted px-4 py-3">
+        {/*
+          `py-4` and a bigger portrait, against the dossier's step down to
+          `text-xs` below: the header is the member's identity and the rows under
+          it are reference data, so the two moved in opposite directions rather
+          than the panel simply growing. Nothing here needs re-measuring for the
+          extra height — the right-hand column is `self-stretch` precisely so the
+          ✕ and the unit label track the band instead of a fixed gap.
+        */}
+        <div className="relative flex shrink-0 items-start justify-between border-b border-line-muted px-4 py-4">
           {/* Oversized initial, echoing the card this opened from. */}
           <div
             className="pointer-events-none absolute -top-6 right-12 font-title text-[110px]
@@ -175,7 +188,16 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
             {member.initials}
           </div>
 
-          <div className="relative flex items-end gap-3">
+          {/*
+            `items-center`, not `items-end`. The portrait is the tallest thing in
+            this row — 64px on a phone, 80px from `sm:` up — against a text column
+            of the <h3> plus the Korean/flags line, which measures ~56px. Bottom
+            alignment therefore hung the whole of that difference off the TOP of
+            the name, so the disc sat visibly high against the two lines beside
+            it. Centring splits it, and it stays correct at both avatar sizes
+            without either one being written down here.
+          */}
+          <div className="relative flex items-center gap-3">
             {/*
               `alt=""`: the name is right beside it in the <h3> this dialog is
               already labelled by, so a real alt would announce the member twice
@@ -190,8 +212,8 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
               loading="lazy"
               decoding="async"
               draggable={false}
-              className="size-14 shrink-0 rounded-full border border-(--member-accent) bg-media
-                object-cover sm:size-16"
+              className="size-16 shrink-0 rounded-full border border-(--member-accent) bg-media
+                object-cover sm:size-20"
             />
 
             <div>
@@ -258,16 +280,20 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
             `relative` sits on the column rather than the ✕ itself, so both it and
             the unit label clear the oversized initial painted behind them.
 
-            `self-stretch` + `justify-between` is what lines the unit label up with
-            the Korean name: it overrides the row's `items-start` so the column
-            fills the header's height, pinning the ✕ to the top and the label to
-            the bottom edge — the same edge the left block's `items-end` puts the
-            Korean line on. It is the BOX BOTTOMS that align, not the baselines:
-            the two line boxes are different heights now that the Korean name is
-            set at 20px against this label's 10px. It still reads level because
-            Hangul is effectively descender-free, so at `leading-none` the ink
-            sits right on that shared edge. A fixed gap here would drift with the
-            avatar size instead.
+            `self-stretch` + `justify-between` overrides the row's `items-start`
+            so the column fills the header's height, pinning the ✕ to the top and
+            the unit label to the bottom edge. A fixed gap here would drift with
+            the avatar size instead.
+
+            That bottom edge is the PORTRAIT's, not the Korean name's, and that
+            is a change: the label used to land level with that line, because the
+            left block was `items-end` and the two shared one bottom. Centring
+            the portrait against its text column (above) took that shared edge
+            away, so the label now sits a few pixels below the Korean line — 4 on
+            a phone, 12 from `sm:` up, half the difference between the disc and
+            the column either side of it. It reads as a stamp in the corner of the
+            band rather than as a caption trying and failing to line up with the
+            name, which is what a partial alignment would have looked like.
           */}
           <div className="relative flex shrink-0 flex-col items-end justify-between self-stretch">
             <button
@@ -285,28 +311,44 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
         </div>
 
         {/*
-          The bottom padding has to clear `track-fade`, which masks the last
-          2rem of this box to transparent as a scroll affordance. At `py-3` the
-          final line of the profile sat inside that band and faded out at the
-          end of the scroll — it read as text running off the panel rather than
-          as a soft edge. Anything below 2rem brings it back.
+          The dossier and the PROFILE caption are PINNED — `shrink-0`, outside
+          the scroller — so the only thing that ever moves is the bio. They are
+          three short measured rows and a heading: scrolling them bought nothing
+          and cost the reader the member's real name and birth date the moment
+          the copy ran long, which is exactly what happens in English.
+
+          That is also what makes `track-fade` below honest. The mask now sits
+          over prose only, so its soft edge always reads as "there is more of
+          this paragraph" rather than fading out a `<dl>` row mid-value.
+
+          The real name takes the full width: it is long by construction —
+          Hangul and Hanja, and sometimes a romanised name in front of them —
+          and wraps badly in half a column.
         */}
-        <div
-          ref={bodyRef}
-          className="min-h-0 flex-1 overflow-y-auto track-fade px-4 pt-3 pb-9"
-        >
-          {/*
-            The real name takes the full width: it is long by construction —
-            Hangul and Hanja, and sometimes a romanised name in front of them —
-            and wraps badly in half a column.
-          */}
-          <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-line-faint pb-4">
+        <div className="shrink-0 px-4 pt-3">
+          <dl className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 border-b border-line-faint pb-3">
             <Field label={t(UI.realName)} value={member.realName} wide />
             <Field label={t(UI.position)} value={member.role} tone="brand" />
             <Field label={t(UI.born)} value={member.born} />
           </dl>
 
           <GridLabel text={t(UI.profile)} className="mb-2 block" />
+        </div>
+
+        {/*
+          The bottom padding has to clear `track-fade`, which masks the last
+          2rem of this box to transparent as a scroll affordance. At `py-3` the
+          final line of the profile sat inside that band and faded out at the
+          end of the scroll — it read as text running off the panel rather than
+          as a soft edge. Anything below 2rem brings it back.
+
+          No top padding: the pinned block above already ends on the caption's
+          own `mb-2`, and adding one here would double that gap.
+        */}
+        <div
+          ref={bodyRef}
+          className="min-h-0 flex-1 overflow-y-auto track-fade px-4 pb-9"
+        >
           <p className="font-body text-sm leading-relaxed tracking-copy text-ink-muted">{t(member.bio)}</p>
         </div>
 
