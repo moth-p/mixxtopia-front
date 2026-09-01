@@ -1,0 +1,956 @@
+/* --------------------------------------------------------------------------
+   The EVENTS reel — geometry tokens
+
+   Only the geometry is a token: the dwell ratio lives in `events/reel.ts`, the
+   same split the carousel and the flight use. The reel's INKS are not here —
+   see the note in tokens/light.css for why a feature file declares no colour.
+   -------------------------------------------------------------------------- */
+:root {
+  /*
+   * The EVENTS reel. Only the geometry is a token — the dwell ratio lives in
+   * `events/reel.ts`, the same split the carousel and the flight use.
+   *
+   * --events-frame-scroll is the reel's pace: how much vertical scroll one
+   * frame costs, travel plus dwell together. The section's whole height is this
+   * times the frame count, and every other number falls out of it — `reel-track`'s
+   * height, `useReel`'s span, and so the slice, the hold and the wipe all stretch
+   * together when this moves.
+   *
+   * At 100vh on a 900px screen that is a 750px slice per frame: a 225px hold and
+   * a 525px wipe, six screens of scrolling for the section. It was 70vh, where
+   * the wipe was quick enough that one hard flick could carry a whole frame past
+   * unseen — and with nothing snapping the scroll, this token is the ONLY thing
+   * standing between a fast gesture and a skipped frame. Lower it and that comes
+   * back.
+   *
+   * One slide is one screen, and --events-slide-w is a LENGTH rather than
+   * 100%: the rail is `width: max-content`, so a percentage flex-basis resolves
+   * against an indefinite width, falls back to content sizing, and every slide
+   * silently shrinks to fit its contents. Scrollbars are hidden site-wide, so
+   * 100vw and the panel's client width agree.
+   */
+  --events-frame-scroll: 100vh;
+  --events-slide-w: 100vw;
+
+  /* Breathing room inside a slide, for the layouts that are not full bleed. */
+  --events-slide-pad: clamp(2rem, 5vw, 5rem);
+  --events-gap: 3rem;
+
+  /*
+   * How far the layers slide's second plate sits below the first, stacked. Its
+   * siblings get 1.5rem; this one is dropped further so it stops covering the
+   * subject of the photograph behind it. The one number to change if the nudge
+   * lands short or long.
+   */
+  --events-layer-drop: 4rem;
+
+  /*
+   * And how far the first plate is pulled in from the left edge, on top of the
+   * slide's own padding — enough to sit closer to the middle than the plate
+   * below it without becoming centred.
+   */
+  --events-layer-nudge: 1.5rem;
+  --events-text-w: clamp(16rem, 26vw, 30rem);
+
+  /*
+   * The inset a copy block carries on a phone, where the frames go full bleed
+   * and the rail drops its own padding. Written here rather than at the one
+   * rule that applies it, because the cover frame's heading has to reach the
+   * SAME edge from the other side — see its break-out margin in the narrow
+   * block. One number, two rules that must agree.
+   */
+  --events-copy-pad: 1.5rem;
+
+  /*
+   * How far a parallax layer travels per slide of scroll, at depth 1. Layers set
+   * their own --depth in `data/events.ts`; this is the one design value here,
+   * and being a viewport unit is what keeps the drift proportional to the screen
+   * rather than to a pixel count that only looks right on one.
+   */
+  --reel-parallax-span: 14vw;
+
+
+  /*
+   * And how far one drifts VERTICALLY per screen of scroll, at depth 1, in the
+   * narrow arrangement where the plates are stacked and there is no strip to
+   * ride. Smaller than the parallax span above on purpose: that one plays out
+   * over a slide of horizontal travel, this one over a whole screen of the
+   * reader's own scrolling, and on a phone a large differential drift is the
+   * kind that actually makes people ill.
+   */
+  --reel-float-span: 4rem;
+
+  /*
+   * The blurred copy of a photograph that fills the band behind it, on a phone,
+   * where the picture is contained rather than cropped.
+   *
+   * The scale is not decoration. `filter: blur()` samples from beyond the
+   * element's own box, so the outermost ~radius of a blurred element fades out to
+   * transparent and would show as a soft seam against the plate's edges.
+   * Over-scaling pushes that seam outside the plate's `overflow: hidden`.
+   *
+   * Which makes it a FLOOR rather than a taste call: it has to clear
+   * 1 + 2 x blur / (the shorter of the plate's two sides), and the shorter side is
+   * the column's WIDTH, so the narrowest phone sets the number. At 320px the
+   * column is 272px, and 1 + 2 x 20 / 272 is ~1.15. Measured at 375px the overhang
+   * is 26px a side against 20px of blur, so there is headroom rather than a
+   * hairline. Raise the blur and raise this with it, or the seam comes back on the
+   * small screens only — where it is hardest to notice and worst to ship.
+   */
+  --plate-backdrop-blur: 0.25rem;
+  --plate-backdrop-scale: 1.16;
+}
+
+/*
+ * Except the events section, on a wide screen, where the reel is full-bleed.
+ *
+ * `jumpTo` reads the target's computed `scroll-margin-top` and subtracts it, so
+ * it honours the margin above — a tab click would otherwise land the section's
+ * top 108px down, with the panel at its natural position rather than pinned, and
+ * the moment the bar hid you would see a strip of ALBUMS above the first frame.
+ * The pin has to start at the top of the viewport because that is where the
+ * panel now sits.
+ *
+ * The id, because that is already the anchor `useActiveSection` scrolls to. Wide
+ * only: on a phone the reel is a plain stack and the chrome really does cover
+ * its content, so the offset is right there.
+ */
+@media (width >= 48rem) {
+  #events {
+    scroll-margin-top: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   The EVENTS reel
+
+   A tall scroll track with a pinned panel inside it. `useReel` maps the page's
+   vertical scroll onto a `transform` on the strip through the staircase in
+   `events/reel.ts`, so the strip advances between frames and then holds still
+   while the page keeps scrolling. That hold is the dwell, and it is the reason
+   this is not a scroll-snap container: a snap stops on a frame and releases it
+   in the same instant, it can never pause on one.
+   -------------------------------------------------------------------------- */
+
+/*
+ * The scroll the reel is spent against. --events-frames is a count written by
+ * the component, because only React knows how many frames there are; every
+ * other number in here is a design value and stays in this file.
+ */
+@utility reel-track {
+  height: calc(var(--events-frames, 1) * var(--events-frame-scroll));
+}
+
+/*
+ * The pinned panel, and it is the WHOLE viewport — not the space below the
+ * chrome.
+ *
+ * The nav and the section bar ride over the reel rather than sitting above it,
+ * so when the bar slides away on a scroll down the strip it vacates is the
+ * photograph you are looking at, and scrolling back up brings the bar over the
+ * top of it. That works without any z-index here: the bar is `fixed z-40` and
+ * `EventsSection` is `z-10`, with no stacking context between them and the
+ * root, so the bar already outranks everything in the reel — and the section's
+ * own `z-10` creates a context, so nothing inside can climb out over it.
+ *
+ * `useReel`'s progress maths is the other half of this and has to agree: it
+ * derives `p` from where this pins and how long it stays pinned. Change `top`
+ * or `height` here and change the span there in the same breath, or the strip
+ * finishes its travel before the panel releases.
+ *
+ * The narrow fallback unsets both properties, which is what keeps `100vh` away
+ * from phones and their moving toolbars.
+ */
+@utility reel-panel {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+@utility events-rail {
+  display: flex;
+  align-items: center;
+
+  /*
+   * Zero, and load-bearing. The slides paint their own backgrounds edge to edge
+   * and butt straight against each other — any gap here shows the section's
+   * ground through the seam, and the wipe from one slide to the next stops
+   * reading as one continuous surface.
+   */
+  gap: 0;
+
+  height: 100%;
+  width: max-content;
+
+  /*
+   * The offset parent for the slides. `useReel` measures each frame's centre
+   * with `offsetLeft`, which a transform does not disturb — so it never has to
+   * subtract the translation it is itself writing.
+   */
+  position: relative;
+
+  /*
+   * The strip is moved by `transform`, written from the loop, and there is
+   * deliberately no `overflow` and no `padding-inline` here any more.
+   *
+   * It used to be a scroll container the loop drove with `scrollLeft`, and the
+   * strip never moved: `scrollLeft` is clamped to a scroll range that only
+   * exists if the element really became scrollable, so it can fail silently.
+   * Centring came from `padding-inline: calc(50% - frame-w/2)` then; it is part
+   * of the offset now, which is one fewer thing to resolve wrongly. Clipping is
+   * `reel-panel`'s job and always was.
+   *
+   * No `transition` either — the loop writes the transform every frame and a
+   * transition would lag one behind and fight it, the same reason `album-ring`
+   * carries none.
+   */
+  will-change: transform;
+}
+
+@utility events-slide {
+  flex: 0 0 var(--events-slide-w);
+  height: 100%;
+
+  /*
+   * Every slide in the SAME painting phase, so DOM order decides who is on top.
+   *
+   * Not tidying. `[data-eaten]` below carries a transform, a transform creates a
+   * stacking context, and a stacking context paints AFTER its in-flow siblings —
+   * so without this the held frame paints OVER the frame that is supposed to be
+   * wiping across it and the effect runs exactly backwards. Verified in a
+   * browser: two static flex siblings paint in DOM order, transform the FIRST
+   * one and it jumps above the second; make them both `relative` and DOM order
+   * comes back.
+   *
+   * There is no offset here, and every absolutely placed plate inside a slide
+   * already has a nearer positioned ancestor, so it changes nothing else.
+   */
+  position: relative;
+
+  /*
+   * This slide's distance from the centre of the panel, in slide units: 0 while
+   * it is the one being held, growing as the reel moves past it.
+   *
+   * The loop writes ONE number, --reel-offset, on the rail. `EventsSlide`
+   * stamps each slide with its own --slide-i. Anything inside a slide that wants
+   * to move at its own rate derives from the subtraction below — the same
+   * arrangement `album-slot` uses against --ring-angle, and for the same reason:
+   * a derived value cannot drift out of step with the one it derives from,
+   * however many of them there are.
+   */
+  --slide-d: calc(var(--reel-offset, 0) - var(--slide-i, 0));
+
+  /*
+   * The same distance, from the DAMPED offset — what the floating layers ride.
+   *
+   * `--slide-d` stays as it is: it is the honest, un-lagged distance, and it is
+   * the value anything that must not trail the scroll should use.
+   *
+   * The nested fallback is load-bearing. Before the loop's first frame, and on
+   * any width where it never runs, `--reel-offset-float` is unset and this
+   * resolves to the instant offset — so the layers simply do not float rather
+   * than collapsing to zero and jumping into place on the first frame.
+   */
+  --slide-d-float: calc(var(--reel-offset-float, var(--reel-offset, 0)) - var(--slide-i, 0));
+}
+
+/*
+ * A frame that stops dead and lets the next one wipe across and cover it.
+ *
+ * The reel's version of the move `HomePage` makes at section scale, where a
+ * sticky ALBUMS stops and an opaque EVENTS rises over it. Authored per slide as
+ * `eaten` in `data/events.ts`; `EventsStrip` stamps the attribute.
+ *
+ * The rail travels exactly one slide width per unit of `--reel-offset` — every
+ * slide is `--events-slide-w`, and scrollbars are hidden site-wide so `100vw`
+ * and the panel's client width agree — so translating a slide by its own
+ * `--slide-d` cancels the rail precisely and it stands still. Not approximately:
+ * measured at 0, half and a whole slide width across the handover.
+ *
+ * The clamp bounds it to that ONE handover: nothing before the frame is centred,
+ * rising to a full slide width as the next frame arrives over it, then
+ * saturating. Saturating rather than releasing is deliberate — past the handover
+ * the frame sits exactly coincident with the one that ate it and rides off
+ * screen underneath, which is invisible, whereas releasing the hold would snap
+ * it a whole slide width in a single frame.
+ *
+ * No accumulator, so scrubbing back up retraces it exactly. That is the reel's
+ * one rule and this does not bend it: it is a pure function of `--reel-offset`.
+ */
+.events-slide[data-eaten] {
+  transform: translate3d(
+    calc(clamp(0, var(--slide-d), 1) * var(--events-slide-w)),
+    0,
+    0
+  );
+
+  /*
+   * And deliberately NO `will-change`, unlike `reel-layer`. Four of the six
+   * frames carry this, so it would ask the compositor for four screen-sized
+   * layers on top of the rail's — and `translate3d` already promotes without
+   * being told. Measured over a full scroll of the reel, with and without,
+   * twice: median 16.7ms and p95 17.6ms either way. It bought nothing and the
+   * memory is not free on the tablet widths where this runs and the device is
+   * weakest. `reel-layer` keeps its hint because those plates are small.
+   */
+}
+
+
+/*
+ * And the copy rides on while its frame is held, trailing a little behind it.
+ *
+ * `[data-eaten]` above stops the FRAME; this lets the words carry on, so they
+ * keep pace with the frame arriving over them rather than sliding out from under
+ * it, and `min()` parks them on the slide's left padding instead of carrying them
+ * off its edge. Then the incoming frame catches up and covers them, which is the
+ * point.
+ *
+ * It rides `--slide-d-float`, the DAMPED offset, while the frame's own hold rides
+ * the instant `--slide-d`. That difference is the whole effect: the copy lags the
+ * frame it sits on and settles, rather than tracking it rigidly — the same float
+ * the layers plates use, and the reason that follower exists. It costs nothing to
+ * borrow, because the follower CONVERGES: the moment scrolling stops the copy is
+ * exactly where the un-damped version would have put it, so it still parks on the
+ * pad and scrubbing back up still retraces. A copy that settles anywhere else
+ * means something has started accumulating.
+ *
+ * `--copy-travel` is that stopping distance: how far the copy's left edge starts
+ * from the slide's left padding. It defaults to 0, so a layout whose copy already
+ * sits on the left simply does not move — which is why the layers frame needs no
+ * opt-out. Keyed on the LAYOUT, not the slide, because the distance is a property
+ * of the layout: cover and video are a fixed `--events-text-w` against the right
+ * padding, measured against the live DOM rather than derived on paper — 922px at
+ * 1440, 482px at 820.
+ *
+ * `split` deliberately has none. It used to travel `50vw`, which took its copy off
+ * its flat panel and finished it over its own photograph — the one place in the
+ * reel where theme-inked copy crossed a picture, and it washed out in dark mode
+ * against that pale photo. Dropping the travel retired the problem rather than
+ * papering over it with a scrim.
+ *
+ * No `will-change`, for the reason the frame's own rule records.
+ */
+.events-slide[data-eaten] .reel-copy {
+  --copy-travel: 0px;
+
+  transform: translate3d(
+    calc(
+      -1 * min(clamp(0, var(--slide-d-float), 1) * var(--events-slide-w), var(--copy-travel))
+    ),
+    0,
+    0
+  );
+}
+
+.events-slide[data-eaten][data-kind='cover'] .reel-copy,
+.events-slide[data-eaten][data-kind='video'] .reel-copy {
+  --copy-travel: calc(100vw - 2 * var(--events-slide-pad) - var(--events-text-w));
+}
+
+/*
+ * A photograph floating over a slide's backdrop, drifting at its own rate.
+ *
+ * depth 0 moves with the slide, positive lags behind it, negative runs ahead.
+ * Layers sharing a depth move as one and read as a single flat sheet, so spread
+ * them.
+ */
+@utility reel-layer {
+  transform: translate3d(
+    calc(var(--slide-d-float, 0) * var(--depth, 0) * var(--reel-parallax-span)),
+    0,
+    0
+  );
+  will-change: transform;
+}
+
+/*
+ * The reel itself stays under reduced motion — it is scroll-linked, so the
+ * reader controls every pixel of it. Differential layer drift is the part that
+ * genuinely makes people ill, so that is the part that stops.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .reel-layer {
+    transform: none;
+  }
+}
+
+/*
+ * The veil over the layers slide's backdrop.
+ *
+ * A gradient, not a flat fill — see --surface-veil-* for why. It is also why
+ * this is not `bg-scrim`: that token belongs to the member modal and is far too
+ * strong to leave a photograph looking like one.
+ *
+ * `.reel-backdrop` is the sibling half of this arrangement. The backdrop plate
+ * carries it as a bare hook class, the way `.reel-copy` does, so the narrow
+ * fallback below has something to override the blanket `.bg-media` rule with —
+ * without it the backdrop flattens into the column and reads as a fourth
+ * photograph rather than the ground the other three sit on.
+ */
+@utility reel-veil {
+  background-image: linear-gradient(
+    to bottom,
+    var(--surface-veil-top),
+    var(--surface-veil-bottom)
+  );
+}
+
+/*
+ * The blurred ground under a contained photograph — off everywhere but a phone.
+ *
+ * `PhotoPlate` renders it whenever a caller passes `backdrop`, unconditionally,
+ * because whether it is WANTED is a width question and this file is where width
+ * questions are answered. On a wide screen there is nothing for it to fill: the
+ * cover slide really is a full screen there and `object-cover` covers it edge to
+ * edge with no letterbox, so the ground would never be seen. Keeping the switch
+ * here rather than in a `matchMedia` is also what stops a third copy of
+ * `STATIC_REEL_QUERY` appearing beside the two `hooks/viewport.ts` already owns.
+ *
+ * A bare hook class, like `.reel-copy` and `.reel-backdrop` above — nothing
+ * composes it, so it is not an `@utility`. Being unlayered is what lets it beat
+ * Tailwind's `object-cover` in the narrow block below without a specificity
+ * fight; the layered utility loses to any unlayered rule whatever its weight.
+ */
+.plate-backdrop {
+  display: none;
+}
+
+/*
+ * The copy's entry is not CSS any more.
+ *
+ * It used to be a staggered fall driven by `[data-active]`. Every block now
+ * types itself out word by word with each word decoding as it lands, watched
+ * into view by `useReveal` and clocked by `useTypewriter` — see
+ * `SlideCopyBlock`. `.reel-copy` survives as the group's hook for
+ * `reel-copy-over` and for the phone fallback's width.
+ */
+/*
+ * Copy laid straight over a photograph, with no scrim under it.
+ *
+ * It stops following the theme and takes a fixed light pair plus a soft shadow,
+ * because legibility here depends on the picture, not on the reader's mode. The
+ * shadow is doing real work: on a pale image the light text would otherwise
+ * vanish, and this is cheaper and less intrusive than putting a panel back.
+ */
+@utility reel-copy-over {
+  --copy-ink: var(--ink-over);
+  --copy-ink-muted: var(--ink-over-muted);
+
+  /*
+   * GridLabel resolves its colour through `--ink-label`, so redefining that
+   * here carries the eyebrow and the label over with the rest of the block.
+   * Without it the heading goes light and the two HUD lines stay theme-dark,
+   * which reads as a mistake rather than a choice.
+   */
+  --ink-label: var(--ink-over);
+
+  text-shadow: 0 1px var(--shadow-over-blur) var(--shadow-over);
+}
+
+/*
+ * The static fallback — and it is not optional.
+ *
+ * A pinned filmstrip several viewports tall does not work on a phone, so below
+ * 48rem the whole mechanism is unset: no track height, no pin, no transform.
+ * The frames become a plain vertical stack the page scrolls through normally.
+ *
+ * `prefers-reduced-motion` is deliberately NOT part of this query. The reel is
+ * scroll-linked — the reader controls every pixel and nothing plays on its own
+ * — so switching the section off for that preference silently served those
+ * users a different page. What it should flatten is `.reel-copy`'s transition,
+ * and the global `transition-duration: 0.01ms` rule already does.
+ *
+ * `useReel` watches this exact query string and stops driving when it matches.
+ * The two have to agree — change one and change the other.
+ */
+@media (width < 48rem) {
+  .reel-track {
+    height: auto;
+  }
+
+  .reel-panel {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+
+  .events-rail {
+    flex-direction: column;
+    align-items: stretch;
+    width: auto;
+    height: auto;
+    /* Less air above: the title no longer takes a screenful on its own. */
+    padding-block: 2.5rem 5rem;
+
+    /*
+     * No side padding, because the frames stack and eat each other here now: a
+     * gutter would show the section's ground down both edges for the whole
+     * stack, which is the vertical twin of the `gap: 0` note above. The inset
+     * the copy needs moves onto the copy; the photographs go edge to edge.
+     */
+    padding-inline: 0;
+
+    /*
+     * Spacing is a MARGIN between siblings, not the rail's `gap`. A gap is one
+     * value for every seam, and the whole point here is that the seam after the
+     * title is smaller than the rest.
+     */
+    gap: 0;
+
+    /* The hook clears the inline transform too; this is the belt to that brace. */
+    transform: none;
+    will-change: auto;
+  }
+
+  .events-slide {
+    flex-basis: auto;
+    width: auto;
+    height: auto;
+    min-height: 70vh;
+  }
+
+  /*
+   * The frames stack and eat each other, vertically.
+   *
+   * `eaten` already marks exactly the right ones, so the phone inherits the wide
+   * screen's semantics for free: the title is not marked and scrolls away
+   * normally (the one handover excluded there too), frames 01-04 hold in turn
+   * while the next scrolls up over them, and the last frame is not marked
+   * either, because nothing follows it to do the eating. That last omission also
+   * disposes of a height problem — frame 05 is the tallest thing in the section
+   * and is the one frame that never pins.
+   *
+   * `top` is the whole trick. A frame SHORTER than the screen leaves
+   * `100svh - h` positive, so `min()` picks 0 and it pins to the top. A frame
+   * TALLER than the screen leaves it negative, so the frame scrolls until its
+   * bottom reaches the bottom of the screen and pins THERE — every pixel of it
+   * has been seen before it holds. Without that half a tall frame pins its top
+   * and its foot is never reachable, and frames 02 and 03 are both taller than a
+   * short phone.
+   *
+   * `svh`, not `vh`, so the fit test uses the SMALL viewport: a frame that fits
+   * with the mobile toolbar showing fits once it hides. `--slide-h` comes from
+   * `useSlideHeights` — CSS has no unit for an element's own height — and
+   * defaults to 0px, so before the hook's first write this degrades to `top: 0`.
+   * The bare `top: 0` beneath is the same fallback for an engine without `svh`,
+   * which would otherwise drop the declaration and leave `top: auto`: sticky
+   * with no threshold, which does not stick at all and fails silently.
+   *
+   * The `[data-eaten]` selector outranks `@utility events-slide`'s
+   * `position: relative` on specificity (0,2,0 against 0,1,0), so this does not
+   * depend on source order — unlike the `albums-pin` / `.relative` collision.
+   */
+  .events-slide[data-eaten] {
+    position: sticky;
+    top: 0;
+    top: min(0px, calc(100svh - var(--slide-h, 0px)));
+
+    /* The stack is sticky, not transformed. This keeps the wide screen's hold
+       from leaking down, where `--reel-offset` is unset anyway. */
+    transform: none;
+  }
+
+  /*
+   * The seam has to close, or the eat stops reading as one surface: 4rem between
+   * two pinned frames slides a band of the section's ground between them. Same
+   * argument as `events-rail`'s `gap: 0`, one axis over.
+   *
+   * The title keeps its own smaller seam below, because it is not sticky and
+   * that one is ordinary scrolling.
+   */
+  .events-slide[data-eaten] + .events-slide {
+    margin-top: 0;
+  }
+
+  /* The inset the rail's padding used to give, now that the frames are full
+     bleed. Layouts that pad themselves with `--events-slide-pad` are unaffected. */
+  .events-slide .reel-copy {
+    padding-inline: var(--events-copy-pad);
+  }
+
+  /* Same brace: stacked, the copy blocks must not acquire a transform either. */
+  .events-slide[data-eaten] .reel-copy {
+    transform: none;
+  }
+
+  /*
+   * Except on frames 02 and 03, where the copy rides up as the frame is eaten.
+   *
+   * The phone's version of the travel frames 01 and 04 have on a wide screen,
+   * rotated: this stack eats from the BOTTOM, so the covering edge rises through
+   * the held frame and the words move up ahead of it, keeping pace until they
+   * reach the top of their own frame and are overtaken there. `useCopyRise`
+   * publishes the distance, damped; see it for why the eaten amount is read off
+   * the next frame's rect rather than from pin arithmetic.
+   *
+   * These two and no others because they are the only frames with anywhere to
+   * go: 01 and 04 carry their copy on the media band 32px from the top, and 05
+   * is never pinned. `--copy-rise` defaults to 0px, so a frame the hook has not
+   * written to yet, or that this rule does not name, has the identity transform.
+   *
+   * FOUR compound selectors against the reset's three, so this wins on
+   * specificity rather than on coming after it — deliberate, given how often a
+   * same-weight tie has bitten this file.
+   *
+   * Known cost, on 02 only: its copy is theme-inked and ends its travel ACROSS
+   * its own photograph, with no scrim and no `over` pair. That photo is pale, so
+   * it reads in light mode and washes out in dark — the same thing that got the
+   * desktop `split` travel deleted, accepted here deliberately rather than
+   * arrived at by accident. 03 is fine: its copy already carries `over`.
+   */
+  .events-slide[data-eaten][data-kind='split'] .reel-copy,
+  .events-slide[data-eaten][data-kind='layers'] .reel-copy {
+    transform: translate3d(0, calc(-1 * var(--copy-rise, 0px)), 0);
+  }
+
+  /*
+   * And 02 gets a halo for the trip, since it is the one that ends up on a
+   * picture with the theme's own ink.
+   *
+   * The same contact shadow frame 01 wears, mirrored: `--shadow-theme-over` is
+   * white in light mode behind that mode's dark ink, and dark in dark mode behind
+   * its near-white ink. A halo only does anything while it is OPPOSITE the ink,
+   * and this copy's ink flips with the theme, so the shadow has to as well —
+   * which is exactly why this token is re-declared for dark and `--shadow-over`,
+   * sitting under `reel-copy-over`'s fixed pair, is not.
+   *
+   * It is worn for the whole slide rather than faded in over the travel: a shadow
+   * appearing mid-move reads as a glitch, and on the flat panel it costs nothing
+   * visible, the ground there being the same value the halo is.
+   *
+   * 03 needs none — its copy carries `reel-copy-over` already.
+   */
+  .events-slide[data-kind='split'] .reel-copy {
+    text-shadow: 0 1px var(--shadow-over-blur) var(--shadow-theme-over);
+  }
+
+  .events-slide + .events-slide {
+    margin-top: 4rem;
+  }
+
+  /*
+   * The title stacked is a heading, a label and a rule — a few hundred pixels.
+   * Holding it to the 70vh every photo slide gets left most of a screen empty
+   * and put the first photograph a scroll away from the words introducing it.
+   */
+  .events-slide[data-kind='title'] {
+    min-height: 0;
+  }
+
+  .events-slide[data-kind='title'] + .events-slide {
+    margin-top: 1.5rem;
+  }
+
+  /*
+   * Absolute placement tuned for a 100vw slide means nothing in a column, so the
+   * layers slide's plates come out of their coordinates and back into flow. What
+   * they do NOT do is stack full width: see the layers block further down, which
+   * gives them half the column and alternating sides so they still read as
+   * photographs floating on the backdrop rather than a list of pictures.
+   */
+  .reel-layer {
+    position: static;
+    width: auto;
+    transform: none;
+  }
+
+  /*
+   * Every layout is a row of full-height parts on a wide screen. Stacked, a part
+   * has no height to size itself from, so the rows become columns and the plates
+   * go back to a plain block with an aspect ratio.
+   */
+  .events-slide > * {
+    height: auto;
+    min-height: inherit;
+  }
+
+  .events-slide .flex {
+    flex-wrap: wrap;
+    gap: 1.5rem;
+  }
+
+  .events-slide [class*='w-1/2'],
+  .events-slide [class*='w-['] {
+    width: 100%;
+  }
+
+  .events-slide .bg-media {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  /*
+   * The backdrop stays a backdrop.
+   *
+   * The blanket rule above catches every plate on the page, this one included,
+   * and flattening it turned the layers slide into four stacked photographs —
+   * with the first of them darkened by the veil while the other three, being
+   * later positioned elements, painted above it. It looked like one broken
+   * picture rather than a ground.
+   *
+   * `.events-slide .reel-backdrop` MATCHES the specificity of the rule above
+   * and comes after it, which is the entire reason the plate carries a hook
+   * class: `.reel-backdrop` alone loses the tie and nothing happens.
+   */
+  .events-slide .reel-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  /*
+   * And the three plates float over it, half the column and alternating sides —
+   * the phone translation of the desktop composition, where they are spread
+   * across the slide at three different depths.
+   *
+   * Left, left, centred — the first plate pulled in from its edge by
+   * `--events-layer-nudge` so the two left-hand ones sit at different distances
+   * from the column's edge rather than lining up as one block, and the last
+   * centred in the column.
+   *
+   * All three set their own side below, so the base rule's `margin-inline` only
+   * ever applies to a fourth plate someone adds later. It stays as that
+   * fallback: without it a new plate would be flush to the column's edge.
+   *
+   * `margin-inline` does the inset and the alignment in ONE declaration: `auto`
+   * first with a fixed end pushes a plate right, and the reverse parks it left.
+   * Two properties would need the other one resetting on every rule.
+   *
+   * The side is chosen by `data-layer`, the index `LayersSlide` stamps on each
+   * wrapper, rather than by `:nth-child`. The plates are the 3rd to 5th children
+   * of the slide — behind the backdrop and the veil — so a positional selector
+   * would silently swap sides the day anything is inserted before them.
+   */
+  .events-slide[data-kind='layers'] .reel-layer {
+    width: 62%;
+    margin-inline: auto var(--events-slide-pad);
+  }
+
+  .events-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
+    margin-inline: var(--events-slide-pad) auto;
+  }
+
+  /* `auto` both ends: centred in the column, whatever the plate's width is. */
+  .events-slide[data-kind='layers'] .reel-layer[data-layer='2'] {
+    margin-inline: auto;
+  }
+
+  /* Clear of the slide's top edge, then spaced from each other. */
+  .events-slide[data-kind='layers'] .reel-layer[data-layer='0'] {
+    margin-top: var(--events-slide-pad);
+    margin-inline: calc(var(--events-slide-pad) + var(--events-layer-nudge)) auto;
+  }
+
+  .events-slide[data-kind='layers'] .reel-layer + .reel-layer {
+    margin-top: 1.5rem;
+  }
+
+  /*
+   * The second plate sits further down than its siblings. It began as a fix —
+   * on the right at 1.5rem it covered the walking figure in the backdrop — and
+   * stayed after the sides were flipped, because the longer drop is what keeps
+   * the left-hand plate from reading as a continuation of the one above it.
+   *
+   * This rule HAS to come after the one above. Both are four class-level
+   * selectors, so nothing but source order separates them — and the other
+   * `[data-layer='1']` rule, the one setting `margin-inline`, is above it and
+   * would lose the tie. A `position: relative` offset would have left the third
+   * plate where it is and eaten the gap between them; a margin keeps the
+   * column's rhythm and costs only a little more slide height.
+   */
+  .events-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
+    margin-top: var(--events-layer-drop);
+  }
+
+  /*
+   * And the plates float here too, vertically.
+   *
+   * Deliberately NOT scoped to one slide kind: the float is an opt-in that any
+   * plate takes by carrying `reel-layer` and a `--depth`, exactly as it is on a
+   * wide screen. Frames 03 and 05 both do. The layout rules above stay scoped to
+   * `layers`, because a stacked column at 62% with alternating sides describes
+   * that slide's composition and nothing else's.
+   *
+   * There is no strip to ride at this width, so the input is the slide's own
+   * distance from the middle of the screen — `useLayerFloat` measures it, damps
+   * it, and writes one `--float-y` the plates inherit. Their differing `--depth`
+   * values give them different amplitudes, which is what keeps them from
+   * drifting as one sheet.
+   *
+   * `--float-y` defaults to 0, so with no hook running this is the identity
+   * transform and the plates sit exactly where the layout puts them.
+   */
+  .events-slide .reel-layer {
+    transform: translate3d(
+      0,
+      calc(var(--float-y, 0) * var(--depth, 0) * var(--reel-float-span)),
+      0
+    );
+    will-change: transform;
+  }
+
+  /*
+   * Reduced motion needs its own rule at this specificity.
+   *
+   * The global neutraliser is `.reel-layer { transform: none }` — one class, so
+   * the rule above outranks it whatever the source order, and the usual
+   * arrangement silently would not apply. The hook is the real switch (it never
+   * writes `--float-y` under the preference); this is the brace to that belt.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .events-slide .reel-layer {
+      transform: none;
+    }
+  }
+
+  /*
+   * The two full-bleed frames keep their composition on a phone: a landscape
+   * picture with the copy ON it, not a portrait crop with the copy underneath.
+   * The video is the easier of the two — 16:9 IS this band — and it needs the
+   * rules even more, since the blanket rule above would otherwise crop a
+   * widescreen frame to 4:5.
+   *
+   * It has to come after the blanket rules above and undo them one by one —
+   * they turn every layout's row into a column and force every plate portrait,
+   * which is right for the other four and wrong for this one. The slide takes
+   * its height from the picture's own ratio rather than the 70vh floor, so it
+   * stays a band rather than a screenful.
+   */
+  .events-slide[data-kind='cover'],
+  .events-slide[data-kind='video'] {
+    min-height: 0;
+  }
+
+  .events-slide[data-kind='cover'] > *,
+  .events-slide[data-kind='video'] > * {
+    min-height: 0;
+  }
+
+  .events-slide[data-kind='cover'] .bg-media,
+  .events-slide[data-kind='video'] .bg-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  /*
+   * `aspect-ratio` on the flex box that holds the copy is what gives the slide
+   * its height — the plate behind it is absolute and contributes none.
+   *
+   * It is a FLOOR rather than the height, and that is worth knowing. A box with
+   * a preferred aspect ratio and `overflow: visible` is floored by its
+   * min-content size, so the band is 16:9 only while the copy fits inside it;
+   * at phone width the copy is taller and the band is as tall as the words.
+   *
+   * Which means the photograph is sized by the text. Anything that changes the
+   * copy's height while it is on screen — a word decoding, a webfont landing —
+   * moves this box, and `object-cover` re-crops the picture behind it on every
+   * step. That read as the photograph zooming as the slide came into view, and
+   * it is why `ScrambleWords` holds each word's box through its decode.
+   */
+  .events-slide[data-kind='cover'] .flex,
+  .events-slide[data-kind='video'] .flex {
+    flex-wrap: nowrap;
+    aspect-ratio: 16 / 9;
+    height: auto;
+  }
+
+  /* The copy stays a column beside the picture's edge, not a full-width block. */
+  .events-slide[data-kind='video'] .reel-copy {
+    width: 62%;
+  }
+
+  /*
+   * Frame 01's column is wider than that, and the two are separate RULES rather
+   * than one selector with an override after it. At this width the pair would
+   * tie on specificity - `.events-slide[data-kind='x'] .reel-copy` scores the
+   * same either way - and this file has been bitten by a same-weight tie often
+   * enough that source order is not worth relying on when naming the two frames
+   * apart costs nothing.
+   *
+   * 62% left the body 154px and it ran to seven lines down the middle of the
+   * photograph; 88% sets it in four. The block being shorter is the point: the
+   * slide's height is floored by its copy, so a shorter block lets the 16:9 band
+   * bind sooner and the blurred letterbox shrinks back.
+   */
+  .events-slide[data-kind='cover'] .reel-copy {
+    width: 88%;
+  }
+
+  /*
+   * The heading breaks OUT of that column, so it sets on one row.
+   *
+   * 62% of a phone leaves 154px of text width, and `World Tour Launch` at
+   * `text-3xl` is ~261px on one line - so it stacked three deep and the block
+   * ran down over the subject of the photograph. Only the heading is widened;
+   * the eyebrow, the body and the label keep the column exactly as it was.
+   *
+   * A NEGATIVE inline-start margin is what does it, not `width: max-content`
+   * with `margin-inline-start: auto`. An auto margin resolves to 0 the moment
+   * the box is wider than its container, so the heading would overflow to the
+   * RIGHT, off the edge it is supposed to be locked to.
+   *
+   * `.reel-copy` is `text-right`, so the right edge never moves and only the
+   * left one travels. The calc reads as: span from the slide's own padding to
+   * the copy's right text edge. `100%` resolves against `.reel-copy`'s CONTENT
+   * box, which is why the copy's inset is subtracted once rather than twice.
+   *
+   * One line down to ~340px wide; narrower than that it wraps to two, which is
+   * a floor rather than a break. Above ~562px the column is already wide enough
+   * that this changes nothing. Frame 04 shares every other rule in this block
+   * and deliberately not this one.
+   *
+   * `margin-bottom` overrides `SlideCopyBlock`'s `mb-4`: with the title on one
+   * row and the body widened under it, 16px reads as the two touching.
+   */
+  .events-slide[data-kind='cover'] .reel-copy h3 {
+    margin-inline-start: calc(
+      -1 * (100vw - 2 * var(--events-slide-pad) - var(--events-copy-pad) - 100%)
+    );
+    margin-bottom: 5rem;
+  }
+
+  /*
+   * The whole picture, on a blurred copy of itself.
+   *
+   * Which follows directly from the floor above. The band is 16:9 only while the
+   * copy fits inside it, and at this width the copy is taller — so a COVERED
+   * photograph is scaled until it fills the band's height and loses its left and
+   * right edges. `contain` sizes it by WIDTH instead, which is the axis that
+   * matters here: the whole frame shows, and the slack moves to the top and
+   * bottom where the blurred duplicate absorbs it.
+   *
+   * The scale on the backdrop is not a zoom for its own sake — see
+   * `--plate-backdrop-scale` for why a blurred element has to overhang its box.
+   *
+   * `.plate-backdrop ~ .plate-photo` is what scopes this, and the sibling is
+   * deliberate. Keyed on `[data-kind='cover']` it would be a second place to
+   * remember; keyed on the ground actually being there, only a plate that HAS one
+   * is contained. So the blanket 4:5 crop the other four layouts rely on is
+   * untouched, `VideoPlate` — which shares every selector above — is untouched,
+   * and a future slide opts in by passing the prop rather than by editing here.
+   */
+  .plate-backdrop {
+    display: block;
+    filter: blur(var(--plate-backdrop-blur));
+    transform: scale(var(--plate-backdrop-scale));
+  }
+
+  .plate-backdrop ~ .plate-photo {
+    object-fit: contain;
+  }
+
+  .reel-copy {
+    width: 100%;
+  }
+
+}
+

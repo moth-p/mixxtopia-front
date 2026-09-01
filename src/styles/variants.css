@@ -1,0 +1,16 @@
+/* ==========================================================================
+   Custom variants
+   --------------------------------------------------------------------------
+   Two attribute-driven variants on <html>. Both exist so the page can re-skin
+   or reveal itself in CSS alone, with nothing in React re-rendering.
+   ========================================================================== */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * `loaded:` — true once the boot gate has lifted, i.e. once LoadingProvider has
+ * removed `data-loading` from <html>. The same idea as `dark` above: the page
+ * reveals itself in CSS off one attribute, so nothing re-renders. That matters
+ * here specifically because the hero owns the WebGL canvas.
+ */
+@custom-variant loaded (&:where(html:not([data-loading]) *));

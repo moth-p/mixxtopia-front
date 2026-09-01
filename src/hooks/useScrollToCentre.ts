@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react"
 import { chromeHeight, flowTop, prefersReducedMotion } from "@/hooks/viewport"
 
 /*
- * Motion constants live here rather than in `index.css` — the same split
+ * Motion constants live here rather than in `src/styles/` — the same split
  * `useCarousel.ts`, `useHideOnScroll.ts` and `flight/path.ts` use. Only
  * geometry is a CSS token.
  */
@@ -58,7 +58,7 @@ function centreTarget(element: HTMLElement): number {
  *
  * Used by the two "click a card, open its panel" flows. The scroll has to
  * *finish* first in both cases: `MembersSection` locks the page scroll the
- * instant its modal opens (`data-member-modal`, `index.css`), so a scroll
+ * instant its modal opens (`data-member-modal`, `styles/base.css`), so a scroll
  * started alongside the modal would be cancelled in the next frame.
  *
  * Settling is detected the way `useHideOnScroll` does it — an idle timer
@@ -132,7 +132,7 @@ export function useScrollToCentre() {
         done()
       }
 
-      // The JS option wins over the `scroll-behavior: auto` that `index.css`
+      // The JS option wins over the `scroll-behavior: auto` that `styles/base.css`
       // sets under `prefers-reduced-motion`, so the query has to be read here
       // or a reduced-motion user still gets a smooth glide.
       const reduced = prefersReducedMotion()

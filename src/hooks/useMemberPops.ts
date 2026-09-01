@@ -21,7 +21,7 @@ export interface Pop {
 }
 
 /*
- * Where a photo lands. Constants live here rather than in `index.css` — the
+ * Where a photo lands. Constants live here rather than in `src/styles/` — the
  * same split `useCarousel.ts` and `flight/path.ts` use: values JS chooses stay
  * in JS, and CSS keeps the ones it owns (the lifetime and the drawn size).
  *

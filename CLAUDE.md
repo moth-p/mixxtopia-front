@@ -21,14 +21,24 @@ behind a boot loading gate. There are no other routes — see `project-scope.md`
 > **Never put a colour value in a `.tsx` file.**
 
 All colour, spacing-chrome, typography, and motion values are CSS tokens in
-**`src/index.css`**. Components use Tailwind utilities generated from those tokens
+**`src/styles/`**. Components use Tailwind utilities generated from those tokens
 (`bg-page`, `text-ink`, `border-line`, `font-title`, `animate-glitch`, …).
 
 This project was refactored *out of* ~120 inline `style={{}}` props driven by two 33-key
 JavaScript colour objects. Do not reintroduce that pattern. If you need a new colour, add a
-token to `index.css` — both themes — and use the generated utility.
+token to `styles/tokens/light.css` **and** `styles/tokens/dark.css`, register it in
+`styles/tokens/registry.css`, and use the generated utility.
 
-`grep -rn "#[0-9a-fA-F]\{3,6\}" src/` should match **only `index.css`**.
+`grep -rn "#[0-9a-fA-F]\{3,6\}" src/` should match **only `src/styles/tokens/`**.
+
+**And the second half of that rule is newer: a FEATURE file declares no colour either.**
+`--shadow-theme-over` is the only token declared in both the light `:root` and
+`[data-theme='dark']`, and those two selectors **tie** on specificity (0,1,0) — source
+order is the only thing that breaks it. `tokens/dark.css` loads after `tokens/light.css`,
+so the dark value wins; move that light declaration into a feature file loading later and
+light mode's white halo would win in dark mode. So the reel's inks live in
+`tokens/light.css` under a "Copy over a photograph" banner, next to the note that says
+why, rather than beside the reel geometry they belong to by subject.
 
 **The submarine flies.** It is rendered from `App.tsx`, not from a section: a
 document-positioned layer whose transform and z-index are written from the render loop.
@@ -116,14 +126,14 @@ diagram deliberately does not.
 **The one exception**: `components/three/SubmarineCanvas.tsx` reads the `--model-*` tokens
 with `getComputedStyle`, because a WebGL light cannot consume a CSS custom property. It is
 the only component that subscribes to `useTheme()` and the only one a theme switch
-re-renders. The hex values still live only in `index.css`, so the grep invariant holds —
-keep it that way.
+re-renders. The hex values still live only in `styles/tokens/light.css` and its dark
+twin, so the grep invariant holds — keep it that way.
 
 ---
 
 ## Design system essentials
 
-Two layers, both in `src/index.css`:
+Two layers, split across `src/styles/tokens/`:
 
 ```css
 :root                { --surface-page: #f4f6ff; }   /* Layer 1: raw, light  */
@@ -138,7 +148,8 @@ Two layers, both in `src/index.css`:
 
 `tracking-copy` is **0.06em** — a whisper, against the HUD captions' `--tracking-label` (0.15em)
 and the titles' own tracking, which is what body text set at 0 read tight between. (This file
-said 0.02em for a long time; `index.css` has always been the authority, and it says 0.05.)
+said 0.02em for a long time; `styles/tokens/registry.css` has always been the authority, and it
+says 0.05.)
 
 **It now covers every `--font-body` text on the site bar two, and that is a reversal.** It used
 to sit on six prose call sites only, with CONCEPT's stat values, the boot log and `SysLogPanel`
@@ -189,11 +200,12 @@ presentation values.
 
 ### The dialogs rise on `animate-rise-in`, not `animate__fadeInUp`
 
-`MemberModal` and `AlbumPopover` open on a local keyframe (`riseIn` in `index.css`) that fades
-in over `--rise-dist` (1.5rem). It is deliberately **not** animate.css's `fadeInUp`, which
-translates `100%` of the element's *own* height — on a panel capped at `max-h-[80vh]` that is a
-launch from the bottom of the screen rather than an entrance. Don't "simplify" it back to the
-library class.
+`MemberModal` and `AlbumPopover` open on a local keyframe — `riseIn` in
+`styles/keyframes.css`, its two knobs in `styles/motion.css` — that fades in over
+`--rise-dist` (1.5rem). It is deliberately **not** animate.css's `fadeInUp`,
+which translates `100%` of the element's *own* height — on a panel capped at `max-h-[80vh]`
+that is a launch from the bottom of the screen rather than an entrance. Don't "simplify" it
+back to the library class.
 
 The `both` fill mode in the registration is load-bearing for the same reason `<Reveal>` drops
 `opacity-0` itself: `prefers-reduced-motion` cuts every animation to 0.01ms, so the panel has to
@@ -245,7 +257,19 @@ The signature corner brackets. Eight background gradients on **one** `::before` 
 ```
 src/
   App.tsx          ThemeProvider + Shell (page state, nav, main, footer)
-  index.css        ★ the entire design system
+  index.css        the barrel — @import lines and comments only. THE ORDER IS
+                   LOAD-BEARING; the header comment says which three pairs and why
+  styles/          ★ the entire design system
+    variants.css     the two @custom-variants (dark, loaded)
+    motion.css       cross-cutting motion knobs (animate.css's, --rise-*, --menu-*)
+    tokens/          brand.css · light.css · dark.css (Layer 1 raw values),
+                     chrome.css (nav/sectionbar/gotop geometry),
+                     registry.css (Layer 2 — the one @theme inline block)
+    keyframes.css    every @keyframes on the site
+    base.css         reset, html/body, hidden scrollbars, the global reduced-motion cut
+    utilities.css    grid-bg, wire-corners, marquee, rail-ticks, section-anchor, …
+    features/        albums.css · members.css · events.css · voyage.css — each owns
+                     its own geometry tokens AND the rules that consume them
   types.ts         shared types
   theme/           ThemeProvider.tsx, accent.ts (accentVar + slideTone)
   data/            ★ all copy — site.ts, members.ts, albums.ts, events.ts, voyage.ts,
@@ -332,7 +356,7 @@ Layering: `pages → sections → components → {data, theme, i18n, hooks, type
   control joins them at the bottom of the page — the go-to-top chip, also `z-50`; see
   **Back to top**.
 - **Chrome hides behind the boot gate.** Nav, section bar and footer are all `opacity-0`
-  until `loaded:` flips (see `index.css`'s `@custom-variant loaded`). Nav also carries
+  until `loaded:` flips (see `styles/variants.css`'s `@custom-variant loaded`). Nav also carries
   `invisible`, to stay out of the tab order while the loading screen is up; the section bar
   does not need it, because it renders inside `<main inert>` while the gate is down.
 - **Scrollbars are hidden globally** (`scrollbar-width: none`) — a deliberate design choice
@@ -343,7 +367,7 @@ Layering: `pages → sections → components → {data, theme, i18n, hooks, type
 ## Verification
 
 ```bash
-npm run lint:tokens # no colour value outside index.css — must exit 0
+npm run lint:tokens # no hex outside src/styles/tokens/ — must exit 0
 npm run typecheck   # tsc --noEmit, covering src/, e2e/ and the configs — must be clean
 npm test            # Vitest over the pure modules — must be green
 npm run build       # typechecks, then builds — must succeed
@@ -470,8 +494,8 @@ Five things a future change could easily break:
 `useHideOnScroll`'s anti-flicker is `DELTA_PX`: the flip happens only once the current
 direction has been sustained 8px from where that direction started, so a pixel of jitter or
 a trackpad rubber-band cannot blink the bar. Motion constants live in the hook, not in
-`index.css` — the same split `useCarousel.ts` and `flight/path.ts` use. Reduced motion needs
-no handling: `index.css` already forces `transition-duration: 0.01ms !important` globally,
+`src/styles/` — the same split `useCarousel.ts` and `flight/path.ts` use. Reduced motion needs
+no handling: `styles/base.css` already forces `transition-duration: 0.01ms !important` globally,
 which turns the slide into a snap.
 
 On phones the word labels are dropped and the numbers stand alone (`hidden sm:inline`); six
@@ -601,14 +625,14 @@ Six details are load-bearing:
   in at once.
 - **`opacity-0` is dropped at the same moment the animation is added**, rather than letting the
   animation raise it. Animate.css cuts its animations to 1 ms under `prefers-reduced-motion`
-  (and `index.css` does the same globally) — leaning on the keyframes would leave the copy
+  (and `styles/base.css` does the same globally) — leaning on the keyframes would leave the copy
   permanently invisible for those users. The hidden state being a plain `opacity-0` with no
   animation is also why the hook needs only a boolean: hidden and initial are the same thing, so
   the callback `IntersectionObserver` fires for every target on first observe writes `false` over
   `false` and renders nothing. No mount flash.
-- **Stagger is a slot, not a duration.** `delay={1|2|3}` maps to `animate__delay-{n}s`, which
-  resolves to a multiple of `--animate-delay`. The step is `0.12s`, set in `index.css`. No motion
-  numbers in `.tsx`.
+- - **Stagger is a slot, not a duration.** `delay={1|2|3}` maps to `animate__delay-{n}s`,
+  which resolves to a multiple of `--animate-delay`. The step is `0.12s`, set in
+  `styles/motion.css`. No motion numbers in `.tsx`.
 - **A stack of staggered panels shares one trigger — `<RevealGroup>`.** Observed individually,
   each CONCEPT panel waited for its *own* box to cross the line, so the second and third arrived a
   scroll-length after the first and read as catching up late: the stagger you saw was the scroll's,
@@ -668,7 +692,7 @@ reaches ~170px above it. `--album-lift` shifts the ring up by half that differen
 you actually see; without it the stage has to be ~100px taller and the ring sits low in its box —
 and at the wrong height the front card is clipped. `--album-lift` and `--album-stage-h` are both
 *derived* from `--album-radius`, `--album-tilt` and `--album-perspective`, so changing any of those
-means recomputing them from the formula in `index.css`.
+means recomputing them from the formula in `styles/features/albums.css`.
 
 Four things a future change could easily break:
 
@@ -681,7 +705,7 @@ Four things a future change could easily break:
   that window must not be followed by a popover for a card that has since turned away.
 - **The frame that finishes a snap must hand over to the drift.** `busy` is computed after the
   snap resolves for exactly this reason; reading it earlier parks the loop and freezes the ring.
-- **Motion constants live in the hook, not in `index.css`** — same split as `flight/path.ts`,
+- **Motion constants live in the hook, not in `src/styles/`** — same split as `flight/path.ts`,
   which owns the flight's tuning knobs. Only the ring's *geometry* (`--album-card-w`,
   `--album-card-h`, `--album-radius`, `--album-perspective`) is a CSS token. Reduced motion is
   therefore the hook's job (`matchMedia`), not a `motion-safe:` class.
@@ -714,7 +738,7 @@ area and *then* opens its panel. `useScrollToCentre.ts` owns the sequencing; bot
 pass an element and a callback.
 
 - **The order is forced on the members side.** `MembersSection` writes `data-member-modal` on
-  `<html>` the moment `selected` is set, and `index.css` turns that into `overflow-y: hidden`.
+  `<html>` the moment `selected` is set, and `styles/base.css` turns that into `overflow-y: hidden`.
   Set the state first and the scroll is cancelled in the next frame. `open()` must centre,
   then `setSelected` — never both at once.
 - **"Centre" means the middle of the area below `--chrome-h`,** not of `innerHeight`. The top
@@ -923,11 +947,11 @@ reads as a stack of wipes rather than a strip that slides.
 01 handover is the one place the reel still slides like a filmstrip; and the last frame has none
 because there is nothing after it to do the eating. Add a frame 06 and frame 05 wants the flag.
 Both absences are commented in the data. `EventsStrip` stamps `data-eaten`, and
-`index.css` does the rest: the rail travels exactly one slide width per unit of `--reel-offset`
-(every slide is `--events-slide-w`, and hidden scrollbars make `100vw` and the panel's client
-width agree), so translating the slide by `clamp(0, --slide-d, 1) * --events-slide-w` cancels the
-rail precisely and it stands still. Measured, not estimated: 0 at offset 2, half a slide at 2.5,
-a whole slide at 3.
+`styles/features/events.css` does the rest: the rail travels exactly one slide width per unit of
+`--reel-offset` (every slide is `--events-slide-w`, and hidden scrollbars make `100vw` and the
+panel's client width agree), so translating the slide by
+`clamp(0, --slide-d, 1) * --events-slide-w` cancels the rail precisely and it stands still.
+Measured, not estimated: 0 at offset 2, half a slide at 2.5, a whole slide at 3.
 
 The clamp bounds it to that one handover, and it **saturates rather than releases** — past the
 handover the frame sits exactly coincident with the one that ate it and rides off screen
@@ -1183,13 +1207,13 @@ between the words and the first photograph.
 **The static fallback is width-only, and that is deliberate.** Under `(width < 48rem)` the
 horizontal mechanism is unset — no track height, no panel pin, no transform — because a pinned
 filmstrip does not work on a phone. The frames stack VERTICALLY instead and eat each other the
-same way (below). `prefers-reduced-
-motion` is **not** in that query: the reel is scroll-linked, so the reader controls every
-pixel and nothing plays on its own. An earlier version did switch the section off for it,
-which silently served those users a different page. What the preference should flatten is
-`.reel-copy`'s transition, and the global `transition-duration: 0.01ms` rule already does.
-`useReel` watches the same query string; it is duplicated between the hook and `index.css`, so
-change one and change the other.
+same way (below). `prefers-reduced- motion` is **not** in that query: the reel is
+scroll-linked, so the reader controls every pixel and nothing plays on its own. An earlier
+version did switch the section off for it, which silently served those users a different page.
+What the preference should flatten is `.reel-copy`'s transition, and the global
+`transition-duration: 0.01ms` rule already does. `useReel` watches the same query string; it
+is duplicated between the hook and `styles/features/events.css`, so change one and change the
+other.
 
 **On a phone the frames stack and eat each other vertically, and `eaten` picks them.** Each
 `[data-eaten]` slide is `position: sticky`, so it holds while the next scrolls up over it — the
@@ -1299,8 +1323,9 @@ supposed to end with EVENTS.
 **The S is one full sine period, and the maths lives in TS while the amplitude lives in CSS**
 — `flight/path.ts`'s split, one layer down. `swayAt(i, count)` in `VoyageSection` spreads
 `sin(2πt)` across `count - 1` steps and stamps the result as a unitless `--voyage-x` in
--1..1; `index.css` multiplies it by `--voyage-sway`. So the first and last dolphin always
-land dead centre whatever `VOYAGE_POD` is set to, and changing the count needs no other edit.
+-1..1; `styles/features/voyage.css` multiplies it by `--voyage-sway`. So the first and last
+dolphin always land dead centre whatever `VOYAGE_POD` is set to, and changing the count needs
+no other edit.
 
 **Deliberately not CSS `sin()`.** Dividing by a `var()` inside `calc()` is the shakiest
 corner of trig support, and the failure mode is the whole declaration being dropped — all ten
@@ -1436,13 +1461,13 @@ it undoes. Verified 0.0px offset against the rail at 1440, 390 and 375. Anything
 site that centres tracked type has the same bug waiting in it.
 
 **The wordmark and marks arrive in turn, and reduced motion needs saying explicitly.** Each
-stamps `--icon-i` — `EventsStrip`'s `--slide-i` pattern — and `index.css` turns it into an
-`animation-delay` off `--voyage-icon-step`. The wordmark holds slot 0 and the marks follow at
-`index + 1`, and it is `SITE.wordmark` rather than a second spelling of the name. The global
-reduced-motion rule forces `animation-duration` to 0.01ms but says **nothing about
-`animation-delay`**, so without the explicit override they would still arrive one at a time,
-each instantly, over most of a second of waiting — motion's timing with its motion removed.
-They arrive together instead.
+stamps `--icon-i` — `EventsStrip`'s `--slide-i` pattern — and `styles/features/voyage.css`
+turns it into an `animation-delay` off `--voyage-icon-step`. The wordmark holds slot 0 and
+the marks follow at `index + 1`, and it is `SITE.wordmark` rather than a second spelling of
+the name. The global reduced-motion rule forces `animation-duration` to 0.01ms but says
+**nothing about `animation-delay`**, so without the explicit override they would still arrive
+one at a time, each instantly, over most of a second of waiting — motion's timing with its
+motion removed. They arrive together instead.
 
 **The departure blends off the BERTH attitude, not off the hero's.** `cubicPose` scores every
 leg with `launchBlend`, and `SubmarineCanvas` reads it as "ease off the pose it was parked in"
@@ -1528,8 +1553,9 @@ opening language **used to be English** on exactly the "authored copy" argument 
 changed on request, and the argument survives intact on `DEFAULT_LANG` where it belongs.
 
 `index.html`'s bootstrap holds `'zh-TW'` as a literal because no module has run at that point —
-the same unavoidable duplication `STATIC_REEL_QUERY` has against `index.css`. Change one and
-change the other, or the pre-paint script paints one language and React swaps to another.
+the same unavoidable duplication `STATIC_REEL_QUERY` has against `styles/features/events.css`.
+Change one and change the other, or the pre-paint script paints one language and React swaps to
+another.
 
 The control is a **drop menu** in the nav (`LangToggle`), beside the theme toggle: the trigger
 shows the current language and the panel lists all three. Only one label is ever in the bar,
@@ -1728,8 +1754,8 @@ not download rather than like a mistake in the markup.
   later is not silently slanted.
 
   The token itself is only the family name; weight and slant live at the call site. That is why
-  adding Medium Italic changed the `<link>` and two classNames, and nothing in `index.css` but
-  a comment.
+  adding Medium Italic changed the `<link>` and two classNames, and nothing in
+  `styles/tokens/registry.css` but a comment.
 
 Neco's shape is also load-bearing on the ALBUMS side: its ascenders rise *above* its own
 capitals, and the wordmark is set mixed-case, so it has descenders that the old all-caps pixel
@@ -1822,8 +1848,8 @@ initial bundle.
 
 Keep it at three without a concrete reason.
 
-The third dependency is **CSS only**: `animate.css` (4.x), imported at the top of `index.css`
-and used for the scroll reveals. It ships no JavaScript, so the rule above does not apply to it —
-it costs ~24 kB raw / ~3 kB gzipped in the single stylesheet after Lightning CSS minifies it.
-Its `--animate-duration` / `--animate-delay` knobs are re-declared as tokens in `index.css`, so
-the timings still live in one place.
+The third dependency is **CSS only**: `animate.css` (4.x), imported at the top of the `index.css`
+barrel and used for the scroll reveals. It ships no JavaScript, so the rule above does not apply
+to it — it costs ~24 kB raw / ~3 kB gzipped in the single stylesheet after Lightning CSS minifies
+it. Its `--animate-duration` / `--animate-delay` knobs are re-declared as tokens in
+`styles/motion.css`, so the timings still live in one place.

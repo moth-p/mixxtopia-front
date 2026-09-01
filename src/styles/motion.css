@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Motion knobs — the scroll reveals and the two entrances
+   --------------------------------------------------------------------------
+   Animate.css's own :root defaults are declared at its @import in index.css,
+   so this file, being later in the barrel's order, is what actually applies.
+   Feature-specific motion lives with its feature (members.css owns --pop-*,
+   voyage.css owns --voyage-leave-*); what is here is cross-cutting.
+   ========================================================================== */
+
+/*
+ * Animate.css knobs. The library reads these custom properties, and its
+ * own `:root` defaults (1s / 1s) are declared at the @import above — so this
+ * block, being later in source order, is what actually applies.
+ *
+ * The delay is a *stagger step*, not a second: `animate__delay-1s` resolves to
+ * `var(--animate-delay)` and `-2s` / `-3s` to multiples of it, which is how the
+ * three CONCEPT panels come up one after another. Motion values live here, not
+ * in the components — see <Reveal>.
+ */
+:root {
+  --animate-duration: 0.7s;
+  --animate-delay: 0.12s;
+
+  /*
+   * Travel for `riseIn`, the two dialogs' entrance. Deliberately short:
+   * animate.css's own fadeInUp moves 100% of the element's height, which on an
+   * 80vh modal is a launch rather than an entrance.
+   */
+  --rise-dist: 1.5rem;
+
+  /*
+   * And deliberately faster than --animate-duration, which is not shared here.
+   * 0.7s is tuned for the scroll reveals: those begin below the fold and have a
+   * scroll-length to play out in, so the copy has finished by the time you see
+   * it. A dialog opens on a click, in place, with the cursor already on it —
+   * the same 0.7s reads as lag between the click and the panel.
+   */
+  --rise-duration: 0.28s;
+
+  /*
+   * And the drop menu's entrance, which is NOT the rise pair above.
+   *
+   * `riseIn` travels 1.5rem UPWARD, which is a dialog arriving in the middle of
+   * the screen. The language menu hangs off the bottom edge of its own trigger,
+   * a few pixels tall and already under the cursor, so it comes DOWN and it
+   * comes a short way: 1.5rem here would start the panel most of its own height
+   * above where it lands, reading as a bounce rather than an opening.
+   */
+  --menu-dist: 0.4rem;
+
+  /*
+   * Slower than a hover and slower than the chevron's 200ms flip, so the panel
+   * is seen opening rather than found already open. Still well short of
+   * --animate-duration's 0.7s, which is paced for copy that begins below the
+   * fold; this is a control answering a click.
+   */
+  --menu-duration: 0.26s;
+}

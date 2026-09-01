@@ -4,10 +4,10 @@ import { ALBUMS_WORDMARK } from '@/data/site'
 /**
  * The DISCOGRAPHY wordmark, on the ring's axis rather than in a section header.
  *
- * `album-title` (index.css) is what does the work: it counter-rotates out of
- * the ring's own transform so the plane lands flat at Z = 0, which is what lets
- * `preserve-3d` sort the covers around it — front of the ring over the word,
- * back of the ring behind it.
+ * `album-title` (styles/features/albums.css) is what does the work: it
+ * counter-rotates out of the ring's own transform so the plane lands flat at Z
+ * = 0, which is what lets `preserve-3d` sort the covers around it — front of
+ * the ring over the word, back of the ring behind it.
  *
  * The <Reveal> is deliberately INSIDE the `album-title` box and never on it.
  * `animate__fadeInUp` writes `transform`, which on that box would overwrite the

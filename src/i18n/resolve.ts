@@ -21,9 +21,9 @@ export const DEFAULT_LANG: Lang = 'en'
  * `index.html`'s pre-paint bootstrap holds the same literal and cannot import
  * it — a module has not run yet at that point, which is the entire reason the
  * script is inline. So the value is duplicated on purpose, the same unavoidable
- * split `STATIC_REEL_QUERY` documents against `index.css`: change one and
- * change the other, or the bootstrap paints one language and React swaps to
- * another on mount.
+ * split `STATIC_REEL_QUERY` documents against `styles/features/events.css`:
+ * change one and change the other, or the bootstrap paints one language and
+ * React swaps to another on mount.
  */
 export const INITIAL_LANG: Lang = 'zh-TW'
 

@@ -1,0 +1,178 @@
+/* --------------------------------------------------------------------------
+   Layer 2 — Tailwind token registration
+   -------------------------------------------------------------------------- */
+@theme inline {
+  /* Colors -> bg-*, text-*, border-*, ring-*, from-*, ... */
+  --color-brand: var(--brand);
+  --color-brand-mid: var(--brand-mid);
+  --color-brand-light: var(--brand-light);
+
+  --color-page: var(--surface-page);
+  --color-alt: var(--surface-alt);
+  --color-card: var(--surface-card);
+  --color-card-alt: var(--surface-card-alt);
+  --color-card-deep: var(--surface-card-deep);
+  --color-nav: var(--surface-nav);
+  --color-media: var(--surface-media);
+
+  --color-overlay-strong: var(--overlay-strong);
+  --color-overlay: var(--overlay);
+  --color-overlay-soft: var(--overlay-soft);
+  --color-overlay-faint: var(--overlay-faint);
+  --color-scrim: var(--surface-scrim);
+
+  --color-ink: var(--ink);
+  --color-ink-brand: var(--ink-brand);
+  --color-disco: var(--ink-disco);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-label: var(--ink-label);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-ghost: var(--ink-ghost);
+
+  /*
+   * The INVERTED pair — a surface that opposes the page instead of sitting on
+   * it, and the ink that goes on top of it. Light mode gets a near-black block
+   * with near-white type; dark mode gets the same thing the other way up.
+   *
+   * No new colour values: both themes already declare --ink and --surface-page,
+   * so this is those two with their ROLES SWAPPED. The inversion is therefore
+   * automatic and cannot drift — retheme the page and the inverted block
+   * retheme with it, in the opposite direction, for free. Registering
+   * `var(--ink)` here rather than a raw hex is the same thing --color-ink does
+   * one group up; `@theme inline` is what keeps it live rather than snapshotting
+   * it at build time.
+   *
+   * There is deliberately no matching ink token: the ink that belongs on this
+   * block is the PAGE colour, and `--color-page` is already registered, so the
+   * pairing is `bg-inverse text-page`. Always use the two together — `bg-inverse`
+   * on its own leaves the page's own ink on a block of that ink, invisible in
+   * both themes.
+   *
+   * Registering an ink twin was tried and does not work: with `--color-inverse`
+   * present, Tailwind generates `bg-*` and `border-*` for a longer key that
+   * starts with it (`--color-inverse-ink` gives `bg-inverse-ink`) but silently
+   * generates NO `text-inverse-ink`. The class simply produces no rule, so the
+   * label inherits and vanishes into the fill. Verified against the build output.
+   */
+  --color-inverse: var(--ink);
+
+  --color-line: var(--line);
+  --color-line-nav: var(--line-nav);
+  --color-line-soft: var(--line-soft);
+  --color-line-muted: var(--line-muted);
+  --color-line-faint: var(--line-faint);
+
+  --color-section-num: var(--section-num);
+  --color-tab-active: var(--tab-active-bg);
+  --color-chip: var(--chip-bg);
+
+  /*
+   * Typography -> font-title, font-body
+   *
+   * Every stack below carries 'Noto Sans TC', 'Noto Sans KR' between the display
+   * face and the generic fallback, and their ORDER is load-bearing in one
+   * direction only: Noto Sans KR also contains Han glyphs, so KR-first would set
+   * Traditional Chinese in Korean Han forms. TC first, KR second, always.
+   *
+   * They are fallbacks, never the primary: per-character font matching walks the
+   * stack per glyph, so Latin still comes from Pixelify/Orbitron/Neco and only
+   * the CJK characters reach Noto. That is what lets one stack serve all three
+   * languages with no `[data-lang]` switching - and why English pays nothing,
+   * since Google serves these subsetted by unicode-range and a page rendering no
+   * CJK glyph downloads no CJK file.
+   */
+  --font-title: 'Pixelify Sans', 'Noto Sans TC', 'Noto Sans KR', ui-monospace, monospace;
+  --font-body: 'Orbitron', 'Noto Sans TC', 'Noto Sans KR', ui-monospace, monospace;
+  /*
+   * Fontshare's Array, loaded in index.html. Falls back to the title face.
+   *
+   * The ONE stack with no CJK fallback, deliberately: the marquee band is
+   * excluded from translation, so it never renders a CJK glyph. Adding one here
+   * would be dead weight that also implies the band is translatable.
+   */
+  --font-marquee: 'Array', 'Pixelify Sans', ui-monospace, monospace;
+  /*
+   * Fontshare's Neco, loaded in index.html - the ALBUMS wordmark, the EVENTS
+   * title and the EVENTS frame headings. Falls back to the title face.
+   *
+   * The family name is ALL this token carries; the weight and the slant stay
+   * utilities at the call site, which is why adding Medium Italic needed no
+   * change here at all - only another face in the URL.
+   *
+   * Exactly TWO faces are fetched, 501 (500 + italic) and 701 (700 + italic),
+   * so the WEIGHT CLASS at a call site is what picks between them: font-medium
+   * gets 500, font-bold gets 700. Omit it and weight matching resolves 400 to
+   * the nearer face, 500 - so a title that loses `font-bold` silently renders
+   * Medium, at the right family and the wrong weight. Pair this token with
+   * `italic` and one of the two, every time.
+   *
+   * It does NOT fall back to Pixelify Sans. An earlier note here said a missing
+   * class matched no @font-face and dropped to the fallback family; that was
+   * wrong, and wrong even when 701 was the only face - matching exhausts the
+   * faces within a family before it moves to the next family in the stack, so a
+   * bare `font-display` still rendered Neco. Both cases verified in a browser.
+   *
+   * `italic` selects nothing today, since both loaded faces are already italic.
+   * Keep it anyway: it states the intent, and it is what stops an upright face
+   * being silently slanted if one is ever added to the URL.
+   */
+  --font-display: 'Neco', 'Pixelify Sans', 'Noto Sans TC', 'Noto Sans KR', ui-monospace, monospace;
+
+
+  /* Tracking -> tracking-label, tracking-wordmark, ... */
+  /*
+   * Body copy, and the only one of these that is a whisper rather than a
+   * statement. The HUD captions around it run at --tracking-label (0.15em) and
+   * every title carries its own, so prose set at 0 read tight between them.
+   *
+   * It is applied at the call sites rather than as a base rule, and that is a
+   * containment decision rather than a taste one: `body` sets --font-body, so a
+   * letter-spacing beside it would be INHERITED by the Pixelify, Neco and Array
+   * display faces too - and several headings carry no tracking of their own
+   * (CONCEPT's `N`, the marquee band), so they would move silently. Opting in
+   * per call site cannot reach them, and it stays greppable.
+   *
+   * It now covers every --font-body text on the site except TWO, and the older
+   * exclusion list is gone rather than annotated: CONCEPT's stat values, the
+   * boot log and SysLogPanel were all held out for measured-box and
+   * machine-output reasons, and that was reversed on request. The section bar's
+   * six chips were never really on the list either - they run at 0.15em, wider
+   * than this, as do the other ~20 call sites that already carried tracking.
+   *
+   * The two that remain out are the MemberModal and AlbumPopover close buttons,
+   * and the reason is arithmetic rather than taste: letter-spacing is applied
+   * after EVERY character including the last, so a lone glyph in a centred box
+   * is pushed half a step off centre. That is the same bug SocialRail's wordmark
+   * documents and cancels with `-me-(--tracking-wordmark)`; a single close glyph
+   * has nothing to cancel it against, so it simply sits crooked.
+   *
+   * Keep it small. It is inherited by Han and Hangul as well as Latin, and CJK
+   * set loose reads as broken spacing rather than as generous type.
+   */
+  --tracking-copy: 0.06em;
+  --tracking-label: 0.15em;
+  --tracking-tag: 0.3em;
+  --tracking-badge: 0.4em;
+  --tracking-wordmark: 0.5em;
+  --tracking-tagline: 0.6em;
+
+  /* Shadows -> shadow-lift */
+  --shadow-lift: var(--lift-shadow);
+
+  /* Animations -> animate-* */
+  --animate-scanline: scanline 4s linear infinite;
+  --animate-blink: blink 1s step-end infinite;
+  --animate-glitch: glitch 6s ease-in-out infinite;
+  --animate-rotate-slow: rotateSlow 20s linear infinite;
+  --animate-rotate-reverse: rotateSlow 30s linear infinite reverse;
+  --animate-rotate-inner: rotateSlow 15s linear infinite reverse;
+  --animate-horz-scan: horzScan 3s linear infinite;
+  --animate-hint-down: hintDown 1.4s ease-in-out infinite;
+  --animate-rise-in: riseIn var(--rise-duration) ease-out both;
+  --animate-menu-in: menuIn var(--menu-duration) ease-out both;
+  --animate-voyage-leave: voyageLeave var(--voyage-leave-duration) ease-in forwards;
+  --animate-marquee: marqueeShift var(--marquee-duration) linear infinite;
+  --animate-member-pop: memberPop var(--pop-life) ease-out forwards;
+}
+

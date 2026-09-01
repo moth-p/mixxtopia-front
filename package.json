@@ -14,7 +14,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "lint:tokens": "! grep -rn \"#[0-9a-fA-F]\\{3,6\\}\" src/ | grep -v '^src/index.css:'",
+    "lint:tokens": "! grep -rn \"#[0-9a-fA-F]\\{3,6\\}\" src/ | grep -v '^src/styles/tokens/'",
     "preview": "vite preview",
     "format": "oxfmt"
   },

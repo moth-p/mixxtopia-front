@@ -102,9 +102,9 @@ export function GoTopButton({ visible }: { visible: boolean }) {
             two sit inside a 60px bar that gives them their presence, and this
             one floats alone over the page with nothing around it to be read
             against. Hence its own `--gotop-icon` rather than `--nav-icon` — the
-            size is a token either way, so it sits in `index.css` beside every
-            other chrome measurement. `<Icon>` defaults to 1em, which would track
-            the type instead.
+            size is a token either way, so it sits in `styles/tokens/chrome.css`
+            beside every other chrome measurement. `<Icon>` defaults to 1em,
+            which would track the type instead.
           */}
           <Icon
             icon={CHEVRON_UP_ICON}

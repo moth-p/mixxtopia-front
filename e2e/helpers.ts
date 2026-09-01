@@ -9,7 +9,7 @@ export function isPhone(projectName: string): boolean {
  * Wait for the boot gate to open.
  *
  * `LoadingProvider` deletes `data-loading` from <html> at the `reveal` phase,
- * which is also what `index.css`'s `loaded:` variant keys off - so this is the
+ * which is also what `styles/variants.css`'s `loaded:` variant keys off - so this is the
  * page's own signal that the gate is open, not a guess at its duration.
  *
  * Under `prefers-reduced-motion` the sequence runs on REDUCED_STEP_MS (120)

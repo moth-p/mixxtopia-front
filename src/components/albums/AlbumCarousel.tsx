@@ -33,8 +33,9 @@ const DRAG_THRESHOLD_PX = 4
  * turned away.
  *
  * Every card is reachable because the ring is tilted (see `--album-tilt` in
- * `index.css`): viewed head-on the far cards sit directly behind the near ones
- * and are completely covered, and no amount of event handling fixes that.
+ * `styles/features/albums.css`): viewed head-on the far cards sit directly
+ * behind the near ones and are completely covered, and no amount of event
+ * handling fixes that.
  *
  * There are no prev/next controls — navigation is clicking a card or dragging.
  * Arrow keys stay bound, because that is otherwise the only non-pointer way to
@@ -165,10 +166,11 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
       box owns the section's bottom margin and the hint beneath it.
 
       `mb-16` rather than the old `mb-20`, and that is a height budget rather
-      than taste: `index.css` drops the sticky pin below 800px of viewport
-      height, which leaves `800 - 108 (--chrome-h) = 692px` to fit into. The
-      hint costs about 31px (`mt-4` plus its line box) against 5px of headroom,
-      so the 16px comes back off a gap EVENTS rises over and no one sees.
+      than taste: `styles/features/albums.css` drops the sticky pin below 800px
+      of viewport height, which leaves `800 - 108 (--chrome-h) = 692px` to fit
+      into. The hint costs about 31px (`mt-4` plus its line box) against 5px of
+      headroom, so the 16px comes back off a gap EVENTS rises over and no one
+      sees.
     */
     <div className="mb-8 sm:mb-16">
       <div className="relative">

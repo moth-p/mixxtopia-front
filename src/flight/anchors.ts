@@ -63,9 +63,9 @@ function chromeHeight(): number {
  * the end of the page still gets a complete arrival, because progress reaches 1
  * at `maxScroll` either way. What it loses is the FRAMING — the marker ends up
  * lower in the viewport than DOCK_VIEWPORT_FRACTION asks for, by exactly the
- * amount that was clamped away. `--voyage-tail` in `index.css` is what buys the
- * BON VOYAGE pad enough page to be framed as intended, and it carries the
- * measurements.
+ * amount that was clamped away. `--voyage-tail` in `styles/features/voyage.css`
+ * is what buys the BON VOYAGE pad enough page to be framed as intended, and it
+ * carries the measurements.
  */
 function arrivalScroll(y: number, innerH: number): number {
   const chrome = chromeHeight()

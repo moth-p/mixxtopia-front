@@ -1,0 +1,12 @@
+/* --------------------------------------------------------------------------
+   Layer 1a — Brand constants (identical in both themes)
+   -------------------------------------------------------------------------- */
+:root {
+  --brand: #435bb4;
+  --brand-mid: #768ad6;
+  --brand-light: #b4c3f9;
+
+  /* Brand channel triplets, so alpha variants stay in one place. */
+  --brand-rgb: 67 91 180;
+  --brand-light-rgb: 180 195 249;
+}

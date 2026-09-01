@@ -1,0 +1,180 @@
+/* --------------------------------------------------------------------------
+   Layer 1b — Light theme (default)
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --surface-page: #f4f6ff;
+  --surface-alt: #eef1ff;
+  --surface-card: #dce8ff;
+  --surface-card-alt: #d5e2ff;
+  --surface-card-deep: #cfd9ff;
+  --surface-nav: rgb(244 246 255 / 0.96);
+  --surface-media: rgb(224 234 255 / 0.85);
+
+  /* Translucent overlays, strong -> faint */
+  --overlay-strong: rgb(244 246 255 / 0.94);
+  --overlay: rgb(255 255 255 / 0.78);
+  --overlay-soft: rgb(255 255 255 / 0.72);
+  --overlay-faint: rgb(255 255 255 / 0.6);
+
+  /*
+   * Modal backdrop. NOT one of the --overlay-* values above: those are panel
+   * FILLS, tinted towards the page so a panel reads as a raised surface. This
+   * one has to darken whatever is behind it in BOTH themes, so the member
+   * modal reads as separated from the page rather than pasted onto it.
+   */
+  --surface-scrim: rgb(6 12 28 / 0.55);
+
+  /*
+   * The veil over the EVENTS layers slide's backdrop, and deliberately NOT
+   * --surface-scrim: that one is the member modal's, where 55% is right, and
+   * this needs to leave a photograph readable as a photograph.
+   *
+   * Two stops of one colour because a FLAT veil cannot serve both things on
+   * that slide. The copy sits at its foot in `reel-copy-over`'s fixed light
+   * ink: strong enough to carry that ink and the picture is gone, light enough
+   * to show the picture and the white text lands on a pale ground at about
+   * 2.5:1. Heavy at the bottom where the words are, light across the top where
+   * the plates float, and both get what they need.
+   */
+  --surface-veil-top: rgb(6 12 28 / 0.18);
+  --surface-veil-bottom: rgb(6 12 28 / 0.66);
+
+  /* Text, brightest -> dimmest */
+  --ink: #080f28;
+  --ink-muted: #2d3d70;
+  --ink-label: #435bb4;
+  /*
+   * Brand-coloured ink that follows the theme. The --brand-* raws are
+   * theme-agnostic — declared once and never re-declared for dark — so this is
+   * the one place two of them are swapped BY theme, and that choice has to live
+   * in a token of its own rather than a `dark:` utility. The deep brand holds
+   * the light ground; --brand-light takes over below, where #435bb4 goes muddy
+   * on near-black.
+   */
+  --ink-brand: var(--brand);
+  /* The album ring's wordmark — an alias, so the swap stays in one place. */
+  --ink-disco: var(--ink-brand);
+  --ink-dim: rgb(var(--brand-rgb) / 0.5);
+  --ink-faint: #6070a0;
+  --ink-ghost: rgb(var(--brand-rgb) / 0.35);
+
+  /* Borders, strongest -> faintest */
+  --line-nav: rgb(var(--brand-rgb) / 0.28);
+  --line: rgb(var(--brand-rgb) / 0.22);
+  --line-soft: rgb(var(--brand-rgb) / 0.18);
+  --line-muted: rgb(var(--brand-rgb) / 0.14);
+  --line-faint: rgb(var(--brand-rgb) / 0.09);
+
+  /* Decorative */
+  --section-num: rgb(var(--brand-rgb) / 0.07);
+  --grid-1: rgb(var(--brand-rgb) / 0.07);
+  --grid-2: rgb(var(--brand-rgb) / 0.045);
+  --grid-3: rgb(var(--brand-rgb) / 0.09);
+  --tab-active-bg: rgb(var(--brand-rgb) / 0.12);
+  --chip-bg: rgb(var(--brand-rgb) / 0.06);
+
+  /* Effects */
+  --glow-title: 0 0 40px rgb(var(--brand-rgb) / 0.18);
+  --glow-mark: 0 0 40px rgb(var(--brand-rgb) / 0.2);
+  --lift-shadow: 0 8px 30px rgb(var(--brand-rgb) / 0.12);
+
+  /* Decorative opacities — dialled back in light mode for contrast */
+  --deco-ring: 0.15;
+  --deco-ring-soft: 0.1;
+  --deco-diamond: 0.08;
+  --deco-diamond-soft: 0.05;
+  --deco-crosshair: 0.07;
+
+  /* Where the boot log settles once decoded, so it reads as backdrop to the submarine. */
+  --log-dim: 0.18;
+
+  /*
+   * WebGL scene lighting for the hero submarine.
+   *
+   * These are the one set of colours read from JS: a WebGL light cannot consume
+   * a CSS custom property, so `SubmarineCanvas` resolves them with
+   * getComputedStyle and re-applies them on a theme swap. The hex still lives
+   * only here, which is what keeps the "no colour in a .tsx" rule intact.
+   */
+  --model-key: #ffffff;
+  --model-fill: #dce8ff;
+  --model-rim: var(--brand);
+  --model-ambient: #eef1ff;
+  --model-key-intensity: 2.4;
+  --model-rim-intensity: 1.6;
+  --model-ambient-intensity: 0.6;
+  --model-hemi-intensity: 1.2;
+
+  /* --------------------------------------------------------------------------
+     Copy over a photograph — the EVENTS reel's inks
+
+     These are events tokens by subject, and they live here rather than in
+     features/events.css for one reason: --shadow-theme-over below has a twin
+     under [data-theme='dark'], and `:root` and `[data-theme='dark']` TIE on
+     specificity (0,1,0). Source order breaks the tie. tokens/dark.css loads
+     after this file, so the dark twin wins — put this declaration in a feature
+     file that loads later and light mode's white halo would win in dark mode,
+     which is the exact failure the note on --shadow-theme-over warns about.
+
+     Hence the house rule: a feature file declares no colour.
+     -------------------------------------------------------------------------- */
+
+  /*
+   * Copy that sits ON a photograph, and so cannot follow the theme: a picture
+   * does not get lighter because the reader chose light mode. Declared here and
+   * deliberately NOT re-declared under [data-theme='dark'] — that omission is
+   * the point, not an oversight.
+   */
+  --ink-over: rgb(245 248 255 / 0.96);
+  --ink-over-muted: rgb(245 248 255 / 0.78);
+
+  /*
+   * The shadow under that copy, as two knobs rather than one.
+   *
+   * It is a CONTACT shadow, not a glow: the job is to put an edge on the
+   * letterforms so they separate from whatever is behind them. A wide, faint
+   * halo does the opposite - it spreads the same ink over so much area that no
+   * pixel of it is dark enough to read as an edge, and on a busy photograph the
+   * text goes soft rather than legible. So the blur is kept near the stroke and
+   * the alpha carries the contrast.
+   *
+   * Tighten the blur before raising the alpha. Past ~0.85 at a small radius the
+   * shadow stops being an edge and starts looking like a drop shadow stuck to
+   * the type — which is why the pair below sits AT that ceiling and took its
+   * last increment out of the radius instead. It was 6px/0.8 and read soft; the
+   * blur came in to 4px first, and only then did the alpha go to the ceiling.
+   * There is nothing left in this direction: anything harder wants a scrim, not
+   * a bigger number.
+   */
+  --shadow-over: rgb(2 6 16 / 0.85);
+  --shadow-over-blur: 4px;
+
+  /*
+   * And the same contact shadow for copy that keeps the THEME's ink over a
+   * photograph — frame 02, the one slide that does.
+   *
+   * This one IS re-declared for dark, unlike --shadow-over above, and the
+   * difference is the whole point rather than an inconsistency. That shadow sits
+   * under `reel-copy-over`'s FIXED light pair, so it is fixed too and stays
+   * dark. Frame 02's copy has no such pair: it starts on the slide's own panel,
+   * where it has to be the theme's ink to read at all, and only later travels
+   * over the picture. Its ink therefore flips with the theme, and a halo only
+   * works while it is OPPOSITE the ink — so this has to flip with it. Pin it and
+   * exactly one theme is legible.
+   *
+   * White here, behind light mode's dark ink; the dark twin is under
+   * [data-theme='dark'].
+   */
+  --shadow-theme-over: rgb(255 255 255 / 0.92);
+
+  /*
+   * What a copy block actually paints with. Defaults to the ordinary theme inks,
+   * so every layout that is NOT over a photograph is untouched; `reel-copy-over`
+   * swaps them for the pair above.
+   */
+  --copy-ink: var(--ink);
+  --copy-ink-muted: var(--ink-muted);
+}

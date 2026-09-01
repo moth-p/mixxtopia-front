@@ -26,9 +26,9 @@ export function ThemeToggle() {
         than after it.
 
         The size is a token (`--nav-icon`) rather than the `width`/`height` the
-        hand-drawn SVGs carried, so it sits in `index.css` beside every other
-        chrome measurement. `<Icon>` defaults to 1em, which would track the
-        button's 10px type instead.
+        hand-drawn SVGs carried, so it sits in `styles/tokens/chrome.css`
+        beside every other chrome measurement. `<Icon>` defaults to 1em, which
+        would track the button's 10px type instead.
       */}
       <Icon
         icon={isDark ? SUN_ICON : MOON_ICON}

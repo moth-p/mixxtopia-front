@@ -1,0 +1,318 @@
+/* --------------------------------------------------------------------------
+   Album carousel — geometry tokens
+
+   The ring's numbers live here rather than in the TSX, so the only thing the
+   component computes is each card's angle (i * 360/n). No colour is declared
+   in a feature file — see the note in tokens/light.css for why.
+   -------------------------------------------------------------------------- */
+:root {
+  /*
+   * Album carousel. The ring's geometry lives here rather than in the TSX, so
+   * the only number the component computes is each card's angle (i * 360/n),
+   * which is geometry rather than a design value.
+   *
+   * --album-radius is how far each card sits from the ring's centre; widen it
+   * if the discography grows past ~10 entries and the cards start to overlap.
+   */
+  --album-card-w: 180px;
+  --album-card-h: 180px;
+  --album-radius: 400px;
+  --album-perspective: 1500px;
+
+  /*
+   * The wordmark sitting on the ring's axis. Clamped rather than stepped at a
+   * breakpoint because the ring itself shrinks at one (see the media query
+   * further down) and the two need to shrink together - a fixed size that fits
+   * the 400px ring buries the 220px one.
+   *
+   * The CEILING is not a taste call, it is a fit. `album-stage` is
+   * `overflow: hidden`, and the usable band is from its clip edge down to the
+   * top of the front cover: 206px wide-screen, 114px on a phone (measured).
+   * Two lines at `leading-[1]` is a box of exactly 2 x this token, so 6rem
+   * leaves ~6px top and ~8px bottom and 6.5rem does not fit at all - at 6.5rem
+   * the box overhung the clip edge by 2px.
+   *
+   * Fit the BOX, not the ink. Neco's own ink happens to sit ~13px inside its
+   * line box at the top, which is enough to hide a box that overhangs - until
+   * `font-display: swap` paints the Pixelify fallback first, whose caps fill
+   * the box, and the top of the word is visibly sliced during the swap.
+   */
+  --album-title-size: clamp(3rem, 8vw, 6rem);
+
+  /*
+   * How far ABOVE the ring's axis the wordmark sits. On the axis the near cover
+   * buries its lower half: that cover's top edge is only 45px below the axis,
+   * while the word reaches further than that either side of it.
+   *   front = P / (P - r*cos t)            = 1500 / 1119.6 = 1.340
+   *   top   = front * (r*|sin t| - h/2)    = 1.340 * 33.6  = 45px below axis
+   *   half  = --album-title-size * leading = 96 * 1.0      = 96px
+   *   rise  = half - top                   = 51px
+   * Derived from the same four knobs as --album-lift, so it is re-derived at
+   * the narrow breakpoint below rather than carried over.
+   *
+   * That sum is a FLOOR, not the answer - it is where the line BOX ends, and
+   * the value here is 80px, measured against the rendered front cover with the
+   * ring held at 0deg. The gap is the descenders. All-caps pixel type stopped
+   * well short of the box's bottom, so the derived value cleared it; Neco set
+   * in mixed case puts the tails of `p` and `y` right down on that edge, and at
+   * the derived value the front cover cut straight through them.
+   *
+   * 80px is the CENTRING of the box in the 206px band described on
+   * --album-title-size: ~6px above the stage's clip edge, ~8px below to the
+   * front cover. Both ends are tight, so this token and that one move together.
+   *
+   * The LEADING in that third line is AlbumRingTitle's `leading-[1]`, so the two
+   * move together: loosen the leading and this grows with it. It went 0.85 -> 1
+   * with the move to Neco, whose ascenders overshoot its own capitals.
+   *
+   * Covers swinging PAST the word are still meant to cross it - that is what the
+   * preserve-3d sort is for. It is the centre cover parked under the wordmark
+   * that has to clear.
+   */
+  --album-title-rise: 96px;
+
+  /*
+   * NEGATIVE tilts the ring so you look DOWN on it: the near card drops low on
+   * screen and the far card rides high. A positive value tips it the other way
+   * and looks wrong. That vertical spread — 2 * radius * sin(tilt), about
+   * 250px here — is what stops the front card covering the back one, which is
+   * the whole reason every card is clickable.
+   */
+  --album-tilt: -18deg;
+
+  /*
+   * The ring is bottom-heavy: the front card is both lower on screen AND
+   * scaled up by perspective, so it reaches 286px below the axis while the far
+   * side only reaches 170px above it. Lifting by half that difference centres
+   * what you actually see, which is what lets the stage be 480px rather than
+   * the ~580px it would need with the ring left on centre — and stops the
+   * front card being clipped, which it was at 520px.
+   *
+   * Derived from --album-radius, --album-tilt, --album-perspective AND
+   * --album-card-h. Change any of those and these need recomputing:
+   *   E     = r * |sin(tilt)| + h/2 = 400 * 0.30902 + 90 = 213.6
+   *   z     = r * cos(tilt)         = 400 * 0.95106      = 380.4
+   *   front = P / (P - z)           = 1500 / 1119.6      = 1.340
+   *   back  = P / (P + z)           = 1500 / 1880.4      = 0.798
+   *   lift  = E * (front - back) / 2                     = 58px
+   *   stage = E * (front + back) = 457px                 -> 480px with headroom
+   */
+  --album-lift: 58px;
+  --album-stage-h: 480px;
+}
+
+
+/*
+ * Phones. The ring keeps its tilt — and so its whole character — but shrinks.
+ * At desktop scale the widest cards sit 400px off the centre of a stage only
+ * ~327px wide, so `overflow-hidden` clipped most of the ring away and all you
+ * ever saw was one oversized front cover.
+ *
+ * The radius drops proportionally further than the card (220/400 against
+ * 120/180) to pull the ring in tighter on a narrow stage. The floor on that is
+ * rim overlap: neighbours sit 2 * r * sin(step/2) apart, which at nine cards
+ * and r = 220 is ~150px against a 120px card — still a clear gap.
+ *
+ * --album-lift and --album-stage-h are DERIVED from the four above, by the
+ * formula in the block above this one:
+ *   E     = r * |sin(tilt)| + h/2 = 220 * 0.30902 + 60 = 128.0
+ *   z     = r * cos(tilt)         = 220 * 0.95106      = 209.2
+ *   front = P / (P - z)           = 900 / 690.8        = 1.303
+ *   back  = P / (P + z)           = 900 / 1109.2       = 0.811
+ *   lift  = E * (front - back) / 2                     = 31px
+ *   stage = E * (front + back) = 271px                 -> 288px with headroom
+ *
+ * --album-title-rise likewise, against the smaller card and the clamp's floor:
+ *   top   = front * (r*|sin t| - h/2) = 1.303 * 8.0    = 10px below axis
+ *   half  = 48 * 1.0 (the 3rem clamp floor, x leading) = 48px
+ *   rise  = half - top                                 = 38px  -> 60px measured
+ *
+ * Same fit as the :root value above, against a much tighter band: the phone
+ * stage gives only 114px between its clip edge and the front cover, so the
+ * 96px box of two 48px lines leaves ~5px above and ~12px below. That is why
+ * the clamp FLOOR came down to 3rem - at the old 4rem the box was 128px and
+ * could not fit the band at any rise.
+ *
+ * That `half` used to read `36 * 0.85 = 31px`, against a 2.25rem floor the
+ * clamp has not had for some time - so the old 24px was ~40px short and the
+ * front cover buried the bottom of the wordmark on every phone. Corrected here
+ * rather than carried forward, since the leading change forced the line to be
+ * redone anyway. If --album-title-size's FLOOR moves, this is the number that
+ * follows it; the ceiling drives the one in the :root block above.
+ */
+@media (width < 40rem) {
+  :root {
+    --album-card-w: 120px;
+    --album-card-h: 120px;
+    --album-radius: 220px;
+    --album-perspective: 900px;
+
+    --album-lift: 31px;
+    --album-stage-h: 288px;
+    --album-title-rise: 60px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Album carousel — the 3D ring
+   --------------------------------------------------------------------------
+   `--ring-angle` is the entire state, written to `album-ring` from the rAF
+   loop in `hooks/useCarousel.ts`. The ring's rotation and every card's
+   billboard counter-rotation both derive from that one number, so they cannot
+   fall out of sync.
+
+   This is why the rotation is not a keyframe animation: CSS `calc()` cannot
+   reference an animating transform, so a keyframed ring would leave no way to
+   express the counter-rotation that keeps the covers facing the viewer.
+   -------------------------------------------------------------------------- */
+
+@utility album-stage {
+  height: var(--album-stage-h);
+  perspective: var(--album-perspective);
+  /*
+   * Horizontal drag spins the ring, vertical still scrolls the page. Without
+   * this a touch drag either scrolls instead of spinning, or locks scrolling.
+   */
+  touch-action: pan-y;
+}
+
+@utility album-ring {
+  position: relative;
+  transform-style: preserve-3d;
+  transform:
+    translateY(calc(-1 * var(--album-lift)))
+    rotateX(var(--album-tilt))
+    rotateY(var(--ring-angle, 0deg));
+  /*
+   * Deliberately no `transition` — the loop writes this property every frame,
+   * and a transition would lag one behind and fight it. Easing is the loop's.
+   */
+}
+
+/*
+ * Centred on the ring's axis, swung out to the rim, then spun back in place to
+ * face the camera. The last two terms undo, in order, the ring's spin plus the
+ * card's own placement, and then the ring's tilt — which is what keeps every
+ * cover square-on to the viewer instead of tangent to the ring and leaning.
+ *
+ * The pair has to match `album-ring` exactly: the rotations collapse to
+ * identity only because each term there has its inverse here. Change the ring
+ * and this changes with it, or the covers start to lean.
+ */
+@utility album-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--album-card-w);
+  height: var(--album-card-h);
+  margin-top: calc(var(--album-card-h) / -2);
+  margin-left: calc(var(--album-card-w) / -2);
+  transform:
+    rotateY(var(--card-angle, 0deg))
+    translateZ(var(--album-radius))
+    rotateY(calc(-1 * (var(--card-angle, 0deg) + var(--ring-angle, 0deg))))
+    rotateX(calc(-1 * var(--album-tilt)));
+}
+
+/*
+ * The DISCOGRAPHY wordmark, on the ring's axis rather than above the section.
+ *
+ * `inset: 0` makes this box the ring's own, so its transform-origin IS the
+ * ring's centre. The two rotations are the inverses of the ring's, in reverse
+ * order, and with no translateZ the whole chain collapses to a pure translate:
+ *
+ *   translateY(-lift) . rotateX(t) . rotateY(a) . rotateY(-a) . rotateX(-t)
+ *     == translateY(-lift)
+ *
+ * So the plane ends up exactly parallel to the screen at Z = 0, with zero
+ * extent in Z. Every card is a billboarded plane parallel to it, and
+ * `preserve-3d` sorts parallel planes by depth — which is what makes the covers
+ * at the front of the ring paint OVER the word and the ones at the back paint
+ * behind it, with no z-index and nothing written per frame. `--ring-angle`
+ * inherits from `album-ring`, so it tracks the spin for free.
+ *
+ * The same "every term has its inverse" argument `album-slot` rests on: get the
+ * order backwards and the word leans instead of facing the camera.
+ *
+ * `--album-title-rise` lifts the word clear of the near cover, and its
+ * translateY is LAST for the same reason. By that point the rotations have
+ * already cancelled the ring's own, so the translate happens in screen space
+ * and the chain stays a pure vertical translation at Z = 0:
+ *
+ *   T(-lift) . Rx(t) . Ry(a) . Ry(-a) . Rx(-t) . T(-rise) == T(-(lift + rise))
+ *
+ * Put it FIRST and it lands inside the ring's rotations instead, moving along
+ * the ring's tilted, spinning Y axis — an axis with a Z component that varies
+ * with --ring-angle. The word would then drift towards and away from the camera
+ * as the ring turns and the occlusion would flicker, which reads as a bug in
+ * the depth sorting rather than a misplaced transform term.
+ *
+ * Deliberately NOT `transform-style: preserve-3d` — the subtree has to flatten
+ * into this plane. That is also what makes the reveal's leftover transform
+ * harmless (see AlbumRingTitle).
+ *
+ * `pointer-events: none` or this plane, which covers the whole stage, swallows
+ * every drag and card click meant for the ring beneath it.
+ */
+@utility album-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform:
+    rotateY(calc(-1 * var(--ring-angle, 0deg)))
+    rotateX(calc(-1 * var(--album-tilt)))
+    translateY(calc(-1 * var(--album-title-rise)));
+  pointer-events: none;
+  font-size: var(--album-title-size);
+}
+
+/*
+ * The track list can outrun its box, and scrollbars are hidden site-wide — so
+ * fade the last rows out to show there is more below.
+ *
+ * The stop is the KEYWORD `black`, not the three-digit hex it used to be, and
+ * that is not a style preference. A mask stop is an opacity channel rather than
+ * a design colour, but `lint:tokens` cannot tell the two apart — it confines
+ * every hex literal to styles/tokens/, and this file is not one of them. The
+ * keyword computes to exactly the same value and keeps the invariant honest.
+ * Do not "tidy" it back into hex; the lint will fail, and rightly.
+ */
+@utility track-fade {
+  mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent 100%);
+}
+
+/*
+ * ALBUMS pins so EVENTS can rise over it. Bounded by the wrapper HomePage puts
+ * around the pair, so it releases at the end of EVENTS rather than sticking
+ * for the rest of the document.
+ *
+ * A sticky box taller than its viewport slot pins its top and hides its bottom,
+ * and the album ring is ~700px before padding — so on a short viewport the pin
+ * is dropped entirely rather than clipping the carousel. The effect is a
+ * flourish; being able to see the discography is not.
+ */
+@utility albums-pin {
+  position: sticky;
+  top: var(--chrome-h);
+}
+
+/*
+ * `top: auto` here is load-bearing, not tidying. `albums-pin` sets BOTH
+ * `position: sticky` and `top: var(--chrome-h)`; switching only the position
+ * leaves that `top` in force, and on a relative element it is an OFFSET rather
+ * than a sticky threshold — the section slides 108px down its own flow position and
+ * the wrapper shows through above it as a blank band. That is what this looked
+ * like on every phone.
+ *
+ * And `relative` rather than `static`: `z-index` applies only to positioned
+ * elements, so `static` would throw away the stacking context the section's
+ * `z-0` creates, and things inside ALBUMS could paint above EVENTS again.
+ */
+@media (height < 800px) {
+  .albums-pin {
+    position: relative;
+    top: auto;
+  }
+}
+

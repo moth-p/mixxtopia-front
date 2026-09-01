@@ -20,9 +20,10 @@ import type { EventsPhoto, SlideCopy } from '@/types'
  * `backdrop` is for the phone, where this stops being a full screen. The band's
  * 16:9 is a FLOOR — the copy is taller than it at that width — so a covered
  * photograph is scaled until it fills the height and loses its left and right
- * edges. Narrow rules in `index.css` contain it instead and let the blurred
- * duplicate absorb the slack above and below. The prop only offers the ground;
- * the width decides whether it is used, which is why there is no matchMedia here.
+ * edges. Narrow rules in `styles/features/events.css` contain it instead and let
+ * the blurred duplicate absorb the slack above and below. The prop only offers
+ * the ground; the width decides whether it is used, which is why there is no
+ * matchMedia here.
  *
  * `VideoSlide` shares every one of this slide's narrow rules but renders
  * `VideoPlate`, so keying the mechanism off this prop rather than off

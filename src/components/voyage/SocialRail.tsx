@@ -14,13 +14,14 @@ import type { CSSProperties } from "react"
  *
  * `animate-rise-in` is the dialogs' keyframe, chosen over a plain fade because
  * its `both` fill mode is what makes it safe under `prefers-reduced-motion`:
- * `index.css` cuts every animation to 0.01ms globally, so anything relying on
+ * `styles/base.css` cuts every animation to 0.01ms globally, so anything relying on
  * the keyframe to raise its own opacity would simply never appear for those
  * readers. It lands on the `to` state instead.
  *
  * The stagger is a stamped index, not a class per position — the same shape
- * `EventsStrip` uses for `--slide-i` — so the step lives in `index.css` with
- * every other motion value and adding a fifth link needs no new CSS.
+ * `EventsStrip` uses for `--slide-i` — so the step lives in
+ * `styles/features/voyage.css` with every other motion value and adding a
+ * fifth link needs no new CSS.
  *
  * **This mounts only after the dock has finished leaving**, so every delay here
  * is measured from the moment the bay is empty rather than from the click. That

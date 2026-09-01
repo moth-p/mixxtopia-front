@@ -19,7 +19,7 @@ function loadGsap() {
 }
 
 /**
- * The glyphs the decode churns through. A motion value, but not one `index.css`
+ * The glyphs the decode churns through. A motion value, but not one `src/styles/`
  * can hold — only JS reads it, and no CSS custom property can feed a GSAP tween.
  * Deliberately letter-free, so a half-finished scramble never reads as a word.
  */
@@ -68,7 +68,7 @@ export function ScrambleText({
     const el = ref.current
     if (!el || !active) return
 
-    // index.css neutralises CSS animation and transition under reduced motion,
+    // styles/base.css neutralises CSS animation and transition under reduced motion,
     // but a GSAP tween is JS and walks straight past that rule — so check it
     // explicitly, as SubmarineCanvas does for its spin.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return

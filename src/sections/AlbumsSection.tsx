@@ -10,9 +10,10 @@ export function AlbumsSection() {
 
       `py-12` rather than `py-20` because a sticky box taller than its viewport
       slot pins its top and hides its bottom — the 480px stage has to fit inside
-      `calc(100vh - var(--chrome-h))`. Where it cannot, `index.css` drops the
-      pin outright rather than clipping the carousel. Dropping the old header
-      freed ~200px here, so this has more headroom than it used to, not less.
+      `calc(100vh - var(--chrome-h))`. Where it cannot,
+      `styles/features/albums.css` drops the pin outright rather than clipping
+      the carousel. Dropping the old header freed ~200px here, so this has more
+      headroom than it used to, not less.
 
       `z-0` creates a stacking context. Nothing inside this section can paint
       above EVENTS any more; the nav (z-50), section bar (z-40) and member

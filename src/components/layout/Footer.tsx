@@ -24,10 +24,11 @@ export function Footer() {
 
   /*
    * Publish this box's own height as `--footer-h`, which `--gotop-lift` in
-   * `index.css` turns into the chip's bottom offset. CSS has no unit for an
-   * element's own height — the wall `--slide-h` and `useSlideHeights` hit one
-   * section up — and without it a `fixed` chip sits ON the footer at the bottom
-   * of the page, which is the only place it is ever shown.
+   * `styles/tokens/chrome.css` turns into the chip's bottom offset. CSS has no
+   * unit for an element's own height — the wall `--slide-h` and
+   * `useSlideHeights` hit one section up — and without it a `fixed` chip sits
+   * ON the footer at the bottom of the page, which is the only place it is ever
+   * shown.
    *
    * On <html>, beside `data-theme` and `data-loading`, because the chip is a
    * sibling of this element rather than a child and so inherits nothing from

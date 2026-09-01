@@ -9,10 +9,11 @@ import type { Member } from '@/types'
  * One photograph in flight.
  *
  * It mounts unarmed and starts nothing. `decode()` resolves once the bitmap is
- * ready to paint, and only then does `data-armed` let `index.css` hand it to
- * `memberPop` — which is what stops the rise juddering on a phone. The utility's
- * comment has the two mechanisms; the short version is that a photo animating
- * around a picture that has not arrived yet is animating around the wrong width.
+ * ready to paint, and only then does `data-armed` let
+ * `styles/features/members.css` hand it to `memberPop` — which is what stops the
+ * rise juddering on a phone. The utility's comment has the two mechanisms; the
+ * short version is that a photo animating around a picture that has not arrived
+ * yet is animating around the wrong width.
  *
  * BOTH settlements arm it. `decode()` rejects when the file is missing or
  * corrupt, and a pop that never animates never fires `animationend`, so it would
@@ -86,8 +87,8 @@ function MemberPop({ member, pop, onRetire }: {
  *
  * Each click pops one of the member's seven photos up over the panel, where it
  * bounces, holds, then fades and frees its slot. `useMemberPops` owns which
- * photo and where; `index.css`'s `member-pop` owns how it moves; `MemberPop`
- * above owns only when it is allowed to start.
+ * photo and where; `styles/features/members.css`'s `member-pop` owns how it
+ * moves; `MemberPop` above owns only when it is allowed to start.
  *
  * This renders INSIDE the dialog root, after the panel — which is what puts the
  * button below the modal on screen and, more importantly, inside the modal's
@@ -145,14 +146,15 @@ export function MemberPops({ member }: { member: Member }) {
         It stays focusable and `pop()` no-ops on its own.
 
         The colours are plain and static, and they are the INVERTED pair: the
-        button is a near-black block with near-white type in light mode and
-        exactly the other way up in dark mode, so it opposes the panel it sits on
-        instead of blending into it. `bg-inverse` and `text-page` are two halves of
-        one thing and must move together: the ink that belongs on the inverted
-        block IS the page colour, which is why the second half is an existing
-        token rather than a new one. See the `--color-inverse` note in
-        `index.css` for why no `text-inverse-*` twin exists. Nothing animates them, so there is no reduced-motion
-        fallback to arrange: what you see is what everyone gets.
+        button is a near-black block with near-white type in light mode and exactly
+        the other way up in dark mode, so it opposes the panel it sits on instead
+        of blending into it. `bg-inverse` and `text-page` are two halves of one
+        thing and must move together: the ink that belongs on the inverted block IS
+        the page colour, which is why the second half is an existing token rather
+        than a new one. See the `--color-inverse` note in
+        `styles/tokens/registry.css` for why no `text-inverse-*` twin exists.
+        Nothing animates them, so there is no reduced-motion fallback to arrange:
+        what you see is what everyone gets.
 
         The border is the same colour as the fill rather than a contrasting line.
         It is kept only so the control's outer dimensions do not change with it,

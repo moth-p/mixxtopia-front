@@ -22,7 +22,8 @@ interface SlideCopyBlockProps {
    *
    * It then stops following the theme — a picture does not get lighter because
    * the reader chose light mode — and takes a fixed light pair plus a soft
-   * shadow instead. `reel-copy-over` in `index.css` owns the actual values.
+   * shadow instead. `reel-copy-over` in `styles/features/events.css` owns the
+   * actual values.
    */
   over?: boolean
   className?: string

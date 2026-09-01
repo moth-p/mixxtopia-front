@@ -1,0 +1,105 @@
+/* --------------------------------------------------------------------------
+   MEMBERS — the card grid and the modal's pop-out photographs
+
+   `member-pop` sat under the ALBUMS banner in the old single file; it is a
+   members feature and lives with its own tokens now.
+   -------------------------------------------------------------------------- */
+:root {
+  /*
+   * Members grid. A ceiling on the grid TRACK, not a width on the card: below
+   * sm the two columns still fill the row, and the arbitrary grid-template in
+   * MembersSection wraps this in minmax(0, ...) so the tracks can still shrink.
+   */
+  --member-card-w: 250px;
+
+  /*
+   * The member modal's pop-out photographs: how long one lives, and how tall it
+   * is drawn. The lifetime is CSS's alone — `useMemberPops` retires a photo from
+   * its `animationend`, so this token is the only place the duration exists.
+   */
+  --pop-life: 3s;
+  --pop-size: 7rem;
+
+  /*
+   * How far a photo sinks between settling and fading out. Small on purpose:
+   * this is a float, not a fall — the photo should look like it is being let
+   * go of, not dropped.
+   */
+  --pop-sink: 2.5rem;
+}
+
+/*
+ * One of the member modal's pop-out photographs. Positioned along the bottom of
+ * the dialog root — the button's own edge — and carried up from there by
+ * `memberPop`.
+ *
+ * The height is the token and the width is `auto`: the cut-outs are photographs
+ * of different shapes, and pinning both axes would squash them.
+ *
+ * One shared height also means a photo's size on screen falls out of its own
+ * aspect ratio — a wide crop covers about twice the ground a square one does.
+ * `--pop-scale` is the per-photograph correction for the few where that reads
+ * wrong, set from `popScale` in `data/members.ts` and defaulting to 1 here, so
+ * every photo without an override is unaffected.
+ *
+ * It scales the HEIGHT rather than applying a transform, and that is forced: the
+ * keyframes below own `transform` outright — the -50% centring is in there too —
+ * so a `scale()` on the element would be overwritten the moment the animation
+ * armed. Height carries the width along with it anyway, `width` being `auto`.
+ *
+ * The animation is deliberately NOT here. It waits for `data-armed`, which
+ * `MemberPops` sets once the bitmap has decoded, because two things go wrong
+ * when a photo starts moving before its picture exists — and both are invisible
+ * on a warm desktop cache, which is why this only ever showed up on a phone.
+ *
+ * The width is `auto` and every keyframe centres with `translate(-50%, ...)` — a
+ * percentage translate, which resolves against the element's OWN width. An <img>
+ * has no intrinsic size until it loads, so that width is not yet the final width
+ * and -50% is not yet the final offset: the moment the bitmap lands the photo
+ * snaps sideways by about half its width, mid-flight. The decode then falls on
+ * the 0%-30% overshoot-and-settle beats, the busiest frames of the three
+ * seconds. Arming after the decode pays for both before the first frame runs.
+ *
+ * `opacity: 0` is the unarmed state, and it never fights the animation: the
+ * keyframes own opacity while running, and `forwards` holds the 100% stop, which
+ * is 0 as well. `will-change` moves to the armed rule for the same reason — a
+ * photo still waiting on its decode should not be holding a compositor layer.
+ */
+@utility member-pop {
+  position: absolute;
+  bottom: 0;
+  left: var(--pop-x);
+  height: calc(var(--pop-size) * var(--pop-scale, 1));
+  width: auto;
+  opacity: 0;
+}
+
+.member-pop[data-armed] {
+  animation: var(--animate-member-pop);
+  will-change: transform, opacity;
+}
+
+/*
+ * Reduced motion needs its own rule here, and at this specificity.
+ *
+ * The global neutraliser cuts `animation-duration` to 0.01ms on `*`, which would
+ * make every photo appear and vanish inside one frame — the button would look
+ * broken rather than calm, and the reader would never see what they clicked for.
+ * Both declarations are `!important`, so specificity settles it and a class beats
+ * the universal selector whatever the source order: the same brace-to-the-belt
+ * as the reel's `.events-slide .reel-layer` guard.
+ *
+ * The still variant runs for the same --pop-life, so `animationend` still retires
+ * the photo and the hook needs no branch for the preference.
+ *
+ * It carries `[data-armed]` to match the rule above: this is the same animation
+ * seen through the preference, so it has to wait on the same decode. Without the
+ * attribute it would start on mount and a reader who asked for less motion would
+ * be the only one still getting the unarmed behaviour.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .member-pop[data-armed] {
+    animation: memberPopStill var(--pop-life) ease-out forwards !important;
+  }
+}
+

@@ -3,7 +3,7 @@ import { useReveal } from '@/hooks/useReveal'
 
 /**
  * Stagger step, in multiples of `--animate-delay`. The step itself is a CSS
- * token (`index.css`), so the components only say *which* slot they are in.
+ * token (`styles/motion.css`), so the components only say *which* slot they are in.
  */
 export type RevealDelay = 0 | 1 | 2 | 3 | 4 | 5
 

@@ -1,0 +1,79 @@
+/* --------------------------------------------------------------------------
+   Layer 1c — Dark theme
+   -------------------------------------------------------------------------- */
+[data-theme='dark'] {
+  /*
+   * The dark twin of --shadow-theme-over: dark mode inks frame 02's copy
+   * near-white, so its halo has to go the other way to stay opposite it. See the
+   * note on the light value for why this token flips and --shadow-over does not.
+   */
+  --shadow-theme-over: rgb(2 6 16 / 0.85);
+
+  color-scheme: dark;
+
+  --surface-page: #050a14;
+  --surface-alt: #060c1c;
+  --surface-card: #0c1630;
+  --surface-card-alt: #090f25;
+  --surface-card-deep: #07101f;
+  --surface-nav: rgb(5 10 20 / 0.92);
+  --surface-media: rgb(5 10 20 / 0.8);
+
+  --overlay-strong: rgb(8 15 30 / 0.85);
+  --overlay: rgb(8 15 30 / 0.7);
+  --overlay-soft: rgb(8 15 30 / 0.6);
+  --overlay-faint: rgb(8 15 30 / 0.5);
+
+  --surface-scrim: rgb(2 5 12 / 0.7);
+
+  /* Heavier than the light theme's at both ends: the slide's ground is dark
+     here, so a veil that stopped where the light one does would leave the
+     backdrop brighter than the surface it sits on. */
+  --surface-veil-top: rgb(2 5 12 / 0.38);
+  --surface-veil-bottom: rgb(2 5 12 / 0.8);
+
+  --ink: #e8eeff;
+  --ink-muted: #a0b0d8;
+  --ink-label: #768ad6;
+  --ink-brand: var(--brand-light);
+  --ink-dim: rgb(var(--brand-rgb) / 0.4);
+  --ink-faint: #4a5a80;
+  --ink-ghost: #2e3d66;
+
+  --line-nav: rgb(var(--brand-rgb) / 0.35);
+  --line: rgb(var(--brand-rgb) / 0.3);
+  --line-soft: rgb(var(--brand-rgb) / 0.25);
+  --line-muted: rgb(var(--brand-rgb) / 0.2);
+  --line-faint: rgb(var(--brand-rgb) / 0.15);
+
+  --section-num: rgb(var(--brand-rgb) / 0.12);
+  --grid-1: rgb(var(--brand-rgb) / 0.1);
+  --grid-2: rgb(var(--brand-rgb) / 0.06);
+  --grid-3: rgb(var(--brand-rgb) / 0.12);
+  --tab-active-bg: rgb(var(--brand-rgb) / 0.3);
+  --chip-bg: rgb(var(--brand-rgb) / 0.08);
+
+  --glow-title: 0 0 60px rgb(var(--brand-rgb) / 0.5), 0 0 120px rgb(var(--brand-rgb) / 0.2);
+  --glow-mark: 0 0 40px rgb(var(--brand-rgb) / 0.5);
+  --lift-shadow: 0 8px 30px rgb(var(--brand-rgb) / 0.12);
+
+  --deco-ring: 0.2;
+  --deco-ring-soft: 0.15;
+  --deco-diamond: 0.1;
+  --deco-diamond-soft: 0.07;
+  --deco-crosshair: 0.1;
+
+  /* Thin type on near-black needs more alpha to register than it does on paper. */
+  --log-dim: 0.25;
+
+  /* Brighter, cooler key and a much stronger rim so the hull reads on near-black. */
+  --model-key: #b4c3f9;
+  --model-fill: #0c1630;
+  --model-rim: var(--brand-light);
+  --model-ambient: #050a14;
+  --model-key-intensity: 3;
+  --model-rim-intensity: 2.4;
+  --model-ambient-intensity: 0.25;
+  --model-hemi-intensity: 1.6;
+}
+

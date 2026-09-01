@@ -28,12 +28,12 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * Below this width the EVENTS reel is off and `index.css` stacks the frames
- * instead: a pinned horizontal filmstrip several viewports tall does not work on
- * a phone. Every mechanism that has to know which arrangement is live reads this
- * one string — `useReel`, which stops driving, and `useLayerFloat`, which only
- * runs there. `index.css` holds the one copy that cannot be shared; change it
- * and change this.
+ * Below this width the EVENTS reel is off and `styles/features/events.css` stacks the
+ * frames instead: a pinned horizontal filmstrip several viewports tall does not work on a
+ * phone. Every mechanism that has to know which arrangement is live reads this one string
+ * — `useReel`, which stops driving, and `useLayerFloat`, which only runs there.
+ * `styles/features/events.css` holds the one copy that cannot be shared; change it and
+ * change this.
  *
  * Note what is NOT in here: `prefers-reduced-motion`. The reel is scroll-linked,
  * so the reader controls every pixel of it and nothing plays on its own.

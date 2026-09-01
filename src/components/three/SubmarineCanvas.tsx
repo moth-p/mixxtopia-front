@@ -201,7 +201,7 @@ interface SceneLights {
  *
  * This is the project's one sanctioned place to pull a colour into JS: a WebGL
  * light has no way to consume a CSS custom property. The values themselves
- * still live only in `index.css`, so the "no colour in a .tsx" rule holds.
+ * still live only in `styles/tokens/light.css`, so the "no colour in a .tsx" rule holds.
  */
 function readSceneTokens() {
   const style = getComputedStyle(document.documentElement)

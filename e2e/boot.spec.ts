@@ -92,7 +92,7 @@ test.describe('the boot gate', () => {
      * while the behaviour it claimed to check was perfectly correct. Timing a
      * constant is not worth a flaky suite.
      *
-     * index.css cuts EVERY animation and transition to 0.01ms under the
+     * styles/base.css cuts EVERY animation and transition to 0.01ms under the
      * preference. That is exact, observable, and independent of the clock - so
      * it is what gets asserted. It is also the rule several load-bearing
      * decisions lean on: `<Reveal>` drops `opacity-0` itself rather than

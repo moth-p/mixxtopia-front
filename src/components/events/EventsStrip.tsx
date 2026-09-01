@@ -21,9 +21,10 @@ import { useSlideHeights } from '@/hooks/useSlideHeights'
  *
  * `--events-frames` is a count, not a design value: the track's height is
  * `slides x --events-frame-scroll`, and only React knows how many there are.
- * Below `48rem` `index.css` unpins all of this and stacks the slides vertically
- * instead; `useReel` watches the same query and stops driving. Reduced motion is
- * deliberately not part of that query — see the note in the hook.
+ * Below `48rem` `styles/features/events.css` unpins all of this and stacks the
+ * slides vertically instead; `useReel` watches the same query and stops driving.
+ * Reduced motion is deliberately not part of that query — see the note in the
+ * hook.
  */
 export function EventsStrip() {
   const { trackRef, panelRef, railRef } = useReel()
@@ -37,7 +38,7 @@ export function EventsStrip() {
   // And the phone's version of the copy travel frames 01 and 04 have on a wide
   // screen: while a frame is held, its words ride up ahead of the frame eating
   // it until they reach the top of their own. Publishes one number per slide;
-  // `index.css` decides which frames use it.
+  // `styles/features/events.css` decides which frames use it.
   useCopyRise(railRef)
 
   if (SLIDES.length === 0) return null
@@ -71,8 +72,9 @@ export function EventsStrip() {
               data-kind={slide.kind}
               /*
                 Marks a frame that holds while the next one wipes over it. The
-                whole effect is `index.css`'s, derived from `--slide-i` above, so
-                this is the only thing JavaScript contributes to it.
+                whole effect is `styles/features/events.css`'s, derived from
+                `--slide-i` above, so this is the only thing JavaScript
+                contributes to it.
 
                 `undefined` rather than `false`, and that is the point of writing
                 it out: React omits an `undefined` attribute entirely, whereas

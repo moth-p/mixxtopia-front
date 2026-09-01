@@ -27,9 +27,10 @@ interface PhotoPlateProps {
    * picture is letterboxed rather than cropped.
    *
    * A PROP for the same reason `fill` is one, and rendered UNCONDITIONALLY: whether
-   * the backdrop is actually wanted is a WIDTH question, and `index.css` answers it.
-   * Hiding it on a wide screen costs nothing — it is the same URL the foreground is
-   * already fetching, so it is a cache hit and never a second request.
+   * the backdrop is actually wanted is a WIDTH question, and
+   * `styles/features/events.css` answers it. Hiding it on a wide screen costs
+   * nothing — it is the same URL the foreground is already fetching, so it is a
+   * cache hit and never a second request.
    */
   backdrop?: boolean
   /** Sizing and shape. The plate supplies only its own interior. */
@@ -88,8 +89,9 @@ export function PhotoPlate({
            * together, leaving the NO SIGNAL plate above rather than a blurred
            * ground with a label floating on it.
            *
-           * It comes first because it is a ground, and because `index.css` selects
-           * the foreground as its later sibling.
+           * It comes first because it is a ground, and because
+           * `styles/features/events.css` selects the foreground as its
+           * later sibling.
            */}
           {backdrop && (
             <img

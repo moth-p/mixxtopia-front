@@ -128,7 +128,7 @@ const PANELS: ConceptPanel[] = [
 ];
 
 /**
- * Stagger slot per panel — the step itself is `--animate-delay` in `index.css`.
+ * Stagger slot per panel — the step itself is `--animate-delay` in `styles/motion.css`.
  * Indexed by position, so it stays in step with PANELS above.
  *
  * All three fire together off the enclosing <RevealGroup>, so the first one

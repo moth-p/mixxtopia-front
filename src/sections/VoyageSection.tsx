@@ -22,7 +22,7 @@ const LEAVE_BACKSTOP_MS = 1200
  *
  *   0, .64, .98, .87, .34, -.34, -.87, -.98, -.64, 0
  *
- * The maths lives here and the amplitude lives in `index.css`
+ * The maths lives here and the amplitude lives in `styles/features/voyage.css`
  * (`--voyage-sway`) — the same split `flight/path.ts` and `events/reel.ts` use,
  * choreography in TS and geometry in CSS. Deliberately NOT CSS `sin()`:
  * dividing by a `var()` inside `calc()` is the shakiest corner of trig support,

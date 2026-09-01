@@ -1,0 +1,211 @@
+/* --------------------------------------------------------------------------
+   Keyframes
+   -------------------------------------------------------------------------- */
+@keyframes scanline {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(100vh);
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes glitch {
+  0%,
+  94%,
+  100% {
+    transform: translateX(0) skewX(0);
+  }
+  95% {
+    transform: translateX(-4px) skewX(-1deg);
+  }
+  97% {
+    transform: translateX(4px) skewX(1deg);
+  }
+  98% {
+    transform: translateX(-2px);
+  }
+  99% {
+    transform: translateX(2px);
+  }
+}
+/*
+ * The track list's "there is more below" nudge. Small on purpose — it sits over
+ * the list's own fade, and anything larger reads as an error state rather than
+ * an affordance.
+ */
+@keyframes hintDown {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+}
+
+@keyframes horzScan {
+  0% {
+    left: -100%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+/*
+ * The two dialogs' entrance. `fadeInUp` in feel, but over --rise-dist rather
+ * than the element's own height.
+ *
+ * The `both` fill mode in the registration above is load-bearing: reduced
+ * motion cuts every animation to 0.01ms, so the panel has to land on its `to`
+ * state rather than be faded up by the keyframes.
+ */
+/*
+ * The dock leaving, on the GO button.
+ *
+ * `forwards`, not `both`: the block is on screen at full opacity when this
+ * starts, so there is nothing to hold at the `from` end - but it MUST hold the
+ * `to` end, because React only unmounts it once `animationend` has fired and a
+ * frame of it popping back to full opacity in between would be visible.
+ */
+@keyframes voyageLeave {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--voyage-leave-dist)));
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-dist));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * The drop menu's entrance. `riseIn`'s sibling, and the sign is the difference:
+ * this one starts ABOVE its resting place and falls into it, so the panel reads
+ * as unrolling out of the trigger it is attached to.
+ *
+ * `both` in the registration is load-bearing here exactly as it is for `riseIn`:
+ * this file cuts every animation to 0.01ms under `prefers-reduced-motion`, so a
+ * panel relying on these keyframes to raise its own opacity would never appear
+ * for those readers. It lands on the `to` state instead.
+ */
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--menu-dist)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * One pop-out photograph: out of the button, overshooting, settling, then
+ * floating back down as it fades.
+ *
+ * The 70% stop carries opacity ONLY. Restating the transform there would hold
+ * the photo at its settled height for two thirds of its life and turn the
+ * descent into a drop over the last moment; leaving it out lets the sink run
+ * from the settle all the way out, while the fade stays in the final third.
+ *
+ * Every step restates `translate(-50%, ...)`. The -50% is the horizontal
+ * centring on --pop-x, and a keyframe that owns the transform owns all of it —
+ * leaving the centring on the element would mean two rules writing one property,
+ * and the animation would win and drag every photo half its width to the left.
+ *
+ * `forwards` in the registration is not decoration either. Without it the photo
+ * snaps back to the 0% state for the frame between `animationend` and React
+ * dropping it from the list, which reads as a tiny flash where it just was.
+ */
+@keyframes memberPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.4) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, calc(var(--pop-rise) * -1.08)) scale(1.06) rotate(var(--pop-rot));
+  }
+  30% {
+    transform: translate(-50%, calc(var(--pop-rise) * -1)) scale(1) rotate(var(--pop-rot));
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(var(--pop-rise) * -1 + var(--pop-sink))) scale(0.96)
+      rotate(var(--pop-rot));
+  }
+}
+
+/*
+ * The same photograph for a reader who asked for less motion: it appears, holds
+ * for exactly as long, and goes. No travel, no bounce, no scale.
+ */
+@keyframes memberPopStill {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+  12%,
+  70% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+}
+
+/*
+ * The MEMBERS -> ALBUMS divider band. Exactly -50% because the track renders its
+ * phrase list twice: at the end of one pass the second copy sits precisely
+ * where the first began, so the loop has no seam.
+ *
+ * No fill mode, and none is wanted. Reduced motion cuts this to 0.01ms with
+ * `animation-iteration-count: 1`, so the track lands back on translateX(0) --
+ * the first copy, filling the band, legible and still.
+ */
+@keyframes marqueeShift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes rotateSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+

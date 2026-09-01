@@ -1,0 +1,122 @@
+/* --------------------------------------------------------------------------
+   Custom utilities
+   -------------------------------------------------------------------------- */
+
+/* Blueprint grid backgrounds, three densities. */
+@utility grid-bg {
+  background-image:
+    linear-gradient(var(--grid-1) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-1) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+@utility grid-bg-dense {
+  background-image:
+    linear-gradient(var(--grid-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-2) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+@utility grid-bg-coarse {
+  background-image:
+    linear-gradient(var(--grid-3) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-3) 1px, transparent 1px);
+  background-size: 80px 80px;
+}
+
+/*
+ * One full pass of the marquee band's duplicated track. Slow on purpose: the
+ * band is a divider between MEMBERS and ALBUMS, not a headline, and anything
+ * under ~15s reads as urgent rather than as a breath between two sections.
+ */
+:root {
+  --marquee-duration: 26s;
+}
+/*
+ * The marquee band's track, and its hover pause.
+ *
+ * The pause is a utility rather than an arbitrary `[animation-play-state:...]`
+ * property so that no motion value lands in a .tsx -- same split as the flight
+ * and the carousel, whose knobs live outside the components too.
+ */
+@utility marquee-track {
+  animation: var(--animate-marquee);
+  will-change: transform;
+}
+@utility marquee-hold {
+  animation-play-state: paused;
+}
+
+/*
+ * Ruler ticks for the measurement rails flanking the members grid at xl.
+ *
+ * Minor ticks every 24px — the same module `grid-bg-dense` uses — with a longer
+ * major tick every 96px. Two gradient layers on ONE element rather than a stack
+ * of <div>s, the same economy `wire-corners` makes.
+ *
+ * The mask is what makes the ruler sit right on the hairline beside it: that
+ * line is a plain `to-b from-transparent` gradient, so a ruler running hard to
+ * both edges would read as a different object. Ticks are `--line-*` tokens, so
+ * the whole thing follows the theme with no new token.
+ */
+@utility rail-ticks {
+  background-image:
+    linear-gradient(to bottom, var(--line-faint) 0 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line-soft) 0 1px, transparent 1px);
+  background-size:
+    8px 24px,
+    16px 96px;
+  background-repeat: repeat-y;
+  mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
+}
+
+/*
+ * Four corner brackets drawn as eight background gradients on ONE pseudo
+ * element. Replaces four absolutely-positioned <div>s per box.
+ * Tune with --wire-color / --wire-size / --wire-weight.
+ */
+@utility wire-corners {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    --wc: var(--wire-color, var(--ink-label));
+    --ws: var(--wire-size, 10px);
+    --ww: var(--wire-weight, 1px);
+    background-image:
+      linear-gradient(var(--wc), var(--wc)), linear-gradient(var(--wc), var(--wc)),
+      linear-gradient(var(--wc), var(--wc)), linear-gradient(var(--wc), var(--wc)),
+      linear-gradient(var(--wc), var(--wc)), linear-gradient(var(--wc), var(--wc)),
+      linear-gradient(var(--wc), var(--wc)), linear-gradient(var(--wc), var(--wc));
+    background-repeat: no-repeat;
+    background-position:
+      0 0,
+      0 0,
+      100% 0,
+      100% 0,
+      0 100%,
+      0 100%,
+      100% 100%,
+      100% 100%;
+    background-size:
+      var(--ws) var(--ww),
+      var(--ww) var(--ws),
+      var(--ws) var(--ww),
+      var(--ww) var(--ws),
+      var(--ws) var(--ww),
+      var(--ww) var(--ws),
+      var(--ws) var(--ww),
+      var(--ww) var(--ws);
+  }
+}
+
+/* Full-viewport-minus-chrome section height. */
+@utility min-h-section {
+  min-height: calc(100vh - var(--chrome-h));
+}
+
+/* Offset smooth-scroll targets so the fixed chrome doesn't cover headings. */
+@utility section-anchor {
+  scroll-margin-top: var(--chrome-h);
+}

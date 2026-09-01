@@ -8,7 +8,7 @@ import { prefersReducedMotion } from '@/hooks/viewport'
  * `EventsTitle` uses one word — and what "landed" looks like; this only owns
  * the clock.
  *
- * Motion constants live here rather than in `index.css`, the same split
+ * Motion constants live here rather than in `src/styles/`, the same split
  * `useCarousel.ts` and `flight/path.ts` use: a CSS custom property cannot drive
  * a JS timer, and the pace belongs with the mechanism.
  */

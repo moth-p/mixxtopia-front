@@ -138,7 +138,7 @@ export const VOYAGE_ENTRY_SCALE = 0.55
  *
  * The pad is the last thing on the page, so how much document sits beneath it
  * decides how high in the viewport it is framed when the sub berths — see
- * `--voyage-tail` in `index.css`, which carries the measurements.
+ * `--voyage-tail` in `styles/features/voyage.css`, which carries the measurements.
  */
 export const VOYAGE_SPAN_FRACTION = 1
 

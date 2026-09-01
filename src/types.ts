@@ -103,7 +103,7 @@ export interface Member {
    *
    * Applied to the HEIGHT, never to a transform: `memberPop`'s keyframes own the
    * transform outright, centring included, and would overwrite it. See the
-   * `member-pop` utility in `index.css`.
+   * `member-pop` utility in `styles/features/members.css`.
    */
   popScale?: Partial<Record<number, number>>
   /** The member's introduction, shown under PROFILE in the detail modal. */

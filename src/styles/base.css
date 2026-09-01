@@ -1,0 +1,108 @@
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html {
+  scroll-behavior: smooth;
+
+  /*
+   * Kills the rubber-band bounce, and that is what nails the fixed nav down on
+   * a phone. Overscrolling past either end of the document drags `position:
+   * fixed` chrome along with the bounce on iOS — the header visibly detaches
+   * from the top of the screen and springs back. There is no way to opt a
+   * single fixed element out of it; the bounce itself has to go.
+   *
+   * The cost is deliberate: this also disables pull-to-refresh on Android. On a
+   * one-page brand site with no feed to refresh, a header that never moves is
+   * worth more than the gesture.
+   */
+  overscroll-behavior-y: none;
+}
+
+/*
+ * `clip`, NOT `hidden`, and on BOTH elements.
+ *
+ * `overflow-x: hidden` forces the other axis to compute to `auto`, which makes
+ * that element a scroll container. Set on <body> alone — as it was — the body
+ * becomes a scroll container while the document still scrolls on <html>, the
+ * two disagree about what a fixed element is anchored to, and mobile engines
+ * resolve that by letting the nav drift during a scroll. `clip` clips without
+ * creating a scroll container at all, so the disagreement cannot arise.
+ *
+ * `hidden` is declared first as the fallback for engines that predate `clip`
+ * (Safari < 16). Lightning CSS drops that line from the build when the target
+ * does not need it, so keep both here rather than trusting the compiled output.
+ */
+html,
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/*
+ * The scroll lock. Set on <html> by LoadingProvider for as long as the site is
+ * booting, so the page cannot be scrolled past a hero that has not assembled
+ * itself yet. Both elements, because which one actually scrolls varies.
+ *
+ * `overflow-y` only: the x axis is already clipped above, and re-declaring the
+ * shorthand here would replace that `clip` with `hidden` for the whole boot.
+ */
+html[data-loading],
+html[data-loading] body {
+  overflow-y: hidden;
+}
+
+/*
+ * The second scroll lock, same mechanism: MembersSection writes
+ * `data-member-modal` on <html> while a member's detail modal is open, so the
+ * page cannot scroll away underneath it.
+ *
+ * No media query, unlike the boot lock's neighbours — the detail is a centred
+ * modal at every width, phone included.
+ *
+ * `overflow-y` only, for the reason given above: the shorthand would replace
+ * the `overflow-x: clip` set on `html, body`.
+ */
+html[data-member-modal],
+html[data-member-modal] body {
+  overflow-y: hidden;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--surface-page);
+  color: var(--ink);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+/* Visible keyboard focus — the design has no default outlines otherwise. */
+:focus-visible {
+  outline: 2px solid var(--brand-mid);
+  outline-offset: 2px;
+}
+
+/* Honour reduced-motion: kill the infinite decorative loops, keep the app usable. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

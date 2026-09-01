@@ -187,6 +187,7 @@ export const albumCoverUrl = (album: Album) =>
  * },
  *
  * The ring spaces itself evenly however many albums are in the array. The
- * geometry in `index.css` is tuned for 9 — past ~12 widen `--album-radius` and
- * shrink `--album-card-w/h`, or cards start to crowd.
+ * geometry in `styles/features/albums.css` is tuned for 9 — past ~12
+ * widen `--album-radius` and shrink `--album-card-w/h`, or cards start to
+ * crowd.
  */

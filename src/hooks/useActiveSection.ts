@@ -98,10 +98,11 @@ export function useActiveSection(keys: readonly SectionKey[]) {
    * and gives the position the section actually occupies in flow.
    *
    * The landing offset is read off the element rather than taken from
-   * `chromeHeight()`, because it is not the same for every section: `index.css`
-   * overrides `#events` to 0 above `48rem`, where the reel is full-bleed. Reading
-   * the computed `scroll-margin-top` is what keeps this a drop-in replacement for
-   * `block: 'start'` instead of a second place that has to know about that rule.
+   * `chromeHeight()`, because it is not the same for every section:
+   * `styles/features/events.css` overrides `#events` to 0 above `48rem`, where
+   * the reel is full-bleed. Reading the computed `scroll-margin-top` is what
+   * keeps this a drop-in replacement for `block: 'start'` instead of a second
+   * place that has to know about that rule.
    */
   const jumpTo = useCallback(
     (key: SectionKey) => {
@@ -116,7 +117,7 @@ export function useActiveSection(keys: readonly SectionKey[]) {
       )
       const top = Math.max(0, Math.min(flowTop(element) - margin, maxScroll))
 
-      // The explicit option beats the `scroll-behavior: auto` that `index.css` sets
+      // The explicit option beats the `scroll-behavior: auto` that `styles/base.css` sets
       // under `prefers-reduced-motion`, so the preference has to be read here —
       // the same call `useScrollToCentre` makes, and one `scrollIntoView` never
       // gave us the chance to make.

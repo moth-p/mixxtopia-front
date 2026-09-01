@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /*
- * Motion constants live here rather than in `index.css` — the same split
+ * Motion constants live here rather than in `src/styles/` — the same split
  * `useCarousel.ts` and `flight/path.ts` use. Only geometry is a CSS token.
  */
 
