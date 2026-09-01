@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mixxtopia</title>
+    <!--
+      The tab icon. `%BASE_URL%` rather than a leading slash, and that is the
+      whole reason this comment exists: Pages serves the site from
+      `/mixxtopia-front/`, so `/img/favicon.ico` resolves against the DOMAIN root
+      and 404s in production while looking perfect locally - the same trap every
+      `public/` URL in this project dodges (see `MODEL_URL` in
+      `SubmarineCanvas.tsx`). Vite substitutes the token at build time.
+    -->
+    <link rel="icon" type="image/x-icon" href="%BASE_URL%img/favicon.ico" />
     <meta name="robots" content="noindex, nofollow" />
     <meta
       name="description"
