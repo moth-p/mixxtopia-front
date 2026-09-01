@@ -230,12 +230,41 @@
   --chrome-h: 108px; /* --nav-h + --sectionbar-h */
 
   /*
+   * How far the go-to-top chip sits off the bottom of the viewport.
+   *
+   * It is `fixed`, so at the very bottom of the page — which is exactly where
+   * the chip is for — a plain `bottom-6` parked it ON the footer: measured, it
+   * covered the last glyphs of the Threads handle at 1440x900 (chip 1349-1416
+   * against a link ending at 1360) and overlapped it at 390x844 too, where the
+   * footer stacks and centres.
+   *
+   * So it is lifted clear of the footer's own height plus a gap. `--footer-h`
+   * cannot be written here — CSS has no unit for an element's own height, the
+   * same wall `--slide-h` hits — so `Footer` publishes it from a ResizeObserver
+   * on <html>. A ResizeObserver and not a resize listener because the footer
+   * changes height on its own: a webfont landing, and a language switch, which
+   * re-wraps its two labels at no window size at all.
+   *
+   * The fallback covers the frame before that observer's first callback, and is
+   * the taller of the two arrangements (the stacked phone footer) so the chip
+   * can only ever start too high, never on top of the copy.
+   */
+  --gotop-lift: calc(var(--footer-h, 6.5rem) + 2rem);
+
+  /*
    * The theme toggle's sun/moon. A token rather than width/height on the icon,
    * for the same reason --voyage-icon is one: the mark is Iconify's renderer
    * now, whose default size is 1em — which would track the button's 10px type
    * instead of holding the 11px the hand-drawn SVGs were set at.
    */
   --nav-icon: 11px;
+
+  /*
+   * The go-to-top chip's chevron. A step above `--nav-icon` on purpose: the
+   * nav's two controls sit inside a 60px bar that lends them presence, and this
+   * one floats alone over the page with nothing around it to be read against.
+   */
+  --gotop-icon: 14px;
 
   /*
    * Members grid. A ceiling on the grid TRACK, not a width on the card: below

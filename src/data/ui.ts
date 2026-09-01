@@ -46,6 +46,12 @@ export const UI = {
    */
   languageLabel: { en: 'Language', 'zh-TW': '語言', ko: '언어' },
   sectionsNav: { en: 'Sections', 'zh-TW': '章節', ko: '섹션' },
+  /**
+   * The footer's go-to-top chip. The VISIBLE word on that button is `TOP` and
+   * stays English in `UI_FIXED` below — this is the `aria-label`, and it is
+   * translated for the reason the header of this file gives.
+   */
+  backToTop: { en: 'Back to top', 'zh-TW': '回到頂端', ko: '맨 위로' },
 
   /* ---- 03 MEMBERS ---- */
   realName: { en: 'REAL NAME', 'zh-TW': '本名', ko: '본명' },
@@ -101,6 +107,10 @@ export const UI = {
  * rather than merely recognised, and it is translated in `site.ts`.
  */
 export const UI_FIXED = {
+  /* ---- chrome ---- */
+  /** The go-to-top chip's visible glyph. Its `aria-label` IS translated, above. */
+  goTop: 'TOP',
+
   /* ---- 03 MEMBERS ---- */
   totalUnits: 'TOTAL UNITS',
   /** The stamp in the detail modal's top right corner. */

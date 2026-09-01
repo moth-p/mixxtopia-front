@@ -62,7 +62,7 @@ export const MEMBERS: Member[] = [
     nationalities: ['kr', 'au'],
     bio: {
       en: "The little sunshine of the group, whose “안녕하세요” greeting comes in a lilt all her own. Her exceptional singing ability has earned her the nickname “릴황” (Queen Li). She embodies intelligence, cheerfulness, warmth, and an inherently hilarious personality all at once. Lily loves reading physical books, and even draws up a reading schedule for herself. Games are the one thing she is hopeless at, which is how she keeps accidentally becoming the one the group teases.",
-      "zh-TW": "會用語調獨特的「안녕하세요～」來打招呼。Vocal 實力超強被人稱作「莉皇」。喜歡讀紙本書，會設立閱讀計劃表，是個集智性、開朗、溫暖、搞笑於一身的小太陽，但是玩遊戲苦手，常常擔任團欺的角色。",
+      "zh-TW": "會用語調獨特的「안녕하세요～」來打招呼。Vocal 實力超強被人稱作「莉皇」，喜歡讀紙本書，會自訂讀書目標，是個集智性、開朗、溫暖、搞笑於一身的小太陽，但是玩遊戲苦手，常常擔任團欺的角色。",
       ko: "팀의 작은 햇살. 자기만의 독특한 억양으로 “안녕하세요” 인사를 건넨다. 압도적인 보컬 실력으로 “릴황”이라 불린다. 총명함과 밝음, 따뜻함, 그리고 타고난 웃음기까지 한 사람 안에 모두 담겨 있다. 종이책 읽기를 좋아해 독서 계획표까지 세운다. 게임에는 영 소질이 없어서, 어느새 팀에서 놀림받는 담당이 되곤 한다.",
     },
   },

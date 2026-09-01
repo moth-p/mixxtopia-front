@@ -328,7 +328,9 @@ Layering: `pages → sections → components → {data, theme, i18n, hooks, type
   links — adding a second page is a real decision, not a drive-by change. What the top
   chrome *does* have is two fixed bars: `Nav` (wordmark scroll-to-top, a blinking LIVE
   status dot, theme toggle) at `z-50`, and `SectionBar` beneath it at `z-40`, six tabs that
-  scroll-spy and jump between the sections. See the section-bar notes below.
+  scroll-spy and jump between the sections. See the section-bar notes below. A third fixed
+  control joins them at the bottom of the page — the go-to-top chip, also `z-50`; see
+  **Back to top**.
 - **Chrome hides behind the boot gate.** Nav, section bar and footer are all `opacity-0`
   until `loaded:` flips (see `index.css`'s `@custom-variant loaded`). Nav also carries
   `invisible`, to stay out of the tab order while the loading screen is up; the section bar
@@ -382,8 +384,8 @@ writes `0.3` inline stops testing the code the day someone tunes it.
 **Playwright runs two viewports, 1440x900 and 390x844, and that is not decoration.** The code
 genuinely branches at `48rem`: above it the reel is a pinned filmstrip, below it `useReel` does
 not run at all and the frames stack. Reel specs `test.skip` on the side that does not apply, and
-the phone gets its own spec asserting the static fallback. Five files: `boot`, `theme-lang`,
-`flight`, `reel`, `voyage`.
+the phone gets its own spec asserting the static fallback. Six files: `boot`, `theme-lang`,
+`flight`, `reel`, `voyage`, `gotop`.
 
 **Assert what the page publishes, never pixels.** This site writes its work into attributes and
 custom properties on purpose — `data-theme`, `data-lang`, `data-voyage-depart`, `data-eaten`,
@@ -475,6 +477,96 @@ which turns the slide into a snap.
 On phones the word labels are dropped and the numbers stand alone (`hidden sm:inline`); six
 `01`–`06` chips fit a 375px screen with room to spare — `gap-1` and `px-3` at `text-[10px]`
 measures ~296px inside the nav's `px-6`, against 375.
+
+
+## Back to top
+
+A floating **▲ TOP** chip, pinned bottom-right, that appears once the footer comes into
+view and returns the reader to the top. The page is six sections, an eight-viewport reel
+and `--voyage-tail` of dead scroll below BON VOYAGE, and the only way back up was the nav
+wordmark — a piece of type in the top-left corner that nothing labels as a control.
+
+**It is mounted from `Footer`, not from `Shell`, and that is not tidiness.** `App.tsx`
+renders `<SubmarineCanvas />` directly inside `Shell`, and that component owns a WebGL
+context and must never re-render — the whole reason `MainGate` exists. A visibility flag
+held in `Shell` would re-render it on every show and take the canvas with it. Under
+`Footer` the flip re-renders two `GridLabel`s and nothing else, and the observer sits in
+the same component as its one consumer, so no ref is drilled and nothing has to find the
+footer by selector. `position: fixed` from inside `<footer>` is safe: the footer carries no
+transform, and `Shell`'s `relative` wrapper does not affect `fixed`.
+
+**The observer is `useReveal`, reused rather than rewritten.** It already is exactly this
+shape — a repeatable `IntersectionObserver` returning a boolean, revealing at 10% of the
+element's own box with a 15%-of-viewport lead-in below the fold, resetting only at ratio 0.
+On a ~90px footer 10% is 9px, the lead-in puts the chip there as the footer arrives, and
+the asymmetric reset is what stops jitter on the trigger line blinking it.
+
+**The boot fade and the show/hide live on separate elements**, the split `SectionBar`
+documents and for the same two reasons: a scroll-driven `opacity-0` collides with
+`loaded:opacity-100`, a zero-specificity `:where()` variant resolved by source order, and
+`duration-*` is a single declaration, so the 600ms boot fade and the 300ms entrance cannot
+share a box. Outer owns the `loaded:` opacity and `pointer-events-none`; the button owns
+the transform, its own opacity and `pointer-events-auto`; and the box between them owns
+nothing but the alignment below.
+
+**It is right-aligned to the theme toggle, BY CONSTRUCTION rather than by arithmetic.** The
+nav's controls do not sit against the edge of the screen — they sit against the content edge
+of a `mx-auto max-w-7xl px-6` container, so at 1440 the theme toggle ends at 1336 while a
+`right-6` chip ends at 1416, adrift by 80px here and by a different amount at every width.
+The middle box is therefore `Nav`'s own container repeated, with `justify-end` in place of
+the header's `justify-between`: the two edges cannot disagree because they are the same
+measurement, and on a phone both collapse to the same `px-6`. Measured 0.0px apart at
+1440x900 and 390x844, and `e2e/gotop.spec.ts` asserts it against `button[aria-pressed]`.
+
+Note that is **not** the footer's edge, which is a further 24px out — `p-6` on the element
+and then a centred `max-w-7xl` inside it, 1360 at that width. The chip is chrome and lines
+up with the chrome.
+
+**It is set a step larger than the nav's controls**, with its own `--gotop-icon` (14px)
+beside `--nav-icon` (11px): those two sit inside a 60px bar that lends them presence, and
+this one floats alone over the page with nothing around it to be read against. 86x34 against
+the toggle's 62x25.
+
+**Hidden means `inert`, not merely transparent** — a faded-out control has to be out of the
+tab order too, the call Nav's `invisible` already makes.
+
+**Not a `<WireBox>`**, tempting as the brackets are: `WireBox` spreads no rest props, so
+`as="button"` could take neither `onClick` nor the `aria-label`. The chrome is
+`ThemeToggle`'s instead, with one change — it floats free over the page rather than sitting
+on the nav's bar, so it takes `bg-nav`'s near-opaque ground rather than `bg-chip`'s 6–8%
+brand tint, which out there reads as a borderless pane of glass.
+
+`z-50` puts it over the submarine's flight layer (`HERO_Z` is 30) and under `MemberModal`'s
+`z-60`. It never overlaps `Nav`, also `z-50`, so that tie never has to be resolved.
+
+**The bottom offset is `--gotop-lift`, and it is measured rather than chosen.** The chip is
+`fixed`, so at the very bottom of the page — the only place it is ever shown — a plain
+`bottom-6` parked it ON the footer: it covered the last glyphs of the Threads handle at
+1440x900 (chip 1349–1416 against a link ending at 1360) and overlapped it at 390x844 too,
+where the footer stacks and centres. The token clears the footer's own height plus a gap,
+and that height comes from a `ResizeObserver` in `Footer` publishing `--footer-h` on
+`<html>` — CSS has no unit for an element's own height, the wall `--slide-h` and
+`useSlideHeights` hit one section up. An observer and not a resize listener because the
+footer re-wraps on a webfont landing and on a language switch, neither of which resizes the
+window; on `<html>` because the chip is the footer's SIBLING and inherits nothing from it.
+The fallback in the calc is the taller (stacked phone) arrangement, so before the first
+callback the chip can only ever start too high, never on top of the copy. Verified clear at
+both viewports in `en` and `zh-TW`, and `e2e/gotop.spec.ts` asserts it.
+
+**The word is fixed English, the `aria-label` is translated.** `UI_FIXED.goTop` is `TOP`,
+an instrument label in the boot log's register beside `TOTAL UNITS`; `UI.backToTop` follows
+the language. The chevron is `data/gotop-icon.ts` — Lucide again, a second extraction from
+that dev set, in its own file for the reason `data/marquee-icon.ts` is: `theme-icons.ts`
+names itself the theme toggle's two marks. Runtime dependencies stay at three.
+
+**The nav wordmark was fixed in the same breath.** It scrolled with an unconditional
+`behavior: 'smooth'`, which BEATS the `scroll-behavior: auto` that `prefers-reduced-motion`
+sets — the trap `useScrollToCentre` documents. Both controls do the same job and now read
+the preference in JS.
+
+`data-gotop` (`shown` / `hidden`) publishes the state for `e2e/gotop.spec.ts`, the way
+`data-eaten` and `data-voyage-depart` do: Playwright counts an `opacity-0` element as
+visible, so an attribute is the only honest thing to assert.
 
 
 ## Scroll reveals

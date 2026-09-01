@@ -1,6 +1,7 @@
 import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { SITE } from '@/data/site'
+import { prefersReducedMotion } from '@/hooks/viewport'
 import { LangToggle } from './LangToggle'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -26,7 +27,15 @@ export function Nav() {
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-6">
         <button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          /*
+            Reduced motion is read in JS, not left to CSS: an explicit
+            `behavior: 'smooth'` beats the `scroll-behavior: auto` the media
+            query sets. Same call as `jumpTo`, `useScrollToCentre` and the
+            footer's go-to-top chip, which does this identical job.
+          */
+          onClick={() =>
+            window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+          }
           className="cursor-pointer font-title text-2xl tracking-tag text-ink"
         >
           {SITE.wordmark}

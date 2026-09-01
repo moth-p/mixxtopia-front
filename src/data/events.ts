@@ -76,9 +76,9 @@ export const SLIDES: EventsSlide[] = [
       eyebrow: "FRAME 01",
       heading: "World Tour Launch",
       body: {
-        en: "Kickstarting their first world tour, EPISODE 1: ZERO FRONTIER, at the Inspire Arena in Incheon from 2025 to 2026, spanning 16 regions worldwide.",
-        "zh-TW": "首次世界巡演 EPISODE 1: ZERO FRONTIER 於仁川 Inspire Arena 開始，在 2025 至 2026 年間橫跨全球 16 個地區。",
-        ko: "첫 월드투어 EPISODE 1: ZERO FRONTIER를 인천 인스파이어 아레나에서 시작해, 2025년부터 2026년까지 전 세계 16개 지역을 돈다.",
+        en: "Kickstarting their first world tour, EPISODE 1: ZERO FRONTIER, at the Inspire Arena in 2025, spanning 16 regions worldwide.",
+        "zh-TW": "2025年首次世界巡演 EPISODE 1: ZERO FRONTIER 於仁川 Inspire Arena 開始，巡迴全球 16 個地區。",
+        ko: "첫 월드투어 EPISODE 1: ZERO FRONTIER를 인천 인스파이어 아레나에서 시작해, 2025년부터 전 세계 16개 지역을 돈다.",
       },
       label: "MEMORABLE :: TRIPS",
     },
@@ -203,7 +203,7 @@ export const SLIDES: EventsSlide[] = [
       heading: "Official Ambassador",
       body: {
         en: "Appointed as the official ambassador for the British Embassy in Seoul's campaign, \"Girls Can Dream, Girls Can Achieve: Nothing Is Impossible for Dreaming Girls.\"",
-        "zh-TW": "獲任命為駐首爾英國大使館「Girls Can Dream, Girls Can Achieve: Nothing Is Impossible for Dreaming Girls」計畫的官方大使。",
+        "zh-TW": "擔任駐首爾英國大使館「Girls Can Dream, Girls Can Achieve: Nothing Is Impossible for Dreaming Girls」計畫的官方大使。",
         ko: "주한 영국대사관 캠페인 “Girls Can Dream, Girls Can Achieve: Nothing Is Impossible for Dreaming Girls”의 공식 앰배서더로 위촉되었다.",
       },
       label: "MEANINGFUL :: SYMBOL",
@@ -254,7 +254,7 @@ export const SLIDES: EventsSlide[] = [
       heading: "Historic Milestone",
       body: {
         en: "Made history as the first-ever K-pop group to perform at the Viña del Mar International Song Festival in Chile, sweeping both the Golden and Silver Seagull awards voted by the audience.",
-        "zh-TW": "成為首個登上智利 Viña del Mar 國際歌曲節舞台的 K-pop 團體，寫下歷史。榮獲由觀眾票選的金海鷗與銀海鷗獎。",
+        "zh-TW": "成為首個登上智利 Viña del Mar 國際歌曲節舞台的 K-pop 團體，寫下歷史，並榮獲由觀眾票選的金海鷗與銀海鷗獎。",
         ko: "K-pop 그룹 최초로 칠레 비냐델마르 국제가요제 무대에 올라 역사를 썼고, 관객 투표로 주어지는 황금 갈매기와 은 갈매기 상을 모두 휩쓸었다.",
       },
       label: "BREATHTAKING :: AURA",
@@ -306,7 +306,7 @@ export const SLIDES: EventsSlide[] = [
       heading: "Fifth Anniversary Vision",
       body: {
         en: "Stepping into their fifth year with more love than ever, still pushing at the edges of music and performance. Their first album, N=MIXX, arrives on 9 December 2026, marking their official debut in Japan.",
-        "zh-TW": "邁向五週年，獲得越來越多人的喜愛，依然持續尋求音樂和表演上的突破。將於 2026 年 12 月 9 日發行首張專輯《N=MIXX》，正式宣佈在日本出道。",
+        "zh-TW": "邁向五週年，獲得越來越多人的喜愛，依然持續尋求音樂和表演上的突破。將於 2026 年 12 月 9 日發行首張日專《N=MIXX》，正式宣佈在日本出道。",
         ko: "5주년을 향해 나아가며 점점 더 많은 사랑을 받고, 음악과 퍼포먼스의 돌파구를 계속 찾아간다. 2026년 12월 9일 첫 앨범 《N=MIXX》를 발매하며 일본 데뷔를 공식 발표했다.",
       },
       label: "BRAND-NEW :: STEPS",
