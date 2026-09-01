@@ -134,6 +134,17 @@ Two layers, both in `src/index.css`:
 }
 ```
 
+### `--tracking-copy` is the body's, and it is applied by hand
+
+Prose carries `tracking-copy` (0.02em) — a whisper, against the HUD captions' `--tracking-label`
+(0.15em) and the titles' own tracking, which is what body text set at 0 read tight between. It
+is applied at the six **prose** call sites (CONCEPT's panels, the member bio and dossier values,
+EVENTS' body and statement, the album track titles) rather than as a base rule, and the
+exclusions are the reason: CONCEPT's six stat values and the section bar's six chips sit in boxes
+whose fit is measured, and the boot log and `SysLogPanel` are machine output whose column widths
+are part of the look. Keep the value small — it is inherited by Han and Hangul as well as Latin,
+and CJK set loose reads as broken spacing rather than as generous type.
+
 ### ⚠️ `@theme inline` is load-bearing
 
 Plain `@theme` **snapshots values at build time**. A themed colour declared that way
@@ -181,12 +192,25 @@ a 60px panel 24px *below* where it lands and read as a bounce; `--menu-dist` is 
 same reason. There is no exit to match it: the panel unmounts on close, the call `<Reveal>`
 makes and for the same reason.
 
-**The member modal is capped at 342px, and that number is derived.** It is exactly what
-`MembersSection`'s `p-6` wrapper leaves on a 390px phone (390 − 48). The cap used to be
-`max-w-md` (448px), so a desktop rendered a third wider than a phone and the two read as
-different dialogs; every screen now gets the phone's proportion. Re-derive it if that wrapper's
-padding moves. `max-h-[80vh]` and the internal scroll are untouched — the long 繁中 and 한국어
-bios already scroll, so a narrower column costs no layout.
+**The member modal has two widths and two heights, and only the phone numbers are derived.**
+342px is exactly what `MembersSection`'s `p-6` wrapper leaves on a 390px phone (390 − 48) —
+re-derive it if that padding moves. `sm:max-w-md` puts a tablet and a desktop back at 448px.
+Every screen briefly got the phone's proportion instead, on the argument that a desktop dialog a
+third wider read as a different component; that was **reversed** once the profile copy grew, because
+342px of text in the middle of a 1440px screen is a column, not a dialog. 448 + the wrapper's
+48px still clears the 640px `sm:` breakpoint, so the wide value can never be the one that overflows.
+
+**The height is `max-h-[70svh] sm:max-h-[80vh]`, and the UNIT is the point on the narrow half.**
+`vh` on a mobile browser measures the viewport with the URL bar retracted, so an 80vh panel is
+taller than the screen actually is while the bar is showing — the same call the events stack's
+`top: min(0px, calc(100svh - var(--slide-h)))` makes. The wide step keeps `vh`: there is no
+retracting chrome to allow for.
+
+**The profile pane scrolls, and it carries `AlbumPopover`'s chevron cue.** One `useScrollHint`
+keyed on the member — a language switch swaps the whole bio with no scroll event to re-measure
+from — and the row is gated on `overflows` rather than `showHint`, so reaching the bottom does
+not collapse it and jump the panel shorter under the cursor. The chevron is `text-ink-label`
+rather than the member's accent, for the reason the `<h3>` above it already gives.
 
 ### `wire-corners`
 
@@ -1262,6 +1286,15 @@ shows the current language and the panel lists all three. Only one label is ever
 so the control stays one short label wide however many languages there are — a segmented group
 showing all three was the first design, and it fit 375px with only 20px to spare.
 
+**A language switch does NOT keep the reader's place, and that is a reversal.** English runs
+about twice the height of 繁中 in CONCEPT's panels and in a member bio, so the sections above
+the reader grow on a switch and the page jumps under them. `LangProvider` used to correct for
+that — it snapshotted the section the reader was in and its offset *before* the state change and
+put it back in a `useLayoutEffect` on `lang`, measured with `flowTop()` so ALBUMS' sticky rect
+could not lie about it. That was **removed on request**: the jump is acceptable, and the
+correction is a scroll nobody asked for. The provider now only writes the attributes and
+persists the choice. Do not add the anchor back without being asked.
+
 **A language switch DOES re-render, and that is the one place this differs from the theme.**
 CSS can re-skin the page on its own; it cannot swap prose. So components genuinely consume
 the context, and the rule that protects `SubmarineCanvas` is simply that it must never call
@@ -1286,13 +1319,31 @@ string around a marker would force all three to share one word order.
 
 ### What is deliberately NOT translated
 
-Sections **01 VISUAL** and **06 BON VOYAGE**, the **boot terminal** (`BOOT_LINES` / `LOADING`
-— it reads as machine output, and a log that says `OK` in three languages stops reading as
-one), **every `SectionHeader`** title and eyebrow, the **marquee**, **EVENTS' `eyebrow`,
+Section **01 VISUAL**, the **boot terminal** (`BOOT_LINES` / `LOADING` — it reads as machine
+output, and a log that says `OK` in three languages stops reading as one), **every
+`SectionHeader`'s `title` and `accentTitle`**, the **marquee**, **EVENTS' slide `eyebrow`,
 `heading` and `label`**, and all **proper nouns**.
 That last one takes `data/albums.ts` out entirely: album titles, track titles and `korean` are
 all names. It also keeps NMIXX, NSWER, MIXX POP, JYP and the campaign titles Latin *inside*
 the translated prose — they read as untranslated because they are.
+
+**Three things came OFF that list, and the line they draw is name versus caption.** A section's
+display heading is its NAME, set in a Latin-only face; the words a reader *navigates* by are
+captions about it, and those are translated: the six **section-bar tab labels**
+(`SECTION_TABS[].label`, including BON VOYAGE → 啟航 / 출항), the **eyebrow's topic** — the part
+after `SECTION xx ::` — and **`ALBUMS_HINT`**, which is the only affordance the ring has for a
+touch reader and so has to be understood rather than recognised. Section 06 is therefore no
+longer wholly excluded: its eyebrow follows the language while everything else in it does not.
+
+**The `SECTION xx ::` prefix itself stays English, and `SectionHeader` composes it.** The
+component already takes `num` for the ghost numeral, so it takes a localized `topic` and builds
+the caption from the two — the number is written once per section rather than twice, and the
+caption cannot drift out of step with the numeral beside it. `sectionEyebrow(num, topic)` is
+exported from the same file for `EventsTitle`, which renders the same caption over the reel's
+title slide and has no `SectionHeader` to get it from. That eyebrow goes through
+**`ScrambleText`**, which decodes a string as one run and preserves character count — not
+`ScrambleWords` — so translating it needed no segmenter work at all, and `EventsTitle`'s
+module-scope `planWords` call for the English display lines is untouched.
 
 The exclusions are recorded at the top of `data/site.ts` and `data/ui.ts` so nobody
 "completes" them by mistake. `MARQUEE_PHRASE` being out is also why `--font-marquee` is the
@@ -1303,11 +1354,18 @@ Chrome and component labels that used to be literals in JSX now live in **`data/
 component. `aria-label`s are translated with the visible text: a 繁中 page announcing "Close
 album details" in English is half-translated.
 
-**繁中 is the source for the member bios, and the three are deliberately unequal in length.**
-The 繁中 was rewritten by hand and carries detail the English does not; 한국어 follows it in
-full, while the English is deliberately left as the shorter original by request. A short `en`
-beside a long `ko` is the intended state, not a half-finished translation — the modal's
-profile pane scrolls, so length costs no layout.
+**繁中 is the source for the member bios, and all three now carry the same detail.** The 繁中
+is written by hand and both 한국어 and English follow it in full. The English used to be the
+shorter original, left that way by request — that was **reversed**, so an `en` or `ko` running
+short of its 繁中 is now a bug rather than the intent. Read the Chinese when you touch one of
+the three, and move all three together.
+
+Length costs no layout: the modal's profile pane scrolls, and it carries the same chevron cue
+`AlbumPopover`'s track list does — one `useScrollHint` keyed on the member (a language switch
+swaps the whole bio with no scroll event to re-measure from), and a row gated on `overflows`
+rather than `showHint` so reaching the bottom does not collapse it and jump the panel shorter
+under the cursor. The chevron is `text-ink-label` rather than the member's accent, for the
+reason the `<h3>` beside it already gives.
 
 **Some labels stay English, and they are a separate export rather than three copies of one
 string.** `UI_FIXED` in `data/ui.ts` holds `TOTAL UNITS`, `MEMBER UNIT` and `Click Me!`;

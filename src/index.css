@@ -392,6 +392,7 @@
    */
   --reel-parallax-span: 14vw;
 
+
   /*
    * And how far one drifts VERTICALLY per screen of scroll, at depth 1, in the
    * narrow arrangement where the plates are stacked and there is no strip to
@@ -843,6 +844,21 @@
 
 
   /* Tracking -> tracking-label, tracking-wordmark, ... */
+  /*
+   * Body copy, and the only one of these that is a whisper rather than a
+   * statement. The HUD captions around it run at --tracking-label (0.15em) and
+   * every title carries its own, so prose set at 0 read tight between them.
+   *
+   * It is applied at the PROSE call sites rather than as a base rule, and the
+   * exclusions are the reason: CONCEPT's six stat values and the section bar's
+   * six chips both sit in boxes whose fit is measured, and the boot log and
+   * SysLogPanel are machine output whose column widths are part of the look.
+   * MembersSection's role line already carries its own 0.05em.
+   *
+   * Keep it small. It is inherited by Han and Hangul as well as Latin, and CJK
+   * set loose reads as broken spacing rather than as generous type.
+   */
+  --tracking-copy: 0.05em;
   --tracking-label: 0.15em;
   --tracking-tag: 0.3em;
   --tracking-badge: 0.4em;
@@ -1727,6 +1743,7 @@ body {
    * weakest. `reel-layer` keeps its hint because those plates are small.
    */
 }
+
 
 /*
  * And the copy rides on while its frame is held, trailing a little behind it.

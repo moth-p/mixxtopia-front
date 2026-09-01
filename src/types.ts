@@ -276,6 +276,7 @@ export type EventsSlide =
 
 export interface SectionTab {
   key: SectionKey
-  label: string
+  /** Localized: these are the words a reader navigates by — see `data/site.ts`. */
+  label: Localized
   num: string
 }

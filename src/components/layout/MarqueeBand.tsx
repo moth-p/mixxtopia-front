@@ -50,7 +50,7 @@ function MarqueeHalf({ hidden = false }: { hidden?: boolean }) {
           <Icon
             icon={DOWNASAUR_ICON}
             aria-hidden="true"
-            className="h-[1em] w-auto shrink-0 text-ink-dim"
+            className="h-[0.8em] w-auto shrink-0 text-ink-dim"
           />
         </span>
       ))}

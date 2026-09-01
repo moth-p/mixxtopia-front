@@ -3,7 +3,7 @@ import { GridLabel } from "@/components/ui/GridLabel";
 import { Reveal, RevealGroup, type RevealDelay } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { WireBox } from "@/components/ui/WireBox";
-import { STATS } from "@/data/site";
+import { SECTION_EYEBROWS, STATS } from "@/data/site";
 import { useT } from "@/i18n/resolve";
 import { FLIGHT_DOCK_ID } from "@/flight/anchors";
 import type { Accent, Localized } from "@/types";
@@ -65,15 +65,15 @@ const PANELS: ConceptPanel[] = [
   {
     id: "mixx-pop",
     label: {
-      en: "MIXX POP PROTOCOL",
-      "zh-TW": "MIXX POP 協議",
-      ko: "MIXX POP 프로토콜",
+      en: "MIXX POP",
+      "zh-TW": "MIXX POP",
+      ko: "MIXX POP",
     },
     accent: "brand-mid",
     text: {
       en: (
         <>
-          NMIXX pioneered a new genre — <Hi>MIXX POP</Hi> — breaks away from
+          NMIXX perform in the <Hi>MIXX POP</Hi> genre — breaking away from
           traditional song structures by combining completely different melodies
           within a single song through sudden changes in tempo, shifts in rhythm,
           and clashes of contrasting sounds.
@@ -81,13 +81,13 @@ const PANELS: ConceptPanel[] = [
       ),
       "zh-TW": (
         <>
-          NMIXX 開創了一種新曲風——<Hi>MIXX POP</Hi>
+          NMIXX 採用 <Hi>MIXX POP</Hi> 曲風
           ——透過速度的驟變、節奏的轉換與相互衝撞的聲響，在同一首歌裡拼接完全不同的旋律，藉此掙脫傳統的歌曲結構。
         </>
       ),
       ko: (
         <>
-          NMIXX가 개척한 새로운 장르 <Hi>MIXX POP</Hi>은 급격한 템포 변화와 리듬의
+          NMIXX가 선보이는 장르 <Hi>MIXX POP</Hi>은 급격한 템포 변화와 리듬의
           전환, 그리고 상반된 사운드의 충돌을 통해 한 곡 안에 전혀 다른 멜로디를
           결합하며 전통적인 곡 구조에서 벗어난다.
         </>
@@ -186,7 +186,7 @@ export function ConceptSection() {
         <Reveal className="relative z-10 mb-16">
           <SectionHeader
             num="02"
-            eyebrow="SECTION 02 :: CONCEPT"
+            topic={t(SECTION_EYEBROWS.concept)}
             title="EXPERIMENT"
             accentTitle="UNLIMITED"
             rule
@@ -212,7 +212,7 @@ export function ConceptSection() {
                   accent={panel.accent}
                 >
                   <GridLabel text={t(panel.label)} className="mb-4 block" />
-                  <p className="font-body leading-loose text-sm lg:text-base text-ink-muted">
+                  <p className="font-body leading-loose tracking-copy text-sm lg:text-base text-ink-muted">
                     {t(panel.text)}
                   </p>
                 </WireBox>

@@ -14,11 +14,13 @@ import type { Localized } from '@/types'
  * reader on the 繁中 page announcing "Close album details" in English is a page
  * that is only half translated, and the cost is a handful of short strings.
  *
- * NOT here, deliberately, and listed so nobody goes looking: section headers and
- * the six tab labels (section titles are excluded), the boot terminal
- * (`BOOT_LINES` / `LOADING` in `site.ts` — machine output), section 01's HUD,
- * the marquee phrase, and everything in section 06. See the note at the top of
- * `site.ts`.
+ * NOT here, deliberately, and listed so nobody goes looking: the section
+ * HEADINGS (`title` / `accentTitle`, the section's name in a Latin-only face),
+ * the boot terminal (`BOOT_LINES` / `LOADING` in `site.ts` — machine output),
+ * section 01's HUD, and the marquee phrase. See the note at the top of
+ * `site.ts`, which is also where the strings that ARE translated but belong to
+ * a section rather than to the chrome live — the six tab labels, the eyebrow
+ * topics and the ALBUMS hint.
  *
  * `UI_FIXED` below holds the labels that live in this file but stay English.
  */
@@ -92,8 +94,11 @@ export const UI = {
  * `POSITION`, `BORN`, `PROFILE`) DO follow the language — that split is
  * deliberate, so do not "finish" it in either direction.
  *
- * `Member.role` and `ALBUMS_HINT` belong to this group too; they stay in their
- * own data files, where the values already lived.
+ * `Member.role` belongs to this group too; it stays in `data/members.ts`, where
+ * the value already lived. `ALBUMS_HINT` used to be named here as well and is
+ * NOT in this group any more: it is an instruction rather than a label — the
+ * only affordance the ring has for a touch reader — so it has to be understood
+ * rather than merely recognised, and it is translated in `site.ts`.
  */
 export const UI_FIXED = {
   /* ---- 03 MEMBERS ---- */

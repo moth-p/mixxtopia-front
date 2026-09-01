@@ -1,7 +1,9 @@
 import { Reveal } from "@/components/ui/Reveal"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { VoyageDock, type VoyagePhase } from "@/components/voyage/VoyageDock"
+import { SECTION_EYEBROWS } from "@/data/site"
 import { VOYAGE_IMAGE, VOYAGE_IMAGE_SIZE, VOYAGE_POD } from "@/data/voyage"
+import { useT } from "@/i18n/resolve"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 
 /**
@@ -46,6 +48,8 @@ function swayAt(index: number, count: number) {
  * comment at the call site.
  */
 export function VoyageSection() {
+  const t = useT()
+
   /**
    * The bay's three beats: the dock leaves, the wordmark arrives, the marks
    * follow. Forward-only WITHIN a visit — nothing here can step backwards — but
@@ -167,7 +171,7 @@ export function VoyageSection() {
         <Reveal className="mb-16">
           <SectionHeader
             num="06"
-            eyebrow="SECTION 06 :: DEPARTURE"
+            topic={t(SECTION_EYEBROWS.voyage)}
             title="BON"
             accentTitle="VOYAGE"
             rule

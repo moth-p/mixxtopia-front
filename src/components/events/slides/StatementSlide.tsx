@@ -62,7 +62,7 @@ export function StatementSlide({ copy }: { copy: SlideCopy }) {
 
         {/* The body steps up on a wide screen with the frame bodies - see SlideCopyBlock. */}
         {body && (
-          <p className="mx-auto max-w-xl font-body text-sm leading-relaxed text-(--copy-ink-muted) lg:text-lg">
+          <p className="mx-auto max-w-xl font-body text-sm leading-relaxed tracking-copy text-(--copy-ink-muted) lg:text-lg">
             <ScrambleWords words={words[2]} separator={separators[2]} typed={typed} offset={offsets[2]} total={total} duration={COPY_SCRAMBLE_S} />
           </p>
         )}

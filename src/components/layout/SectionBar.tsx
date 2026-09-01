@@ -66,7 +66,7 @@ export function SectionBar({ active, onJump, hidden }: SectionBarProps) {
               >
                 <span className={isActive ? 'text-brand-mid' : 'text-ink-ghost'}>{tab.num}</span>
                 {/* Phones get the numbers alone — the labels do not fit five across. */}
-                <span className="hidden sm:inline">{tab.label}</span>
+                <span className="hidden sm:inline">{t(tab.label)}</span>
               </button>
             )
           })}

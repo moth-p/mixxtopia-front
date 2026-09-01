@@ -2,11 +2,13 @@ import { Dot } from '@/components/ui/Dot'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { ScrambleText } from '@/components/ui/ScrambleText'
 import { ScrambleWords } from '@/components/ui/ScrambleWords'
+import { sectionEyebrow } from '@/components/ui/SectionHeader'
+import { SECTION_EYEBROWS } from '@/data/site'
 import { useReveal } from '@/hooks/useReveal'
 import { TITLE_STEP_MS, useTypewriter } from '@/hooks/useTypewriter'
+import { useT } from '@/i18n/resolve'
 import { planWords } from '@/i18n/segment'
 
-const EYEBROW = 'SECTION 05 :: EVENTS'
 const LINES = ["I'll Be", 'Moving', 'On'] as const
 
 /** Shorter than the boot log's 1.1s: four words at display size, not eight rows. */
@@ -52,8 +54,18 @@ const { words: LINE_WORDS, offsets: LINE_OFFSETS, total: WORD_COUNT } = planWord
  * `useReveal` is repeatable, so scrolling away and back replays it.
  */
 export function EventsTitle() {
+  const t = useT()
   const { ref, revealed } = useReveal<HTMLDivElement>()
   const typed = useTypewriter(WORD_COUNT, revealed, TITLE_STEP_MS)
+
+  /*
+   * The eyebrow is translated where the title below it is not, and it needs no
+   * segmenter: it goes to `ScrambleText`, which decodes the string as ONE run
+   * and preserves character count, rather than to `ScrambleWords`, which would
+   * have to know where the words are. `LINES` keeps its module-scope `planWords`
+   * call for exactly that reason — it is 'en' forever.
+   */
+  const eyebrow = sectionEyebrow('05', t(SECTION_EYEBROWS.events))
 
   return (
     <div
@@ -62,8 +74,8 @@ export function EventsTitle() {
     >
       <div className="flex items-center gap-3">
         <Dot blink />
-        <GridLabel text={EYEBROW}>
-          <ScrambleText text={EYEBROW} active={revealed} />
+        <GridLabel text={eyebrow}>
+          <ScrambleText text={eyebrow} active={revealed} />
         </GridLabel>
         <Dot blink />
       </div>

@@ -147,6 +147,20 @@ export function LangToggle() {
           a phone. `bg-page` rather than the nav's translucent `bg-nav` — the
           panel hangs BELOW the bar over live page content, and a see-through
           menu over a photograph is unreadable.
+
+          The PANEL is set larger than the trigger that opens it, and only the
+          panel: its rows are the thing a finger has to hit, where the trigger is
+          one chip in a matched pair with `ThemeToggle` beside it — growing one
+          of the two is more conspicuous than leaving both.
+
+          The width is ONE declaration, `min-w-[max(8rem,100%)]`, not a
+          `min-w-full` and a `min-w-[8rem]` sitting side by side: two competing
+          utilities of the same property are resolved by CSS source order rather
+          than by the order they are written in the className — the collision
+          `Dot` and `PhotoPlate` both hit. `100%` is the trigger's width (this is
+          absolutely positioned inside its `relative` wrapper), so the panel is
+          never narrower than what opened it, and never under 128px. `right-0`
+          keeps the extra width inside the screen at 375px.
         */
         <div
           ref={panelRef}
@@ -160,8 +174,8 @@ export function LangToggle() {
             the same call <Reveal> makes and for the same reason: nothing is
             ever seen disappearing, so an exit would only delay the close.
           */
-          className="animate-menu-in absolute top-full right-0 z-50 mt-1 min-w-full border
-            border-line bg-page shadow-lg"
+          className="animate-menu-in absolute top-full right-0 z-50 mt-1 border
+            border-line bg-page shadow-lg min-w-[max(8rem,100%)]"
         >
           {LANGS.map((option) => {
             const active = option === lang
@@ -177,8 +191,8 @@ export function LangToggle() {
                   setLang(option)
                   close(true)
                 }}
-                className={`flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left
-                  font-body text-[10px] whitespace-nowrap tracking-[0.15em]
+                className={`flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left
+                  font-body text-xs whitespace-nowrap tracking-[0.15em]
                   transition-colors hover:bg-overlay hover:text-brand-light ${
                     active ? 'text-brand-light' : 'text-ink-label'
                   }`}
@@ -187,7 +201,7 @@ export function LangToggle() {
                   A fixed-width marker column rather than a conditional glyph, so
                   the labels line up whether or not they carry the tick.
                 */}
-                <span aria-hidden="true" className="w-2 shrink-0">
+                <span aria-hidden="true" className="w-2.5 shrink-0">
                   {active ? '·' : ''}
                 </span>
                 {LANG_LABELS[option]}

@@ -6,9 +6,10 @@ import { Reveal, RevealGroup, type RevealDelay } from '@/components/ui/Reveal'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { WireBox } from '@/components/ui/WireBox'
 import { MEMBERS, memberAvatarUrl } from '@/data/members'
-import { SITE } from '@/data/site'
+import { SECTION_EYEBROWS, SITE } from '@/data/site'
 import { UI_FIXED } from '@/data/ui'
 import { useScrollToCentre } from '@/hooks/useScrollToCentre'
+import { useT } from '@/i18n/resolve'
 import { accentVar } from '@/theme/accent'
 import type { Member } from '@/types'
 
@@ -184,6 +185,7 @@ function MemberRail({ label }: { label: string }) {
 }
 
 export function MembersSection() {
+  const t = useT()
   const [selected, setSelected] = useState<number | null>(null)
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -236,7 +238,7 @@ export function MembersSection() {
         <Reveal className="mb-12">
           <SectionHeader
             num="03"
-            eyebrow="SECTION 03 :: MEMBER UNITS"
+            topic={t(SECTION_EYEBROWS.members)}
             title="TEAMMATES"
             accentTitle="DATA"
             aside={

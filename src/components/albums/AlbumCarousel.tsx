@@ -225,7 +225,7 @@ export function AlbumCarousel({ albums }: AlbumCarouselProps) {
         audience that cannot drag to drag. It stays a visual caption and the
         stage keeps its own `aria-label`.
       */}
-      <GridLabel text={ALBUMS_HINT} className="mt-4 block text-center" />
+      <GridLabel text={t(ALBUMS_HINT)} className="mt-4 block text-center" />
     </div>
   )
 }

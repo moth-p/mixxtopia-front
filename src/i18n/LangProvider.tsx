@@ -55,6 +55,17 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, [lang])
 
   const setLang = useCallback((next: Lang) => {
+    /*
+     * Nothing at all if the reader picked the language they are already on —
+     * and that is a real case rather than a defensive one: the drop menu lists
+     * all three options, the current one included.
+     *
+     * The guard reads the live attribute rather than `lang`, so this callback
+     * keeps its empty dependency array and stays stable for the memoised
+     * context value.
+     */
+    if (document.documentElement.dataset.lang === next) return
+
     setLangState(next)
     try {
       localStorage.setItem(STORAGE_KEY, next)

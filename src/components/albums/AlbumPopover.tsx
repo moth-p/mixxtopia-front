@@ -151,7 +151,7 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
                     MemberModal's `Field` uses for POSITION.
                   */}
                   <span
-                    className={`font-body text-sm ${
+                    className={`font-body text-sm tracking-copy ${
                       track.isTitle ? 'font-semibold text-brand-mid' : 'text-ink-muted'
                     }`}
                   >

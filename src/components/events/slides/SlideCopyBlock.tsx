@@ -135,7 +135,7 @@ export function SlideCopyBlock({
         copy - scaling them would just make the block look zoomed.
       */}
       {body && (
-        <p className="mb-5 max-w-prose font-body text-sm leading-relaxed text-(--copy-ink-muted) lg:text-lg">
+        <p className="mb-5 max-w-prose font-body text-sm leading-relaxed tracking-copy text-(--copy-ink-muted) lg:text-lg">
           <ScrambleWords words={words[2]} separator={separators[2]} typed={typed} offset={offsets[2]} total={total} duration={COPY_SCRAMBLE_S} />
         </p>
       )}

@@ -4,6 +4,7 @@ import { WireBox } from '@/components/ui/WireBox'
 import { MemberPops } from '@/components/members/MemberPops'
 import { NATIONALITIES, memberAvatarUrl, memberFlagUrl } from '@/data/members'
 import { UI, UI_FIXED, fill } from '@/data/ui'
+import { useScrollHint } from '@/hooks/useScrollHint'
 import { useT } from '@/i18n/resolve'
 import { accentVar } from '@/theme/accent'
 import type { Member } from '@/types'
@@ -40,7 +41,7 @@ function Field({
       <dt>
         <GridLabel text={label} />
       </dt>
-      <dd className={`mt-1 font-body text-sm ${ink}`}>{value}</dd>
+      <dd className={`mt-1 font-body text-sm tracking-copy ${ink}`}>{value}</dd>
     </div>
   )
 }
@@ -69,6 +70,10 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
 export function MemberModal({ member, onClose }: MemberModalProps) {
   const t = useT()
   const panelRef = useRef<HTMLDivElement | null>(null)
+  // Keyed on the member: the pane can be handed a different dossier while it
+  // stays mounted — a language switch swaps the whole bio — and that reflow
+  // fires no scroll event to re-measure from. Same call AlbumPopover makes.
+  const { ref: bodyRef, showHint, overflows } = useScrollHint<HTMLDivElement>(member.name)
 
   useEffect(() => {
     panelRef.current?.focus()
@@ -122,15 +127,20 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
       tabIndex={-1}
       style={vars}
       /*
-        342px, and it is DERIVED rather than picked: it is exactly what a 390px
-        phone leaves this panel once MembersSection's `p-6` wrapper has taken
-        its 24px either side (390 - 48). The cap used to be `max-w-md` (448px),
-        so a desktop rendered a third wider than a phone did and the two read as
-        different dialogs; every screen now gets the phone's proportion.
+        Two widths. 342px is the PHONE value and it is DERIVED rather than
+        picked: it is exactly what a 390px phone leaves this panel once
+        MembersSection's `p-6` wrapper has taken its 24px either side
+        (390 - 48). Re-derive it if that wrapper's padding ever moves.
 
-        Re-derive it if that wrapper's padding ever moves.
+        `sm:max-w-md` puts a tablet and a desktop back at 448px. Every screen
+        used to get the phone's proportion — that was deliberate and it was
+        reversed: the profile copy is longer now, and 342px of it on a 1440px
+        screen is a column of text in the middle of an empty page. 448 + the
+        wrapper's 48px still fits inside the 640px `sm:` breakpoint with room,
+        so the wide value can never be the one that overflows.
       */
-      className="animate-rise-in relative z-10 flex w-full max-w-[21.375rem] flex-col"
+      className="animate-rise-in relative z-10 flex w-full max-w-[21.375rem] flex-col
+        sm:max-w-md"
     >
       {/*
         `relative` is load-bearing: the backdrop is absolutely positioned, and a
@@ -139,10 +149,21 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
         Capping the flex column rather than the scrolling body avoids guessing
         the header's height, which changes with the length of a name.
       */}
+      {/*
+        `70svh` on a phone, `80vh` from `sm:` up, and the UNIT is the point on
+        the narrow half: `vh` on a mobile browser measures the viewport with the
+        URL bar retracted, so an 80vh panel is taller than the screen actually
+        is while the bar is showing — the same call the events stack's
+        `top: min(0px, calc(100svh - var(--slide-h)))` makes. `svh` is the small
+        viewport, which is the one that is always really there.
+
+        The wide step keeps `vh`: there is no retracting chrome to allow for,
+        and the panel has never been the thing that overflowed on a desktop.
+      */}
       <WireBox
         cornerSize={14}
-        className="flex max-h-[80vh] flex-col overflow-hidden border border-(--member-accent)
-          bg-overlay-strong backdrop-blur-[10px]"
+        className="flex max-h-[70svh] flex-col overflow-hidden border border-(--member-accent)
+          bg-overlay-strong backdrop-blur-[10px] sm:max-h-[80vh]"
       >
         <div className="relative flex shrink-0 items-start justify-between border-b border-line-muted px-4 py-3">
           {/* Oversized initial, echoing the card this opened from. */}
@@ -270,7 +291,10 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
           end of the scroll — it read as text running off the panel rather than
           as a soft edge. Anything below 2rem brings it back.
         */}
-        <div className="min-h-0 flex-1 overflow-y-auto track-fade px-4 pt-3 pb-9">
+        <div
+          ref={bodyRef}
+          className="min-h-0 flex-1 overflow-y-auto track-fade px-4 pt-3 pb-9"
+        >
           {/*
             The real name takes the full width: it is long by construction —
             Hangul and Hanja, and sometimes a romanised name in front of them —
@@ -283,8 +307,46 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
           </dl>
 
           <GridLabel text={t(UI.profile)} className="mb-2 block" />
-          <p className="font-body text-sm leading-relaxed text-ink-muted">{t(member.bio)}</p>
+          <p className="font-body text-sm leading-relaxed tracking-copy text-ink-muted">{t(member.bio)}</p>
         </div>
+
+        {/*
+          The same cue AlbumPopover's track list carries, and it sits BELOW the
+          scroller rather than over it for the reason recorded there: floating it
+          on top always leaves a line of the profile underneath the arrow
+          mid-scroll, and it has to stay outside `track-fade`, which is a
+          mask-image and would fade the arrow along with everything inside it.
+
+          `shrink-0` is what keeps the row out of the flex column's height
+          negotiation — the scroller above is `flex-1` and takes what is left.
+
+          Keyed off `overflows`, not `showHint`, so the row keeps its height once
+          you reach the bottom and the panel does not jump a row shorter under
+          the cursor. A profile short enough to fit renders no row at all — which
+          is most of them in 繁中 and 한국어, and few of them in English.
+        */}
+        {overflows && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none flex h-7 shrink-0 items-center justify-center pb-1"
+          >
+            <svg
+              width="14"
+              height="9"
+              viewBox="0 0 14 9"
+              fill="none"
+              stroke="currentColor"
+              // text-ink-label, not the member's accent: several members resolve
+              // to `brand-light`, which on this panel's near-white fill in light
+              // theme would leave a 14px chevron all but invisible — the same
+              // call the <h3> above and the popover's chevron both make.
+              className={`text-ink-label transition-opacity
+                ${showHint ? 'animate-hint-down opacity-100' : 'opacity-0'}`}
+            >
+              <path d="M1 1.5 L7 7 L13 1.5" strokeWidth="2" />
+            </svg>
+          </div>
+        )}
       </WireBox>
 
       <MemberPops member={member} />
