@@ -140,7 +140,7 @@ export function AlbumPopover({ album, onClose }: AlbumPopoverProps) {
                     edge back at phone widths only — a bug that looks fixed on the
                     machine it was tested on.
                   */}
-                  <span className="w-5 shrink-0 font-body text-[10px] text-ink-ghost">
+                  <span className="w-5 shrink-0 font-body text-[10px] tracking-copy text-ink-ghost">
                     {String(track.no).padStart(2, '0')}
                   </span>
                   {/*

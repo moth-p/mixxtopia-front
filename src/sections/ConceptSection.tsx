@@ -232,7 +232,7 @@ export function ConceptSection() {
               <dt>
                 <GridLabel text={t(stat.label)} className="mb-1 block" />
               </dt>
-              <dd className="font-body text-sm font-semibold text-ink-brand">
+              <dd className="font-body text-sm tracking-copy font-semibold text-ink-brand">
                 {stat.value}
               </dd>
             </div>

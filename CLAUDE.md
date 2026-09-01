@@ -136,14 +136,35 @@ Two layers, both in `src/index.css`:
 
 ### `--tracking-copy` is the body's, and it is applied by hand
 
-Prose carries `tracking-copy` (0.02em) — a whisper, against the HUD captions' `--tracking-label`
-(0.15em) and the titles' own tracking, which is what body text set at 0 read tight between. It
-is applied at the six **prose** call sites (CONCEPT's panels, the member bio and dossier values,
-EVENTS' body and statement, the album track titles) rather than as a base rule, and the
-exclusions are the reason: CONCEPT's six stat values and the section bar's six chips sit in boxes
-whose fit is measured, and the boot log and `SysLogPanel` are machine output whose column widths
-are part of the look. Keep the value small — it is inherited by Han and Hangul as well as Latin,
-and CJK set loose reads as broken spacing rather than as generous type.
+`tracking-copy` is **0.06em** — a whisper, against the HUD captions' `--tracking-label` (0.15em)
+and the titles' own tracking, which is what body text set at 0 read tight between. (This file
+said 0.02em for a long time; `index.css` has always been the authority, and it says 0.05.)
+
+**It now covers every `--font-body` text on the site bar two, and that is a reversal.** It used
+to sit on six prose call sites only, with CONCEPT's stat values, the boot log and `SysLogPanel`
+held out as measured boxes and machine output. That exclusion list was dropped on request, so
+the thirteen `font-body` sites that carried no tracking or a hand-written `0.05em` now carry the
+token: CONCEPT's panels and stat values, the member bio, dossier values, role line, card index
+chip and Korean name, EVENTS' body and statement, the album track titles and track numbers, and
+the boot log's lines, cursor and awaiting message. The other ~16 `font-body` sites were never in
+question — they already run at 0.15em or wider.
+
+**The two still out are the `MemberModal` and `AlbumPopover` close buttons**, and the reason is
+arithmetic rather than taste. `letter-spacing` is applied after *every* character including the
+last, so a lone glyph in a centred box is pushed half a step off centre — the same bug
+`SocialRail`'s wordmark documents and cancels with `-me-(--tracking-wordmark)`. A single ✕ has
+nothing to cancel it against.
+
+**It is applied per call site rather than as a base rule, and that is containment, not style.**
+`body` sets `--font-body`, so a `letter-spacing` beside it would be inherited by the Pixelify,
+Neco and Array display faces too — and several headings carry no tracking of their own
+(CONCEPT's `N`, the marquee band), so they would move silently. Opting in per site cannot reach
+them, and it stays greppable.
+
+Keep the value small — it is inherited by Han and Hangul as well as Latin, and CJK set loose
+reads as broken spacing rather than as generous type. The tightest fit it now touches is the
+boot terminal: `SysLogPanel` is `w-full max-w-2xl` and its longest line is 41 characters at
+`text-xs`, so 0.05em costs it ~24px. Re-check that at 375px before raising the token.
 
 ### ⚠️ `@theme inline` is load-bearing
 
@@ -286,11 +307,23 @@ Layering: `pages → sections → components → {data, theme, i18n, hooks, type
   takes a `fill` prop now.
 - **The dev server.** `npm run dev` starts Vite on `$PORT` (default 8443). Check whether one
   is already running before starting another — the port is `strictPort`.
-- **Production is served from a subpath.** GitHub Pages hosts this at
-  `/mixxtopia-front/`, so a hard-coded leading-slash asset path resolves against the domain
-  root and 404s. Build `public/` URLs from `import.meta.env.BASE_URL` (see `MODEL_URL` in
-  `SubmarineCanvas.tsx`). `vite.config.ts` derives `base` from `GITHUB_REPOSITORY`, so this
-  only bites in production — a local build looks fine. Deploy via the `deploy-pages` skill.
+- **Production is served from a subpath on one host and the root on the other.** GitHub
+  Pages hosts this at `/mixxtopia-front/`, so a hard-coded leading-slash asset path resolves
+  against the domain root and 404s. Build `public/` URLs from `import.meta.env.BASE_URL` (see
+  `MODEL_URL` in `SubmarineCanvas.tsx`). `vite.config.ts` derives `base` from
+  `GITHUB_REPOSITORY`, so this only bites in production — a local build looks fine.
+
+  **Vercel is the second host and serves from `/`.** Its builders never set
+  `GITHUB_REPOSITORY`, so Git integration gets `base: '/'` for free — which is exactly why it
+  was chosen over a workflow driving the Vercel CLI, where Actions *does* set that variable
+  and every asset would 404 on a green build. The `process.env.VERCEL` guard in
+  `vite.config.ts` closes that door permanently; do not simplify it away, and do not add a
+  Vercel deploy to `.github/workflows/` without reading `deploy-vercel`'s note on it.
+  Verified: plain build → `/`, `GITHUB_REPOSITORY` → `/mixxtopia-front/`, both set → `/`.
+
+  Deploy via the `deploy-pages` and `deploy-vercel` skills. Both verify the served HTML
+  rather than trusting a green check, and they look for **opposite** things in it: Pages
+  wants `/mixxtopia-front/assets/`, Vercel wants a bare `/assets/`.
 - **There are no routes, but there is navigation.** One page, no router, no URLs, no deep
   links — adding a second page is a real decision, not a drive-by change. What the top
   chrome *does* have is two fixed bars: `Nav` (wordmark scroll-to-top, a blinking LIVE
@@ -308,12 +341,97 @@ Layering: `pages → sections → components → {data, theme, i18n, hooks, type
 ## Verification
 
 ```bash
-npm run typecheck   # tsc --noEmit — must be clean
+npm run lint:tokens # no colour value outside index.css — must exit 0
+npm run typecheck   # tsc --noEmit, covering src/, e2e/ and the configs — must be clean
+npm test            # Vitest over the pure modules — must be green
 npm run build       # typechecks, then builds — must succeed
+npm run test:e2e    # Playwright, two viewports — must be green
 ```
 
-No test suite exists. Verify manually in the dev server. When touching theming,
-check **both themes** and a reload with `localStorage` cleared.
+`ci.yml` runs exactly these, cheapest first, on every pull request and every push to `main`;
+`deploy-pages.yml` repeats `lint:tokens` and `npm test` before it builds, so neither a stray
+hex nor a failing unit test can reach the live site through a manual `workflow_dispatch`.
+
+The suites do not replace looking at it. When touching theming, check **both themes** and a
+reload with `localStorage` cleared — and remember the reel, the flight and the album ring are
+felt rather than asserted.
+
+---
+
+## Testing
+
+Vitest over the pure modules, Playwright over everything that needs a real scroll. Both are
+`devDependencies`; the bundle is unchanged.
+
+**Only four modules are unit-tested, and that is the whole list on purpose.** `flight/path.ts`,
+`events/reel.ts`, `i18n/segment.ts` and `theme/accent.ts` are the site's only DOM-free logic —
+plus `data/*` for locale completeness. Everything else reaches for `document`, `matchMedia` or a
+`ResizeObserver`, and a jsdom test of a scroll-linked layout asserts jsdom's zero-height boxes
+rather than the site. Specs are colocated as `src/**/*.test.ts`.
+
+**What the unit specs actually pin is relationships, not measurements.** Purity above all —
+a forward sweep and a backward sweep must agree *exactly*, which is a tripwire for the day
+someone reintroduces an accumulator. Then: leg 2's entry is off the left edge for **any** pad
+position, swept across the viewport at both widths, so the flight's one discontinuity stays
+invisible without anyone remembering to re-check it; the reel's plateau is flat to the bit;
+`departurePose` scores no landing blends; `slideTone(undefined)` stays `undefined`; and
+`巡演 EPISODE` keeps the space that CSS would otherwise strip. Constants are **imported**
+(`DWELL_RATIO`, `LAUNCH_BLEND_END`, …) rather than copied out of this file — a spec that
+writes `0.3` inline stops testing the code the day someone tunes it.
+
+**Playwright runs two viewports, 1440x900 and 390x844, and that is not decoration.** The code
+genuinely branches at `48rem`: above it the reel is a pinned filmstrip, below it `useReel` does
+not run at all and the frames stack. Reel specs `test.skip` on the side that does not apply, and
+the phone gets its own spec asserting the static fallback. Five files: `boot`, `theme-lang`,
+`flight`, `reel`, `voyage`.
+
+**Assert what the page publishes, never pixels.** This site writes its work into attributes and
+custom properties on purpose — `data-theme`, `data-lang`, `data-voyage-depart`, `data-eaten`,
+`--reel-offset` — and those are stable where a screenshot of a WebGL scene is not.
+
+Four things the suite learned the hard way, all of them worth keeping:
+
+- **`bootReady` waits for `<main>` to lose `inert`, not for `data-loading` to be absent.**
+  That attribute is written by `LoadingProvider`'s *effect*, not by an inline script, so
+  between navigation and React's first commit it is simply missing — and a wait for its
+  absence passes vacuously before the app has mounted. That hid a broken measurement once.
+- **Most specs emulate `prefers-reduced-motion`,** which runs the boot on `REDUCED_STEP_MS`
+  (120) rather than `BOOT_STEP_MS` (900): ~1.5s instead of ~7.7s. `boot.spec.ts` is the
+  exception, because the boot is what it is testing. As of Playwright 1.62 the option lives
+  under `contextOptions`, not at the top level.
+- **The reduced-motion check is a computed duration, not a stopwatch.** An earlier version
+  timed a reduced boot against a full one; the ~4.7s gap is real, but a loaded runner
+  compresses the *measurement* and the test failed while the behaviour was correct. It now
+  reads `animation-duration` off a probe element and asserts `< 1ms`. Note Chrome serialises
+  `0.01ms` as `1e-05s`, so parse it rather than string-comparing.
+- **The per-test timeout is 60s and workers are capped at 2.** Every page boots a WebGL scene
+  and downloads a 5.87 MB model. Every intermittent failure in this suite was
+  `Test timeout of 30000ms exceeded` under contention — never an assertion — so the budget
+  was the bug. More workers buy contention, not throughput.
+
+`grep`-able invariants live in `npm run lint:tokens` rather than in a spec, because a shell
+one-liner that names the offending file beats a test that says `expected [] to equal [...]`.
+
+---
+
+## Project subagents
+
+`.claude/agents/` holds five: `code-reviewer`, `unit-tester`, `e2e-tester`, `security-auditor`
+and `simplifier`. They carry the invariants in this file so that work starts from the house
+rules instead of rediscovering them. `code-reviewer` and `security-auditor` are read-only **by
+capability** — neither has `Write`/`Edit`, and `security-auditor` has no `Bash` at all.
+
+**Never name one after a global role.** A definition here shadows a same-named one in
+`~/.claude/agents/`, silently replacing a role the orchestration policy dispatches to, and
+nothing reports an error — the wrong prompt simply runs. The eight to avoid are `Explore`,
+`scout`, `executor`, `mech-executor`, `verifier`, `plan-verifier`, `security-reviewer` and
+`security-executor`. `security-auditor` is deliberately **not** `security-reviewer`: that one
+reviews a Plan before approval, this one audits this codebase.
+
+`simplifier` carries the sharpest constraint, and it is stated at the top of its own file:
+**34% of this project's TS/TSX lines are comments (3,631 of 10,698), and that is the house
+style, not bloat.** Those comments are usually the only surviving record of a bug already paid
+for. Density is never a finding.
 
 ---
 
@@ -892,6 +1010,34 @@ On a phone the cover slide keeps its composition — a landscape 16:9 photograph
 blanket fallback rules and undo them one at a time, and the slide takes its height from the
 picture's ratio rather than the 70vh floor the others use.
 
+**Frame 01's copy is wider than frame 04's, and its heading breaks OUT of the column
+entirely.** The two frames shared one `width: 62%` rule, which on a phone left the block 154px
+of text: `World Tour Launch` at `text-3xl` is ~261px on one line, so the heading stacked three
+deep, the body ran to seven lines, and the whole thing came down the middle of the photograph.
+Frame 01's column is **88%** now — the body sets in four lines — and the heading is widened
+past even that. They are separate rules per frame rather than one selector with an override
+after it, because the two would tie on specificity and this file has been bitten by a
+same-weight tie too often to lean on source order.
+
+The heading's mechanism is a **negative `margin-inline-start`**, not `width: max-content` with
+`margin-inline-start: auto`: an auto margin resolves to 0 the moment the box is wider than its
+container, so the heading would overflow to the *right*, off the edge it is locked to.
+`.reel-copy` is `text-right`, so the right edge never moves and only the left one travels. The
+calc spans from the slide's own padding to the copy's right text edge, so the number is derived
+rather than tuned; `100%` in it resolves against `.reel-copy`'s CONTENT box, which is why the
+copy's inset is subtracted once and not twice. That inset is `--events-copy-pad`, lifted to a
+token for exactly this reason — two rules approaching the same edge from opposite sides. Get
+the sign of that calc wrong and it silently becomes a positive margin, which pushes the title
+off the right edge instead.
+
+Measured at 430, 390, 375 and 360, in all three languages and both themes: heading on one line
+with its left edge on the slide's pad every time, 5rem before the body, and the slide down from
+439.8px to 328.5px at 390 — which is the real win, since the slide's height is floored by its
+copy, so a shorter block lets the 16:9 band bind sooner and the blurred letterbox shrinks back.
+Below ~340px the heading wraps to two, a floor rather than a break; above ~562px the column is
+already wide enough that none of it changes anything.
+**Frame 04 shares every other rule in that block and deliberately none of these.**
+
 Nothing about the entry is passed down the tree any more. Each block watches its own box with
 `useReveal` and runs when it comes into view — which is also the only thing that works on a
 phone, where the reel does not run at all. That left `useReel`'s active-slide index with no
@@ -1274,12 +1420,24 @@ mirrors `ThemeProvider` almost exactly — context, `localStorage['nmixx-lang']`
 on `<html>`, and a pre-paint inline script in `index.html` so there is no flash of the wrong
 language.
 
-**Resolution is stored → `en`, and the missing step is deliberate.** There is no
-`navigator.languages` sniffing: the site opens in English for everybody until a visitor picks
+**Resolution is stored → `zh-TW`, and the missing step is deliberate.** There is no
+`navigator.languages` sniffing: the site opens in 繁中 for everybody until a visitor picks
 otherwise. That is where this parts company with `ThemeProvider`, which does follow the OS —
-a wrong theme is a preference, a wrong language is a page you cannot read on arrival, and
-English is the authored copy, so it is the version that is always complete. Do not "improve"
-this by adding detection back.
+a wrong theme is a preference, a wrong language is a page you cannot read on arrival, so the
+opening language is a decision the site makes rather than one it infers from a header. Do not
+"improve" this by adding detection back.
+
+**The opening language and the source language are two different jobs, and two constants.**
+`i18n/resolve.ts` holds both: `INITIAL_LANG` (`zh-TW`) is what an arriving visitor sees, and
+`DEFAULT_LANG` (`en`) is what `localize()` falls back to for a locale that somehow does not
+resolve — which has to stay English, because English is the authored copy and the version that
+is always complete. Fold them into one and a missing Korean string renders as Chinese. The
+opening language **used to be English** on exactly the "authored copy" argument above; that was
+changed on request, and the argument survives intact on `DEFAULT_LANG` where it belongs.
+
+`index.html`'s bootstrap holds `'zh-TW'` as a literal because no module has run at that point —
+the same unavoidable duplication `STATIC_REEL_QUERY` has against `index.css`. Change one and
+change the other, or the pre-paint script paints one language and React swaps to another.
 
 The control is a **drop menu** in the nav (`LangToggle`), beside the theme toggle: the trigger
 shows the current language and the panel lists all three. Only one label is ever in the bar,
@@ -1431,6 +1589,12 @@ loaded unconditionally rather than switched on `data-lang`. They ride the **exis
 Fonts `<link>`: css2 honours every `family=` param, and the one-family-per-URL limit documented
 under Webfonts is a *Fontshare* quirk that does not apply there.
 
+**What moved when the site started opening in 繁中** is who pays, not the arrangement. An
+English reader still downloads no CJK file; it is now the *default* page that renders Han on
+first paint and pulls the TC subset. That argues for loading them unconditionally rather than
+against it — switching the `<link>` on `data-lang` would put the fetch after the pre-paint
+script instead of alongside it, on the one language most visitors arrive in.
+
 ## Webfonts
 
 Four families, from two hosts, all loaded in `index.html` with `display=swap`. Google Fonts
@@ -1496,8 +1660,14 @@ as long as the swap takes. A wordmark that looks fine once loaded can still be c
 
 ## Deliberately absent
 
-Router · backend/API/auth · state library · UI kit · tests · i18n ·
+Router · backend/API/auth · state library · UI kit ·
 commerce of any kind · real member photography.
+
+**Two things came OFF that list and the entries are gone rather than annotated.** `i18n`
+left when the site became trilingual — see **Multilingual** above. `tests` left when Vitest
+and Playwright were installed — see **Testing** below. Both are `devDependencies` and
+neither reaches the bundle, so the three-runtime-dependency budget is untouched: `npm test`
+and `npm run test:e2e` add nothing a reader downloads.
 
 **"No icon package" used to be on that list.** Section 06's social rail took it off, on
 request. It is the one exception and it was made deliberately, so the reasoning is recorded

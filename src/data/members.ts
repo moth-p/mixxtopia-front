@@ -39,7 +39,7 @@ export const NATIONALITIES: Record<Nationality, { file: string; label: Localized
  *
  * **繁中 is the SOURCE for the bios, and all three now carry the same detail.**
  * The 繁中 is written by hand and the other two follow it in full — Lily's
- * 안녕하세요 and her reading plan, BAE's cakes, Jiwoo settling down, Kyujin
+ * 안녕하세요 and her reading plan, BAE's desserts, Jiwoo settling down, Kyujin
  * unable to lie. The English used to be deliberately shorter, the original copy
  * left as it was by request; that was reversed, so an `en` or `ko` that runs
  * short of its 繁中 is now a BUG rather than the intent. Re-read the Chinese when
@@ -52,7 +52,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Lily',
     korean: '릴리',
-    realName: 'Lily Jin Park Morrow／박진／朴珍',
+    realName: 'Lily Jin Park Morrow／박진 (Park Jin)／朴珍',
     role: 'Main Vocal',
     born: '2002.10.17',
     initials: 'L',
@@ -61,15 +61,15 @@ export const MEMBERS: Member[] = [
     popsDir: 'lily',
     nationalities: ['kr', 'au'],
     bio: {
-      en: "The little sunshine of the group, whose “안녕하세요” greeting comes in a lilt all her own. Her exceptional singing ability has earned her the nickname “Queen Lily.” She embodies intelligence, cheerfulness, warmth, and an inherently hilarious personality all at once. Lily loves reading physical books, and even draws up a reading schedule for herself. Games are the one thing she is hopeless at, which is how she keeps accidentally becoming the one the group teases.",
-      "zh-TW": "小太陽，會用獨特語調的「안녕하세요」來打招呼，Vocal 實力超強被人稱作「莉皇」。集智性、開朗、溫暖、搞笑於一身。Lily 喜歡讀紙本書，會設立閱讀計劃表。玩遊戲苦手，常常不小心變成團欺。",
-      ko: "팀의 작은 햇살. 자기만의 독특한 억양으로 “안녕하세요” 인사를 건넨다. 압도적인 보컬 실력으로 “Queen Lily”라 불린다. 총명함과 밝음, 따뜻함, 그리고 타고난 웃음기까지 한 사람 안에 모두 담겨 있다. 종이책 읽기를 좋아해 독서 계획표까지 세운다. 게임에는 영 소질이 없어서, 어느새 팀에서 놀림받는 담당이 되곤 한다.",
+      en: "The little sunshine of the group, whose “안녕하세요” greeting comes in a lilt all her own. Her exceptional singing ability has earned her the nickname “릴황” (Queen Li). She embodies intelligence, cheerfulness, warmth, and an inherently hilarious personality all at once. Lily loves reading physical books, and even draws up a reading schedule for herself. Games are the one thing she is hopeless at, which is how she keeps accidentally becoming the one the group teases.",
+      "zh-TW": "會用語調獨特的「안녕하세요～」來打招呼。Vocal 實力超強被人稱作「莉皇」。喜歡讀紙本書，會設立閱讀計劃表，是個集智性、開朗、溫暖、搞笑於一身的小太陽，但是玩遊戲苦手，常常擔任團欺的角色。",
+      ko: "팀의 작은 햇살. 자기만의 독특한 억양으로 “안녕하세요” 인사를 건넨다. 압도적인 보컬 실력으로 “릴황”이라 불린다. 총명함과 밝음, 따뜻함, 그리고 타고난 웃음기까지 한 사람 안에 모두 담겨 있다. 종이책 읽기를 좋아해 독서 계획표까지 세운다. 게임에는 영 소질이 없어서, 어느새 팀에서 놀림받는 담당이 되곤 한다.",
     },
   },
   {
     name: 'Haewon',
     korean: '해원',
-    realName: '오해원／吳海嫄',
+    realName: '오해원 (Oh Hae-Won)／吳海嫄',
     role: 'Leader · Vocal',
     born: '2003.02.25',
     initials: 'H',
@@ -86,7 +86,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Sullyoon',
     korean: '설윤',
-    realName: '설윤아／薛侖娥',
+    realName: '설윤아 (Seol Yoon-A)／薛侖娥',
     role: 'Vocal',
     born: '2004.01.26',
     initials: 'S',
@@ -95,15 +95,15 @@ export const MEMBERS: Member[] = [
     popsDir: 'sullyoon',
     nationalities: ['kr'],
     bio: {
-      en: "General Sullyoon, who always expresses her love for NSWERs and food through an astonishing volume of Bubble messages. She can effortlessly switch between a captivating low register and breathtaking high notes. She started out as an extremely introverted person, but her members' wildness has gradually rubbed off on her, and she grows more uninhibited by the day.",
-      "zh-TW": "薛將軍，總是以驚人的 Bubble 訊息量來表達對 Nswer 和食物的愛。可以自由運用迷人的低音和高音來演唱。本來是個極其 I 的人，逐漸被隊友們的狂野同化，變得越來越放得開。",
-      ko: "설 장군. 언제나 어마어마한 양의 버블 메시지로 NSWER와 음식을 향한 애정을 표현한다. 매혹적인 저음과 고음을 자유자재로 오가며 노래한다. 원래는 극 I 인간이었지만, 멤버들의 자유분방함에 점점 물들어 갈수록 거침없어지고 있다.",
+      en: "General Sull, who often expresses her love for NSWERs and food through an astonishing volume of Bubble messages. She can effortlessly switch between a captivating low register and breathtaking high notes. She is always dutifully wearing a yoga ring to bring the swelling down. She started out as an extremely introverted person, but her members' wildness has gradually rubbed off on her, and she grows more uninhibited by the day.",
+      "zh-TW": "薛將軍，常常以驚人的 Bubble 訊息量來表達對 Nswer 和食物的愛。可以自由運用迷人的低音和高音來演唱。會認真的戴著瑜伽環來消水腫。本來是個極其 I 的人，逐漸被隊友們的狂野同化，變得越來越放得開。",
+      ko: "설 장군. 자주 어마어마한 양의 버블 메시지로 NSWER와 음식을 향한 애정을 표현한다. 매혹적인 저음과 고음을 자유자재로 오가며 노래한다. 부기를 빼려고 늘 성실하게 요가링을 착용한다. 원래는 극 I 인간이었지만, 멤버들의 자유분방함에 점점 물들어 갈수록 거침없어지고 있다.",
     },
   },
   {
     name: 'BAE',
     korean: '배이',
-    realName: '배진솔／裴真率',
+    realName: '배진솔 (Bae Jin-Sol)／裴真率',
     role: 'Vocal · Rap',
     born: '2004.12.28',
     initials: 'B',
@@ -112,15 +112,15 @@ export const MEMBERS: Member[] = [
     popsDir: 'bae',
     nationalities: ['kr'],
     bio: {
-      en: "A person who always throws her whole weight behind the enormous affection she shows NSWERs. She possesses a rich, layered voice with a magnetic quality. She is genuinely kind, but sometimes a little monster surfaces and she simply cannot resist the urge to take a bite out of someone she likes. She likes to show her love through actions, like baking cakes for the members.",
-      "zh-TW": "總是用力地對 Nswer 展現巨大愛意的人。具備富有磁性與層次的唱腔。雖然非常善良，但有時候會變成魔童，忍不住想咬喜歡的人一口。喜歡用行動表達愛意，會做蛋糕給隊友們吃。",
-      ko: "언제나 온 힘을 다해 NSWER에게 커다란 애정을 쏟는 사람. 자석 같은 매력과 깊은 결을 지닌 창법의 소유자. 무척 착하지만 가끔 악동으로 변해, 좋아하는 사람을 한 입 깨물고 싶은 충동을 참지 못한다. 애정을 행동으로 표현하는 걸 좋아해서, 멤버들에게 케이크를 만들어 주기도 한다.",
+      en: "A person who always throws her whole weight behind the enormous affection she shows NSWERs. She possesses a voice with a magnetic quality. She is genuinely kind, but sometimes a little monster surfaces and she simply cannot resist the urge to take a bite out of a loved one's head. She likes to show her love through actions, like making desserts for the members.",
+      "zh-TW": "總是用力地對 Nswer 展現巨大愛意的人。具備富有磁性的唱腔。雖然非常善良，但有時候會變成魔童，忍不住想咬一口愛人的頭。喜歡用行動表達愛意，會做甜點給隊友們吃。",
+      ko: "언제나 온 힘을 다해 NSWER에게 커다란 애정을 쏟는 사람. 자석 같은 매력을 지닌 창법의 소유자. 무척 착하지만 가끔 악동으로 변해, 사랑하는 사람의 머리를 한 입 깨물고 싶은 충동을 참지 못한다. 애정을 행동으로 표현하는 걸 좋아해서, 멤버들에게 디저트를 만들어 주기도 한다.",
     },
   },
   {
     name: 'Jiwoo',
     korean: '지우',
-    realName: '김지우／金智佑',
+    realName: '김지우 (Kim Ji-Woo)／金智佑',
     role: 'Vocal · Rap',
     born: '2005.04.13',
     initials: 'J',
@@ -143,7 +143,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Kyujin',
     korean: '규진',
-    realName: '장규진／張圭珍',
+    realName: '장규진 (Jang Kyu-Jin)／張圭珍',
     role: 'Dancer · Rap',
     born: '2006.05.26',
     initials: 'K',
@@ -159,9 +159,9 @@ export const MEMBERS: Member[] = [
     popScale: { 1: 0.75 },
     nationalities: ['kr'],
     bio: {
-      en: "The golden maknae, with a cat-like face. She is the group's dancer and the steady pillar of its vocal line. She loves healthy food and is an ambitious person who never stops working out. Both her best quality and her worst is that she is not very good at lying. Keywords: Bamboo Salt Water, Yin-Yang Water, Sweet Potatoes.",
-      "zh-TW": "有著貓相的黃金忙內，是舞蹈擔當，也是團隊 vocal 中的定海神珍，熱愛健康飲食，是個有野心又鍛鍊不輟的人。優點和缺點都是不太會說謊。關鍵字：竹鹽水、陰陽水、地瓜。",
-      ko: "고양이 상의 황금막내. 댄스 담당이자, 팀 보컬 라인의 든든한 중심이기도 하다. 건강한 식단을 사랑하고, 야망이 있으면서 운동도 게을리하지 않는 사람. 장점이자 단점은 거짓말을 잘 못한다는 것. 키워드: 죽염수, 음양탕, 고구마.",
+      en: "The golden maknae, with a cat-like face. She is the group's dancer and the steady pillar of its vocal line. She loves healthy food and is an ambitious person who never stops working out. Her occasional inability to lie is a virtue that turns into a glaring weakness the moment a game starts. Keywords: Bamboo Salt Water, Yin-Yang Water, Sweet Potatoes.",
+      "zh-TW": "有著貓相的黃金忙內，是舞蹈擔當，也是團隊 vocal 中穩健的定海神珍，熱愛健康飲食，是個有野心又鍛鍊不輟的人。不太會說謊的優點在玩遊戲時偶爾會變成一大缺點。關鍵字：竹鹽水、陰陽水、地瓜。",
+      ko: "고양이 상의 황금막내. 댄스 담당이자, 팀 보컬 라인의 든든한 중심이기도 하다. 건강한 식단을 사랑하고, 야망이 있으면서 운동도 게을리하지 않는 사람. 가끔 거짓말을 잘 못하는 장점이, 게임만 하면 가장 큰 단점이 된다. 키워드: 죽염수, 음양탕, 고구마.",
     },
   },
 ]

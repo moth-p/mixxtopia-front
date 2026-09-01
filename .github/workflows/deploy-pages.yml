@@ -31,6 +31,15 @@ jobs:
       # ci, not install: resolve strictly from package-lock.json.
       - run: npm ci
 
+      # The same two gates ci.yml runs, repeated here rather than chained off it
+      # with `workflow_run`. Two lines, no awkward re-run semantics, and the
+      # deploy stays self-contained: a stray hex or a failing unit test can never
+      # reach the live site, including through a manual workflow_dispatch that
+      # never went near a pull request. The e2e suite is not repeated - it needs a
+      # browser and CI has already run it on the commit.
+      - run: npm run lint:tokens
+      - run: npm test
+
       # GITHUB_REPOSITORY is set by Actions; vite.config.ts derives base from it,
       # so assets are built against /<repo>/ rather than /.
       - run: npm run build

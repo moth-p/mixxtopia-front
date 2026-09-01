@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read the repo and nothing else. No secret is reachable from a `pull_request`
+# trigger, which runs untrusted fork code.
+permissions:
+  contents: read
+
+# A superseded run on the same branch has nothing to prove, so cancel it — the
+# opposite of deploy-pages, where a half-published site is worse than a queued one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Latest 22.x, satisfying the >=22.12.0 floor in package.json engines.
+          node-version: 22
+          cache: npm
+
+      # ci, not install: resolve strictly from package-lock.json.
+      - run: npm ci
+
+      # Cheapest first, so a stray hex fails in seconds rather than after a
+      # browser download. This is the design system's one hard invariant: every
+      # colour lives in src/index.css and nowhere else.
+      - name: No colour value outside index.css
+        run: npm run lint:tokens
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      # Also typechecks, but it is the bundle that gets deployed, so it is the
+      # bundle that has to build. Runs before e2e because Playwright's webServer
+      # serves this dist/ in CI rather than building its own.
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

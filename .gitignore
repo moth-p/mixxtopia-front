@@ -8,7 +8,8 @@ node_modules/
 pnpm-lock.yaml
 yarn.lock
 
-# Per-user Claude Code settings. Shared skills under .claude/skills/ ARE tracked.
+# Per-user Claude Code settings. Shared skills under .claude/skills/ and the project
+# subagents under .claude/agents/ ARE tracked.
 .claude/settings.local.json
 
 dist/
@@ -30,3 +31,12 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# Test output. Vitest coverage, and Playwright's three: test-results/ holds traces and
+# failure screenshots, playwright-report/ the HTML report, blob-report/ the shardable
+# intermediate CI uploads as an artifact.
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.playwright/

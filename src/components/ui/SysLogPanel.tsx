@@ -75,7 +75,7 @@ export function SysLogPanel({
               return (
                 <div
                   key={line}
-                  className={`font-body text-xs leading-relaxed transition-opacity duration-150
+                  className={`font-body text-xs leading-relaxed tracking-copy transition-opacity duration-150
                     ${shown ? 'opacity-100' : 'opacity-0'}
                     ${isFinal ? 'font-bold text-brand-light' : 'text-ink-label'}`}
                 >
@@ -88,7 +88,7 @@ export function SysLogPanel({
               Kept in both copies, mounted and empty when idle: it is a line of
               panel height, and the two panels have to agree on that.
             */}
-            <div className="font-body text-xs leading-relaxed text-ink-label">
+            <div className="font-body text-xs leading-relaxed tracking-copy text-ink-label">
               {'>'} {dots}
             </div>
           </div>

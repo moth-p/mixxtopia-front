@@ -108,7 +108,7 @@ export function LoadingScreen() {
             on a finished log while the page stays shut, the wait says so.
           */}
           <div
-            className={`mt-2 font-body text-xs leading-relaxed text-ink-label transition-opacity
+            className={`mt-2 font-body text-xs leading-relaxed tracking-copy text-ink-label transition-opacity
               duration-300 ${bootSettled && !modelReady ? 'opacity-100' : 'opacity-0'}`}
           >
             {LOADING.awaiting}

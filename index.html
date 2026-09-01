@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -92,21 +92,29 @@
       React mounts.
 
       It reads a STORED choice and nothing else — there is deliberately no
-      `navigator.languages` sniffing, so the site opens in English for everybody
-      until a visitor picks otherwise. `LangProvider` says why.
+      `navigator.languages` sniffing, so the site opens in 繁中 for everybody
+      until a visitor picks otherwise. `LangProvider` says why, and says why the
+      opening language is not the same thing as the language the copy is
+      authored in, which is still English.
+
+      `'zh-TW'` here is `INITIAL_LANG` in `i18n/resolve.ts`, duplicated because
+      no module has run yet at this point - which is the entire reason this
+      script is inline. Change one and change the other, or the bootstrap paints
+      one language and React swaps to another on mount.
 
       It writes `lang` as well as `data-lang`: `lang` is what makes the engine
       break Chinese between characters and pick the right Han forms, and it is
-      wrong from the first paint if only the data attribute is set.
+      wrong from the first paint if only the data attribute is set. That now
+      matters on the DEFAULT page rather than only after a switch.
     -->
     <script>
       (function () {
-        var lang = 'en'
+        var lang = 'zh-TW'
         try {
           var stored = localStorage.getItem('nmixx-lang')
           if (stored === 'en' || stored === 'zh-TW' || stored === 'ko') lang = stored
         } catch (e) {
-          lang = 'en'
+          lang = 'zh-TW'
         }
         document.documentElement.lang = lang
         document.documentElement.dataset.lang = lang

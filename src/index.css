@@ -385,6 +385,15 @@
   --events-text-w: clamp(16rem, 26vw, 30rem);
 
   /*
+   * The inset a copy block carries on a phone, where the frames go full bleed
+   * and the rail drops its own padding. Written here rather than at the one
+   * rule that applies it, because the cover frame's heading has to reach the
+   * SAME edge from the other side — see its break-out margin in the narrow
+   * block. One number, two rules that must agree.
+   */
+  --events-copy-pad: 1.5rem;
+
+  /*
    * How far a parallax layer travels per slide of scroll, at depth 1. Layers set
    * their own --depth in `data/events.ts`; this is the one design value here,
    * and being a viewport unit is what keeps the drift proportional to the screen
@@ -849,16 +858,31 @@
    * statement. The HUD captions around it run at --tracking-label (0.15em) and
    * every title carries its own, so prose set at 0 read tight between them.
    *
-   * It is applied at the PROSE call sites rather than as a base rule, and the
-   * exclusions are the reason: CONCEPT's six stat values and the section bar's
-   * six chips both sit in boxes whose fit is measured, and the boot log and
-   * SysLogPanel are machine output whose column widths are part of the look.
-   * MembersSection's role line already carries its own 0.05em.
+   * It is applied at the call sites rather than as a base rule, and that is a
+   * containment decision rather than a taste one: `body` sets --font-body, so a
+   * letter-spacing beside it would be INHERITED by the Pixelify, Neco and Array
+   * display faces too - and several headings carry no tracking of their own
+   * (CONCEPT's `N`, the marquee band), so they would move silently. Opting in
+   * per call site cannot reach them, and it stays greppable.
+   *
+   * It now covers every --font-body text on the site except TWO, and the older
+   * exclusion list is gone rather than annotated: CONCEPT's stat values, the
+   * boot log and SysLogPanel were all held out for measured-box and
+   * machine-output reasons, and that was reversed on request. The section bar's
+   * six chips were never really on the list either - they run at 0.15em, wider
+   * than this, as do the other ~20 call sites that already carried tracking.
+   *
+   * The two that remain out are the MemberModal and AlbumPopover close buttons,
+   * and the reason is arithmetic rather than taste: letter-spacing is applied
+   * after EVERY character including the last, so a lone glyph in a centred box
+   * is pushed half a step off centre. That is the same bug SocialRail's wordmark
+   * documents and cancels with `-me-(--tracking-wordmark)`; a single close glyph
+   * has nothing to cancel it against, so it simply sits crooked.
    *
    * Keep it small. It is inherited by Han and Hangul as well as Latin, and CJK
    * set loose reads as broken spacing rather than as generous type.
    */
-  --tracking-copy: 0.05em;
+  --tracking-copy: 0.06em;
   --tracking-label: 0.15em;
   --tracking-tag: 0.3em;
   --tracking-badge: 0.4em;
@@ -2014,7 +2038,7 @@ body {
   /* The inset the rail's padding used to give, now that the frames are full
      bleed. Layouts that pad themselves with `--events-slide-pad` are unaffected. */
   .events-slide .reel-copy {
-    padding-inline: 1.5rem;
+    padding-inline: var(--events-copy-pad);
   }
 
   /* Same brace: stacked, the copy blocks must not acquire a transform either. */
@@ -2312,9 +2336,58 @@ body {
   }
 
   /* The copy stays a column beside the picture's edge, not a full-width block. */
-  .events-slide[data-kind='cover'] .reel-copy,
   .events-slide[data-kind='video'] .reel-copy {
     width: 62%;
+  }
+
+  /*
+   * Frame 01's column is wider than that, and the two are separate RULES rather
+   * than one selector with an override after it. At this width the pair would
+   * tie on specificity - `.events-slide[data-kind='x'] .reel-copy` scores the
+   * same either way - and this file has been bitten by a same-weight tie often
+   * enough that source order is not worth relying on when naming the two frames
+   * apart costs nothing.
+   *
+   * 62% left the body 154px and it ran to seven lines down the middle of the
+   * photograph; 88% sets it in four. The block being shorter is the point: the
+   * slide's height is floored by its copy, so a shorter block lets the 16:9 band
+   * bind sooner and the blurred letterbox shrinks back.
+   */
+  .events-slide[data-kind='cover'] .reel-copy {
+    width: 88%;
+  }
+
+  /*
+   * The heading breaks OUT of that column, so it sets on one row.
+   *
+   * 62% of a phone leaves 154px of text width, and `World Tour Launch` at
+   * `text-3xl` is ~261px on one line - so it stacked three deep and the block
+   * ran down over the subject of the photograph. Only the heading is widened;
+   * the eyebrow, the body and the label keep the column exactly as it was.
+   *
+   * A NEGATIVE inline-start margin is what does it, not `width: max-content`
+   * with `margin-inline-start: auto`. An auto margin resolves to 0 the moment
+   * the box is wider than its container, so the heading would overflow to the
+   * RIGHT, off the edge it is supposed to be locked to.
+   *
+   * `.reel-copy` is `text-right`, so the right edge never moves and only the
+   * left one travels. The calc reads as: span from the slide's own padding to
+   * the copy's right text edge. `100%` resolves against `.reel-copy`'s CONTENT
+   * box, which is why the copy's inset is subtracted once rather than twice.
+   *
+   * One line down to ~340px wide; narrower than that it wraps to two, which is
+   * a floor rather than a break. Above ~562px the column is already wide enough
+   * that this changes nothing. Frame 04 shares every other rule in this block
+   * and deliberately not this one.
+   *
+   * `margin-bottom` overrides `SlideCopyBlock`'s `mb-4`: with the title on one
+   * row and the body widened under it, 16px reads as the two touching.
+   */
+  .events-slide[data-kind='cover'] .reel-copy h3 {
+    margin-inline-start: calc(
+      -1 * (100vw - 2 * var(--events-slide-pad) - var(--events-copy-pad) - 100%)
+    );
+    margin-bottom: 5rem;
   }
 
   /*

@@ -117,10 +117,13 @@ Also out of scope today:
 
 - A second page of any kind, a router, real URLs, deep-linking
 - Any backend, API, or auth
-- i18n — copy is hardcoded English + Korean member names
 - Real photography — member portraits are typographic placeholders
-- Tests — no test runner is installed
 - SEO metadata beyond the static tags in `index.html`
+
+Two entries left this list rather than being annotated. **i18n** is built: the site runs in
+English, 繁體中文 and 한국어, with the deliberate exclusions recorded in `data/site.ts` and
+`data/ui.ts`. **Tests** exist: Vitest over the four pure modules and Playwright over the
+scroll-linked behaviour at two viewports, gated in CI. Both are described in `CLAUDE.md`.
 
 ## 6. Content ownership
 

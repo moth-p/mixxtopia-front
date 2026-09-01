@@ -89,7 +89,7 @@ function MemberCard({ member, index, onOpen, buttonRef }: MemberCardProps) {
           `text-ink-dim` — the brand colour at 40-50% alpha, which read fine on
           the old flat grid and disappears against a photographic background.
         */}
-        <div className="absolute top-3 left-3 bg-media px-1.5 py-0.5 font-body text-xs text-ink-label">
+        <div className="absolute top-3 left-3 bg-media px-1.5 py-0.5 font-body text-xs tracking-copy text-ink-label">
           {String(index + 1).padStart(2, '0')}
         </div>
 
@@ -115,12 +115,12 @@ function MemberCard({ member, index, onOpen, buttonRef }: MemberCardProps) {
           <h3 className="min-w-0 truncate font-title text-base tracking-[0.05em] text-ink sm:text-xl">
             {member.name}
           </h3>
-          <span className="shrink-0 font-body text-xs text-ink-dim">{member.korean}</span>
+          <span className="shrink-0 font-body text-xs tracking-copy text-ink-dim">{member.korean}</span>
         </div>
 
         <div className="mb-3 h-px w-full bg-linear-to-r from-(--member-accent)/38 to-transparent" />
 
-        <p className="mb-2 font-body text-[11px] tracking-[0.05em] text-brand-mid">{member.role}</p>
+        <p className="mb-2 font-body text-[11px] tracking-copy text-brand-mid">{member.role}</p>
 
         <div className="flex items-center justify-between gap-2">
           <GridLabel text={`B. ${member.born}`} />

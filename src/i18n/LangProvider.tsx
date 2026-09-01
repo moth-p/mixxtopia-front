@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { INITIAL_LANG } from '@/i18n/resolve'
 import type { Lang } from '@/types'
 
 const STORAGE_KEY = 'nmixx-lang'
@@ -20,18 +21,24 @@ function isLang(value: unknown): value is Lang {
  * and applied, so the provider starts in sync with the painted DOM — exactly
  * what `ThemeProvider.readInitialTheme` does, and for the same reason.
  *
- * `'en'` is the fallback, and there is deliberately NO `navigator.languages`
- * sniffing behind it: the site opens in English for everybody until a visitor
- * picks otherwise. That is the one place this parts company with `ThemeProvider`,
- * which does follow the OS. The difference is that a wrong theme is a preference
- * and a wrong language is a page you cannot read the moment it loads — and the
- * copy is authored in English, so English is the version that is always complete
- * and always current. The choice is one click away in the nav and it sticks.
+ * `INITIAL_LANG` is the fallback, and there is deliberately NO
+ * `navigator.languages` sniffing behind it: the site opens in 繁中 for
+ * everybody until a visitor picks otherwise. That is the one place this parts
+ * company with `ThemeProvider`, which does follow the OS — a wrong theme is a
+ * preference, a wrong language is a page you cannot read the moment it loads,
+ * so the opening language is a decision the site makes rather than one it
+ * infers from a header. The choice is one click away in the nav and it sticks.
+ *
+ * **This is a reversal**: the site used to open in English, on the argument that
+ * English is the authored copy. It still is — `DEFAULT_LANG` is `en` and is what
+ * `localize()` falls back to — but the language the copy is WRITTEN in and the
+ * language a visitor ARRIVES in are two different jobs, which is why they are
+ * two constants. Do not fold them back together, and do not add detection.
  */
 function readInitialLang(): Lang {
-  if (typeof document === 'undefined') return 'en'
+  if (typeof document === 'undefined') return INITIAL_LANG
   const applied = document.documentElement.dataset.lang
-  return isLang(applied) ? applied : 'en'
+  return isLang(applied) ? applied : INITIAL_LANG
 }
 
 export function LangProvider({ children }: { children: ReactNode }) {

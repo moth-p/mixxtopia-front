@@ -8,6 +8,25 @@ import type { Lang, Localized } from '@/types'
  */
 export const DEFAULT_LANG: Lang = 'en'
 
+/**
+ * The language the site OPENS in, before any stored choice.
+ *
+ * Deliberately NOT `DEFAULT_LANG`, and keeping the two apart is the whole point
+ * of this constant existing: that one is the language the copy is AUTHORED in
+ * and `localize()`'s fallback for a locale that somehow does not resolve, which
+ * has to stay `en` — the English is the version that is always complete. This
+ * one is only what an arriving visitor sees first. Collapsing them into a
+ * single `DEFAULT_LANG` would make a missing Korean string render as Chinese.
+ *
+ * `index.html`'s pre-paint bootstrap holds the same literal and cannot import
+ * it — a module has not run yet at that point, which is the entire reason the
+ * script is inline. So the value is duplicated on purpose, the same unavoidable
+ * split `STATIC_REEL_QUERY` documents against `index.css`: change one and
+ * change the other, or the bootstrap paints one language and React swaps to
+ * another on mount.
+ */
+export const INITIAL_LANG: Lang = 'zh-TW'
+
 /** Every language, in the order the toggle offers them. */
 export const LANGS: Lang[] = ['en', 'zh-TW', 'ko']
 
