@@ -1,7 +1,8 @@
+import { GridLabel } from "@/components/ui/GridLabel"
 import { Reveal } from "@/components/ui/Reveal"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { VoyageDock, type VoyagePhase } from "@/components/voyage/VoyageDock"
-import { SECTION_EYEBROWS } from "@/data/site"
+import { SECTION_EYEBROWS, SITE } from "@/data/site"
 import { VOYAGE_IMAGE, VOYAGE_IMAGE_SIZE, VOYAGE_POD } from "@/data/voyage"
 import { useT } from "@/i18n/resolve"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
@@ -218,6 +219,29 @@ export function VoyageSection() {
           onGo={() => setPhase("leaving")}
           onLeft={() => setPhase("gone")}
         />
+      </div>
+
+      {/*
+        The build stamp — the last thing on the page before the footer, and it
+        belongs to this section rather than to the footer's own copy.
+
+        ABSOLUTE rather than in flow, and that is flight geometry rather than
+        taste. `--voyage-tail` is the dead scroll this section's `pb` carries,
+        and it is what frames the berth: `arrivalScroll` clamps to `maxScroll`,
+        so anything that lengthens the document past the dock raises the pad in
+        the viewport by the same amount (see the tail's measured table in
+        CLAUDE.md). An in-flow row here would add its own height to that tail —
+        and, in flow, would also sit a whole 16vh above the footer instead of on
+        top of it. Pinned to the section's bottom edge it adds no height at all
+        and lands where it is meant to.
+
+        Safe to pin: the section is already `relative` for its own sake, and the
+        submarine's layer is document-positioned outside it. It never meets the
+        go-to-top chip either — that is right-aligned to the nav's content edge
+        while this is centred and about 45px wide.
+      */}
+      <div className="absolute inset-x-0 bottom-6 text-center">
+        <GridLabel text={SITE.version} />
       </div>
     </section>
   )

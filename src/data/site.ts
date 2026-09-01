@@ -20,6 +20,8 @@ import type { Localized, SectionTab } from '@/types'
  *   - `MARQUEE_PHRASE` — the marquee band is excluded, which is also why
  *     `--font-marquee` is the one font stack with no CJK fallback.
  *   - `wordmark`, `status`, `footerNote` — proper nouns and a handle.
+ *   - `version` — a build stamp, in the boot log's register beside
+ *     `TOTAL UNITS`. A release number reads the same in every language.
  */
 
 export const SITE = {
@@ -34,6 +36,7 @@ export const SITE = {
     ko: '© 2026 · All rights reserved.',
   } as Localized,
   footerNote: 'By TAIWAN NSWER @heli_ozoa',
+  version: 'v1.0.0',
 } as const
 
 /**

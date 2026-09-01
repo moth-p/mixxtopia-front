@@ -1536,6 +1536,28 @@ construction, and this file claimed leg 1 was untouched by it — which the code
 from the whole page for the rest of the session, CONCEPT's dock included. The re-arm is what
 finally makes that claim true.
 
+### The version stamp
+
+`SITE.version` (`v1.0.0`) sits centred at the very bottom of section 06, the last thing on the
+page before the footer's top rule. It is a HUD `GridLabel`, in the boot log's register beside
+`TOTAL UNITS`, and it is **not localized** — a release number reads the same in three languages.
+
+**It is `absolute`, not in flow, and that is flight geometry rather than tidiness.**
+`--voyage-tail` is the dead scroll this section's `pb` carries, and the tail is what frames the
+berth: `arrivalScroll` clamps to `maxScroll`, so anything that lengthens the document below the
+dock raises the pad in the viewport by exactly that much — see the tail's measured table above.
+An in-flow row would add its own height to the tail *and* land a whole 16vh above the footer
+instead of on it. Pinned to the section's bottom edge it costs no height at all. Safe to pin:
+the section is already `relative`, and the submarine's layer is document-positioned outside it.
+
+It shares the bottom band with the go-to-top chip and cannot collide with it — that chip is
+right-aligned to the nav's content edge while this is centred and ~45px wide. Widen it into a
+full line and check `--gotop-lift`.
+
+**It is a literal, not read from `package.json`.** They happen to agree at 1.0.0 today; importing
+the manifest to render one string would pull build metadata into the bundle for a number that
+changes by hand anyway. Bump both together.
+
 ---
 
 ## Multilingual
