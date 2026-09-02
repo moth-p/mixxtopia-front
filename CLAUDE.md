@@ -431,15 +431,29 @@ Layering: `pages → sections → components → {data, theme, i18n, hooks, type
 
 ```bash
 npm run lint:tokens # no hex outside src/styles/tokens/ — must exit 0
+npm run lint:palette # game/palette.ts's TOKENS all declared in tokens/game.css
 npm run typecheck   # tsc --noEmit, covering src/, e2e/ and the configs — must be clean
 npm test            # Vitest over the pure modules — must be green
 npm run build       # typechecks, then builds — must succeed
 npm run test:e2e    # Playwright, two viewports — must be green
 ```
 
+**`lint:palette` exists because that pair failed silently once.** The catch-game's palette
+crosses from CSS into JS *by name* — `game/palette.ts`'s `TOKENS` lists the custom properties
+`readPalette()` will look up — and nothing type-checks a name against
+`styles/tokens/game.css`. A name with no declaration behind it resolves to `MISSING`, which is
+`transparent`, so the symptom is invisible ink rather than an error. Four stops went out of
+the CSS while `TOKENS` still named them, and because three were read only by the win
+fireworks and by the catcher's sprite-failure fallback, nothing looked wrong until a win
+screen played with half its bursts missing. The check greps one list against the other and
+names the offending token.
+
 `ci.yml` runs exactly these, cheapest first, on every pull request and every push to `main`;
-`deploy-pages.yml` repeats `lint:tokens` and `npm test` before it builds, so neither a stray
-hex nor a failing unit test can reach the live site through a manual `workflow_dispatch`.
+**`deploy-pages.yml` runs on every push to `main`, not only on `workflow_dispatch`** — so a
+merge to `main` publishes to the live site by itself. It repeats `lint:tokens`, `lint:palette`
+and `npm test` before it builds, so neither a stray hex, a broken game palette nor a failing
+unit test can reach the live site by either route. It does NOT repeat the e2e suite: that
+needs a browser, and `ci.yml` has already run it on the same commit.
 
 The suites do not replace looking at it. When touching theming, check **both themes** and a
 reload with `localStorage` cleared — and remember the reel, the flight and the album ring are

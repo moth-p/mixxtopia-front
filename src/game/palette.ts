@@ -17,7 +17,21 @@
  * why `SubmarineCanvas` must re-read on a theme change and this must not.
  */
 
-/** The names read out of `styles/tokens/game.css`, minus the `--game-` prefix. */
+/**
+ * The names read out of `styles/tokens/game.css`, minus the `--game-` prefix.
+ *
+ * **This list and that file must agree, and `npm run lint:palette` is what makes
+ * sure they do.** Nothing type-checks a string here against a CSS custom
+ * property, so a name with no declaration behind it resolves to `MISSING` — and
+ * `MISSING` is `transparent`, which means the failure is invisible ink rather
+ * than an error.
+ *
+ * That is not hypothetical. Four stops were removed from the CSS while this list
+ * still named them, and because three of the four are read only by the win
+ * screen's fireworks and by the catcher's sprite-failure fallback, nothing about
+ * the game looked wrong until somebody won and half the bursts painted nothing.
+ * Add a name here and declare it there in the same edit.
+ */
 const TOKENS = [
   'stage',
   'stage-grid',

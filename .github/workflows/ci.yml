@@ -35,9 +35,16 @@ jobs:
 
       # Cheapest first, so a stray hex fails in seconds rather than after a
       # browser download. This is the design system's one hard invariant: every
-      # colour lives in src/index.css and nowhere else.
-      - name: No colour value outside index.css
+      # colour lives in src/styles/tokens/ and nowhere else.
+      - name: No colour value outside the token files
         run: npm run lint:tokens
+
+      # The catch-game's palette crosses from CSS into JS by name, and nothing
+      # type-checks a custom property against game/palette.ts's TOKENS. A name
+      # with no declaration behind it resolves to `transparent`, so the failure
+      # is invisible ink rather than an error - it shipped once exactly that way.
+      - name: The game palette's two lists agree
+        run: npm run lint:palette
 
       - name: Typecheck
         run: npm run typecheck

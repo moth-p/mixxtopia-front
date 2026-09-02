@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "lint:tokens": "! grep -rn \"#[0-9a-fA-F]\\{3,6\\}\" src/ | grep -v '^src/styles/tokens/'",
+    "lint:palette": "! sed -n \"/^const TOKENS/,/^] as const/p\" src/game/palette.ts | grep -o \"'[a-z-]*'\" | tr -d \"'\" | while read -r t; do grep -q -- \"--game-$t:\" src/styles/tokens/game.css || echo \"palette.ts names --game-$t but styles/tokens/game.css does not declare it\"; done | grep .",
     "preview": "vite preview",
     "format": "oxfmt"
   },
