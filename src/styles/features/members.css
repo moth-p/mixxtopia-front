@@ -47,6 +47,53 @@
    */
   --modal-h: 64svh;
 
+  /*
+   * The panel's height WHILE THE GAME IS UP, and a separate token from
+   * `--modal-h` on purpose.
+   *
+   * `--modal-h` is the profile's and was measured for it — 64svh is what the
+   * dossier needs now that the bio is the only scroller, and it should not grow
+   * just because the game wants room. The game is a fixed layout of stage and
+   * controls rather than content that ends where it ends, and it was visibly
+   * cramped on a short phone: at 375x667 the stage was 325x270, wider than it
+   * was tall.
+   *
+   * 84svh verified to fit inside `MembersSection`'s `p-6` wrapper at 1440x900,
+   * 390x844, 375x667 and 360x640 — the panel plus its 48px of padding stays
+   * inside the viewport at all four.
+   */
+  --game-h: 84svh;
+
+  /*
+   * The game's control buttons. 44px was the WCAG/Apple MINIMUM, which is a
+   * floor rather than a target, and it is genuinely tight for something played
+   * with a thumb. 56px is 27% more area and the row still fits the narrow panel
+   * with room: 56 + 12 + ~90 (PAUSE) + 12 + 56 against 342px less `px-4`.
+   *
+   * It doubles as the control row's `min-height`, which is what stops the panel
+   * jumping when the arrows are swapped for PLAY AGAIN / BACK.
+   */
+  --game-control: 3.5rem;
+
+  /*
+   * The `+1` / `-1` that floats up from a scoring event: how long it lives, and
+   * how far it travels. The lifetime is CSS's alone — `MemberGame` retires a
+   * floater from its `animationend` — so this token is the only place the
+   * duration exists.
+   *
+   * Short and small on purpose. It appears over a running game, so it has to be
+   * readable in a glance and gone before it can be mistaken for an item.
+   */
+  --float-life: 0.9s;
+  --float-rise: 2.5rem;
+
+  /*
+   * How long the control swap takes to fade. Decoration only — the guard that
+   * actually stops a mis-tap is `RESULT_ARM_MS` in `MemberGame.tsx`, a JS timer,
+   * because the global reduced-motion rule cuts this to 0.01ms.
+   */
+  --game-swap-duration: 0.3s;
+
   /* How tall one legend chip is drawn in the pre-game CATCH / AVOID rows. */
   --game-chip: 1.75rem;
 
@@ -66,7 +113,34 @@
 @media (width >= 40rem) {
   :root {
     --modal-h: 80vh;
+    /* `vh` rather than `svh` from here up: no retracting chrome to allow for. */
+    --game-h: 84vh;
   }
+}
+
+/*
+ * The whole game, made unselectable.
+ *
+ * A long press on an arrow button was starting a text selection that ran out of
+ * the button and across the score, the countdown and whatever else was on the
+ * stage — and the controls are HELD rather than tapped, so every sustained press
+ * is a long press. `select-none` on the buttons alone was not enough: the
+ * selection begins on the button but extends into its siblings.
+ *
+ * `-webkit-touch-callout` is the other half and is not something Tailwind emits.
+ * Without it iOS raises its copy/share sheet over the game on the same gesture,
+ * which both interrupts the run and is the wrong offer entirely — there is
+ * nothing here anybody wants to copy.
+ *
+ * It costs nothing: the score, the countdown and WIN / LOSE are readouts, not
+ * copy. Assistive technology is unaffected — `user-select` governs pointer
+ * selection, not the accessibility tree, so the `aria-live` score still
+ * announces.
+ */
+[data-game-phase] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /*
@@ -114,6 +188,41 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/*
+ * One `+1` / `-1`, centred on the point where the score moved.
+ *
+ * Positioned by `left` / `top` as percentages of the stage — the sketch reports
+ * the event in the world's normalised units, which are already percentages of
+ * exactly this box, so nothing has to be converted through pixels and a resize
+ * moves the floater with everything else.
+ *
+ * `pointer-events-none` because it lands over the play area while the arrows are
+ * being held, and `z-10` to sit above the canvas for the reason the countdown and
+ * result overlays do.
+ */
+@utility score-float {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  line-height: 1;
+  animation: var(--animate-score-float);
+}
+
+/*
+ * Reduced motion needs its own rule here, at this specificity, and it is
+ * `member-pop`'s argument restated: the global neutraliser cuts
+ * `animation-duration` to 0.01ms on `*`, which would flash every floater away
+ * inside one frame. `!important` plus a class beats the universal selector
+ * whatever the source order.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .score-float {
+    animation: scoreFloatStill var(--float-life) ease-out forwards !important;
+  }
 }
 
 /*

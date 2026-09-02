@@ -175,5 +175,6 @@
   --animate-marquee: marqueeShift var(--marquee-duration) linear infinite;
   --animate-member-pop: memberPop var(--pop-life) ease-out forwards;
   --animate-game-out: gameOut var(--game-out-duration) ease-in forwards;
+  --animate-score-float: scoreFloat var(--float-life) ease-out forwards;
 }
 

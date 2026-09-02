@@ -233,3 +233,58 @@
     transform: translateY(calc(var(--game-out-dist) * -1));
   }
 }
+
+/*
+ * A `+1` / `-1` floating up from where the score moved, then fading.
+ *
+ * The transform restates `translate(-50%, -50%)` in every keyframe, exactly as
+ * `memberPop` does and for the same reason: the element is positioned by its
+ * CENTRE on the point the event happened, and an animation that owns `transform`
+ * overwrites any centring left on the element itself.
+ *
+ * It opens with a small scale-up rather than at full size — a number that simply
+ * appears reads as a glitch at this duration, where one that pops reads as a
+ * response to something you did.
+ */
+@keyframes scoreFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, calc(-50% - var(--float-rise) * 0.25)) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - var(--float-rise))) scale(1);
+  }
+}
+
+/*
+ * The reduced-motion twin, and it exists for `memberPopStill`'s reason.
+ *
+ * The global neutraliser cuts `animation-duration` to 0.01ms, which would make
+ * every floater appear and vanish inside one frame — the reader would never see
+ * the number that explains why their score just moved. This holds it still and
+ * legible for the same `--float-life`, so `animationend` still retires it and the
+ * component needs no branch for the preference.
+ */
+@keyframes scoreFloatStill {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+  10%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+}

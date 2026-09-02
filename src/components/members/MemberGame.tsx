@@ -1,17 +1,16 @@
 import { Icon } from '@iconify/react/offline'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { GridLabel } from '@/components/ui/GridLabel'
 import {
-  CATCHER_H,
   CATCHER_W,
   CATCH_LINE,
-  CATCH_Y,
   ITEM_SIZE,
+  catchY,
   TARGET_SCORE,
   createWorld,
   stepWorld,
   type Input,
   type Outcome,
+  type ScoreEvent,
   type World,
 } from '@/game/catch'
 import { readPalette, type Palette, type PaletteKey } from '@/game/palette'
@@ -86,6 +85,23 @@ const REDUCED_TIME_SCALE = 0.6
 
 /** Guards against a tab returning from the background with a huge `deltaTime`. */
 const MAX_FRAME_MS = 50
+
+/**
+ * How long PLAY AGAIN and BACK stay unpressable after a run ends.
+ *
+ * They arrive in exactly the seat the arrows and PAUSE just vacated, so a thumb
+ * already travelling toward PAUSE when the last item lands would otherwise come
+ * down on PLAY AGAIN and restart the game the player was still reading the
+ * result of.
+ *
+ * **It is a TIMER, not a transition, and that is the load-bearing part.** The
+ * global `prefers-reduced-motion` rule cuts every `transition-duration` to
+ * 0.01ms, so a protection window built out of a CSS fade would evaporate for
+ * exactly the readers most likely to want it. The fade is decoration on top and
+ * may collapse to nothing; this cannot. Same reason the countdown is a
+ * `setTimeout` — a global stylesheet rule cannot reach a JS clock.
+ */
+const RESULT_ARM_MS = 700
 
 /* ---- the win screen's fireworks ---------------------------------------- */
 
@@ -313,6 +329,23 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
    * remounts this whole component per member instead of resetting it.
    */
   const [run, setRun] = useState(0)
+  /** False for `RESULT_ARM_MS` after the run ends — see that constant. */
+  const [resultArmed, setResultArmed] = useState(false)
+
+  /*
+   * The `+1` / `-1` markers currently in flight.
+   *
+   * `useMemberPops`' shape, one component over: a small array that the renderer
+   * appends to and each element retires itself from on `animationend`, so the
+   * lifetime lives in CSS (`--float-life`) and nothing here has to time it.
+   *
+   * Keyed by a counter rather than by the event's item id — an id is unique
+   * within a run, but PLAY AGAIN starts the ids over while a floater from the
+   * last run may still be fading, and two React children with one key is a
+   * silent render bug.
+   */
+  const [floaters, setFloaters] = useState<Array<ScoreEvent & { key: number }>>([])
+  const floaterKey = useRef(0)
 
   const stageRef = useRef<HTMLDivElement | null>(null)
   /** -1, 0 or 1. Written by the buttons and the arrow keys, read by the loop. */
@@ -330,12 +363,38 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
    */
   const onScoreRef = useRef((next: number) => setScore(next))
   onScoreRef.current = (next: number) => setScore(next)
+  const onEventsRef = useRef<(events: ScoreEvent[]) => void>(() => {})
+  onEventsRef.current = (events: ScoreEvent[]) => {
+    if (events.length === 0) return
+    setFloaters((current) => [
+      ...current,
+      ...events.map((event) => {
+        floaterKey.current += 1
+        return { ...event, key: floaterKey.current }
+      }),
+    ])
+  }
+
+  const retireFloater = useCallback((key: number) => {
+    setFloaters((current) => current.filter((item) => item.key !== key))
+  }, [])
+
   const onOutcomeRef = useRef<(result: Outcome) => void>(() => {})
   onOutcomeRef.current = (result: Outcome) => {
     outcomeRef.current = result
     setOutcome(result)
     setPhase('over')
   }
+
+  /* ---- the result controls' arming window ------------------------------ */
+  useEffect(() => {
+    if (phase !== 'over') {
+      setResultArmed(false)
+      return
+    }
+    const timer = window.setTimeout(() => setResultArmed(true), RESULT_ARM_MS)
+    return () => window.clearTimeout(timer)
+  }, [phase])
 
   /* ---- the countdown, on a real clock ---------------------------------- */
   useEffect(() => {
@@ -475,7 +534,17 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
               const dt =
                 (Math.min(p.deltaTime, MAX_FRAME_MS) / 1000) *
                 (prefersReducedMotion() ? REDUCED_TIME_SCALE : 1)
-              world = stepWorld(world, dt, inputRef.current, member.game, Math.random)
+              /*
+               * `next !== world` is what tells a real step from a frozen one.
+               * `stepWorld` returns the SAME object once the outcome has latched,
+               * and `events` is per-step — so without this the last frame's
+               * events would be drained again on every frame between the latch
+               * and React committing the `over` phase, raining duplicate
+               * floaters.
+               */
+              const next = stepWorld(world, dt, inputRef.current, member.game, Math.random, w / h)
+              if (next !== world) onEventsRef.current(next.events)
+              world = next
 
               if (world.score !== lastScore) {
                 lastScore = world.score
@@ -523,17 +592,31 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
              * through the character's head, or be taken out of thin air above
              * it.
              */
+            /*
+             * The catcher, drawn SQUARE and exactly filling its hit box.
+             *
+             * Its height comes from `catcherHeight(aspect)` rather than from a
+             * constant of its own, so the sprite — which is square — is never
+             * scaled unevenly. It used to take a fraction of the WIDTH and a
+             * fraction of the HEIGHT, which made the character 14% stretched at
+             * 1440x900 and 25% flattened at 375x667, near-square only at
+             * 390x844. See `catcherHeight` for the full measurement.
+             *
+             * One `size` for both axes is what keeps the picture and the rules
+             * in agreement: `catchY` puts the catch line on the sprite's top
+             * edge, so an item is taken exactly when it reaches the character
+             * rather than somewhere near her.
+             */
             p.noSmooth()
-            const catcherW = w * CATCHER_W
-            const catcherH = h * CATCHER_H
-            const cx = world.catcher * w - catcherW / 2
-            const cy = CATCH_Y * h
+            const size = w * CATCHER_W
+            const cx = world.catcher * w - size / 2
+            const cy = catchY(w / h) * h
             if (sprite) {
               // The crop that drops the watermark. See SPRITE_CROP_H above.
-              p.image(sprite, cx, cy, catcherW, catcherH, 0, 0, SPRITE_W, SPRITE_CROP_H)
+              p.image(sprite, cx, cy, size, size, 0, 0, SPRITE_W, SPRITE_CROP_H)
             } else {
               p.fill(colours.white)
-              p.rect(cx, cy, catcherW, catcherH)
+              p.rect(cx, cy, size, size)
             }
 
             /*
@@ -637,6 +720,7 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
   }, [])
 
   const replay = useCallback(() => {
+    setFloaters([])
     setScore(0)
     setOutcome(null)
     outcomeRef.current = null
@@ -662,8 +746,8 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
      font-body text-ink transition-colors select-none hover:border-(--member-accent)
      hover:text-ink-brand active:bg-chip aria-disabled:opacity-40`
 
-  const arrowClass = `${controlChrome} size-11 text-base`
-  const pauseClass = `${controlChrome} h-11 px-3 text-xs tracking-[0.15em] uppercase`
+  const arrowClass = `${controlChrome} size-(--game-control) text-xl`
+  const pauseClass = `${controlChrome} h-(--game-control) px-4 text-xs tracking-[0.15em] uppercase`
 
   const buttonClass =
     `cursor-pointer border border-inverse bg-inverse px-4 py-2 font-body text-xs
@@ -695,19 +779,6 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
       data-game-score={score}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-line-muted px-4 py-3">
-        <GridLabel text={UI_FIXED.gameScore} />
-        {/*
-          `aria-live` because the score is the only feedback a run gives, and it
-          changes without anything being focused or clicked. `polite` rather than
-          `assertive`: it should be read at the next pause, not cut across
-          whatever is being said.
-        */}
-        <span aria-live="polite" className="font-title text-xl leading-none text-ink-brand">
-          {score}/{TARGET_SCORE}
-        </span>
-      </div>
-
       {/*
         A plain div, and NOT `role="img"` with a label, which was the first
         instinct and is wrong: `role="img"` makes its whole subtree
@@ -717,6 +788,53 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
         group's label is on the root above.
       */}
       <div ref={stageRef} className="game-stage relative min-h-0 flex-1">
+        {/*
+          The score, on the play area rather than in a chrome band above it —
+          which is where it used to be, spending ~45px of the panel's height on a
+          number you want to glance at without leaving the game.
+
+          Inked `--game-ink`, NEVER `text-ink-brand`. The stage paints its own
+          fixed dark ground in both themes (the whole reason it exists: the
+          sprites are near-white), so anything sitting on it has to be
+          fixed-light too. `text-ink-brand` follows the theme and resolves to a
+          mid blue in light mode, which on near-black is exactly the dim-on-dark
+          bug the dark stage was built to prevent. Same rule the CATCH / AVOID
+          labels follow.
+
+          `aria-live` because the score is the only feedback a run gives and it
+          changes without anything being focused or clicked; `polite` so it is
+          read at the next pause rather than cutting across whatever is being
+          said. The `sr-only` caption is what makes that announcement "SCORE 3/6"
+          rather than a bare "3/6".
+        */}
+        <span
+          aria-live="polite"
+          className="pointer-events-none absolute top-3 right-3 z-10 font-title text-3xl
+            leading-none text-(--game-ink)"
+        >
+          <span className="sr-only">{UI_FIXED.gameScore}: </span>
+          {score}/{TARGET_SCORE}
+        </span>
+
+        {/*
+          `aria-hidden` because the score above already carries `aria-live`: a
+          screen reader announcing both would read the change twice, once as a
+          number and once as a delta.
+        */}
+        {floaters.map((floater) => (
+          <span
+            key={floater.key}
+            aria-hidden="true"
+            onAnimationEnd={() => retireFloater(floater.key)}
+            style={{ left: `${floater.x * 100}%`, top: `${floater.y * 100}%` }}
+            className={`score-float ${
+              floater.delta > 0 ? 'text-(--game-green)' : 'text-(--game-red)'
+            }`}
+          >
+            {floater.delta > 0 ? `+${floater.delta}` : floater.delta}
+          </span>
+        ))}
+
         {phase === 'countdown' && (
           <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5">
             <Legend good={member.game.good} bad={member.game.bad} />
@@ -762,16 +880,34 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
         )}
       </div>
 
-      <div className="flex shrink-0 items-center justify-center gap-3 border-t border-line-muted px-4 py-3">
+      {/*
+        `min-h-(--game-control)` holds the row's height across the swap, so the
+        panel does not jump as one pair of controls leaves and the other arrives.
+      */}
+      <div
+        className="flex min-h-(--game-control) shrink-0 items-center justify-center gap-3
+          border-t border-line-muted px-4 py-3"
+      >
         {phase === 'over' ? (
-          <>
+          /*
+            Rendered immediately but held INERT and transparent until
+            `resultArmed`, which flips `RESULT_ARM_MS` after the run ends. That
+            constant carries the reasoning; the short version is that these two
+            appear exactly where PAUSE just was, and `inert` is what actually
+            stops the press — the fade is only how it looks.
+          */
+          <div
+            inert={!resultArmed}
+            className={`flex items-center gap-3 transition-opacity duration-(--game-swap-duration)
+              ${resultArmed ? 'opacity-100' : 'opacity-0'}`}
+          >
             <button type="button" onClick={replay} className={buttonClass}>
               {UI_FIXED.gameAgain}
             </button>
             <button type="button" onClick={onBack} className={buttonClass}>
               {UI_FIXED.gameBack}
             </button>
-          </>
+          </div>
         ) : (
           <>
             {/*
@@ -790,6 +926,14 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
               type="button"
               aria-label={t(UI.moveLeft)}
               onPointerDown={() => hold(-1)}
+              /*
+                Belt to `[data-game-phase]`'s `-webkit-touch-callout` brace in
+                `styles/features/members.css`. These are HELD, not tapped, so
+                every real press is a long press — and a long press is what
+                raises the context menu on both a phone and a desktop
+                right-click. The CSS covers iOS; this covers the rest.
+              */
+              onContextMenu={(event) => event.preventDefault()}
               className={arrowClass}
             >
               ←
@@ -822,6 +966,7 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
               type="button"
               aria-label={t(UI.moveRight)}
               onPointerDown={() => hold(1)}
+              onContextMenu={(event) => event.preventDefault()}
               className={arrowClass}
             >
               →

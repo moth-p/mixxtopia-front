@@ -262,20 +262,27 @@ row mid-value.
 **The identity block was rebalanced, and the dossier is what shrank.** It was three labelled rows
 — `REAL NAME` / `POSITION` / `BORN` — under a header carrying the stage name, the Korean name with
 the flags, and a `MEMBER UNIT` corner stamp. Now the header holds the stage name, the Korean name
-and the flags on ONE line with the real name on a second, the stamp is gone from both this band
-and the catch-game's, and the dossier is two unlabelled values: the role and the birthday, one
+and the flags on ONE line, the real name has its own full-width row beneath it, the stamp is
+gone from both this band and the catch-game's, and the dossier is two unlabelled values: the role and the birthday, one
 line, the date `text-right` so they sit against the block's outer edges. All three values went
 `text-xs` → `text-sm`.
 
-**The flags moved with the Korean name, and Lily is the reason.** Her real name is
-`Lily Jin Park Morrow／박진／朴珍` — **thirty** characters against about seven for everyone else
-(`오해원／吳海嫄`). That 4x spread is why it was `col-span-2` in the dossier, and why it now gets a
-full-width line of its own rather than sharing one with two 20px flags, where it would wrap two or
-three deep on a phone and strand them against the last line. Row 1 is `flex-wrap` for the mirror
-reason: at 390px that column has ~194px and `Sullyoon` + `설윤` + one flag measures ~181px, which
-fits with no margin worth trusting — so the flags dropping to a second line is the chosen failure.
-The text column is `min-w-0`, or a long name's `min-width: auto` floor would push the ✕ off the
-panel instead of wrapping.
+**Lily's real name is why the layout is shaped this way.** Hers is
+`Lily Jin Park Morrow｜박진｜朴珍` — **thirty** characters against about seven for everyone else
+(`오해원｜吳海嫄`) — and it needs ~263px. That 4x spread is why it was `col-span-2` in the dossier,
+why the flags moved up to join the Korean name, and finally why it left the header column
+altogether.
+
+Measured at 390x844: beside the 64px avatar the column offers **205px** and it wrapped to two
+lines (`Lily Jin Park Morrow｜` / `박진｜朴珍`); on its own full-width row it has **340px** and
+sets on one line at the same 14px. So it starts at the panel's padding rather than aligned under
+the stage name — indenting it to line up would give back the 76px the move exists to gain, and
+no phone-only type step has to be maintained.
+
+Row 1 is `flex-wrap` for the mirror reason: at 390px that column has ~194px and
+`Sullyoon` + `설윤` + one flag measures ~181px, which fits with no margin worth trusting — so the
+flags dropping to a second line is the chosen failure. The text column is `min-w-0`, or a long
+name's `min-width: auto` floor would push the ✕ off the panel instead of wrapping.
 
 **The dossier's labels are `sr-only`, NOT deleted, and it is still a `<dl>`.** Dropping the
 captions was the request; dropping them for a screen reader too would leave a bare role and a bare
@@ -855,6 +862,19 @@ the same silhouette and very different colours, so `ITEM_COLOUR` gives each kind
 and gives the hazard the only red on the stage. The spec asserts that reservation, because it
 is the kind of rule that erodes silently the next time a prize is recoloured.
 
+**The catcher is drawn SQUARE, and its height is derived from the stage's aspect.**
+`catcherHeight(aspect)` is `CATCHER_W * aspect`, so the box the sprite fills is always square
+and is always exactly the hit box — `catchY` puts the catch line on the sprite's top edge, so
+an item is taken when it reaches the character rather than somewhere near her.
+
+It used to be a `CATCHER_H` constant, a fraction of HEIGHT set beside a width in x-units, which
+made a square sprite follow whatever shape the stage happened to be. Measured: **14% stretched**
+at 1440x900, **25% flattened** at 375x667, and near-square at 390x844 — the one size that would
+have hidden it. A 39% swing. The stage is measured rather than chosen, so its aspect was never
+ours to assume, and a taller panel alone only moves the crossover point. `catcherHeight` is
+clamped at both ends so a degenerate stage cannot put the catch line above the middle of the
+field, and `catch.test.ts` asserts the square across four real viewports.
+
 **Smoothing has to toggle mid-frame, and that is why it is written per frame.** The two halves
 of the stage want opposite things: the icons are vector, rasterised large and scaled down, and
 need antialiasing to keep their curves; the character is pixel art of ~40px blocks and needs
@@ -869,16 +889,64 @@ across, y 0..1 down, every size a fraction of the field's width. The stage is si
 `--footer-h` both hit — so a resize changes what the game looks like and nothing about how it
 plays, and the observer needs no handling beyond `resizeCanvas`.
 
-**`--modal-h` is one token because two things need it.** It holds both steps of the panel's
-height cap (`64svh` on a phone, `80vh` from `sm:` up, media-queried in
-`styles/features/members.css`), and it used to be two arbitrary values written in
-`MemberModal`'s className. The game needs the SAME number, and two spellings of one measurement
-drift. The `WireBox` takes it as a **max** height while the profile is up and a **definite**
-one while the game is: a stage cannot take a `flex-1` share of a parent with no definite
-height, and it would collapse to nothing. Getting that wrong does not overflow visibly — the
-`WireBox` is `overflow-hidden`, so it silently clips the control row off the bottom and the
-player simply has no buttons. That is what `e2e/member-game.spec.ts` asserts on, rather than on
-the panel.
+**The panel has TWO height tokens, and they measure different things.** `--modal-h` (`64svh`
+phone / `80vh` from `sm:` up) is the profile's, taken as a **max**: a profile is content and
+should be as tall as it needs to be up to a cap, and that value was measured for the dossier
+once the bio became the only scroller. `--game-h` (`84svh` / `84vh`) is the game's, taken as a
+**definite** height: a stage cannot take a `flex-1` share of a parent with no definite height
+and would collapse to nothing.
+
+They were one token, and splitting them is the fix for a cramped game rather than a tidy-up —
+at 375x667 the stage was 325x270, wider than it was tall. The profile should not grow to pay
+for that. Both are media-queried in `styles/features/members.css`, and `84svh` is verified to
+fit inside `MembersSection`'s `p-6` wrapper at 1440x900, 390x844, 375x667 and 360x640.
+
+Getting the definite half wrong does not overflow visibly — the `WireBox` is
+`overflow-hidden`, so it silently clips the control row off the bottom and the player simply
+has no buttons. That is what `e2e/member-game.spec.ts` asserts on, rather than on the panel.
+
+**The controls are `--game-control` (56px), and the score sits ON the stage.** 44px was the
+WCAG/Apple *minimum*, a floor rather than a target, and too tight for a thumb; the token also
+fixes the control row's `min-height` so the panel does not jump when the arrows are swapped for
+PLAY AGAIN / BACK. The score used to have a chrome band of its own above the play area, which
+spent ~45px of the panel on a number you want to glance at without leaving the game — it is now
+`absolute top-3 right-3` inside the stage, inked `--game-ink` and never `text-ink-brand`,
+because the stage's ground is fixed dark in both themes and a theme-following ink resolves to a
+mid blue on near-black in light mode.
+
+**A `+1` / `-1` floats up from wherever the score moved.** `stepWorld` reports a `ScoreEvent`
+— id, delta and the normalised point — for each resolution, because by the time a frame is
+drawn the item is gone from `items` and its position is only knowable inside the step. Green
+for a gain, red for a loss; red is `ITEM_COLOUR`'s hazard stop and reusing it here reinforces
+rather than muddies it, since these are HUD rather than items and that table's reserved-red
+rule is untouched.
+
+**A dodged hazard emits NO event.** A bomb reaching the ground charges nothing — dodging it is
+the correct play — so there is no delta to float, and a `0` would suggest a cost that is not
+being taken. `catch.test.ts` asserts that no event ever carries a zero delta.
+
+**The floaters are DOM, not p5**, like every other piece of text in this game: they position
+themselves with `left` / `top` percentages, which the world's normalised units already are, so
+a resize carries them along and nothing converts through pixels. They are `aria-hidden` because
+the score above already carries `aria-live` and a reader would otherwise hear the change twice.
+`.score-float` carries a reduced-motion twin at matching specificity for `member-pop`'s reason:
+the global neutraliser would otherwise flash each one away inside a frame, and the number that
+explains a score change is the last thing that should be unreadable.
+
+**`next !== world` is what stops them raining.** `stepWorld` returns the SAME object once the
+outcome has latched, and `events` is per-step — so between the latch and React committing the
+`over` phase the loop keeps calling, and a caller that drained unconditionally would re-emit
+the final frame's events every frame. The identity check is cheaper and more exact than
+tracking which events have been seen.
+
+**PLAY AGAIN and BACK are held INERT for `RESULT_ARM_MS` (700ms) after a run ends, and the
+guard is a TIMER rather than a transition.** They arrive in exactly the seat PAUSE just
+vacated, so a thumb already travelling when the last item lands would otherwise restart the run
+the player is still reading the result of. The global reduced-motion rule cuts every
+`transition-duration` to 0.01ms, so a protection window built out of a CSS fade would evaporate
+for exactly the readers most likely to want it — the fade is decoration and may collapse, the
+`setTimeout` cannot. Same reason the countdown is a timer: a stylesheet cannot reach a JS
+clock.
 
 **`countdown → playing → paused → over` is the game's own phase machine, and `paused` is a
 PHASE rather than a boolean beside one.** The draw loop already gates every step on

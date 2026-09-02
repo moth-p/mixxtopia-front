@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   BAD_CHANCE,
   CATCHER_W,
-  CATCH_Y,
+  CATCH_LINE,
+  catchY,
+  catcherHeight,
   ITEM_SIZE,
   MISS_BAD,
   START_SCORE,
@@ -32,6 +34,13 @@ import type { MemberGame } from '@/types'
  */
 
 const GAME: MemberGame = { character: 'x.png', good: ['star', 'cake'], bad: ['bomb'] }
+
+/*
+ * A SQUARE stage. The catcher's height is now derived from the stage's aspect,
+ * so every call has to name one — and 1 keeps the arithmetic below readable
+ * while `describe('the catcher's proportion')` covers the aspects that are not.
+ */
+const SQUARE = 1
 
 /** Drop one item straight onto the catcher, or straight past it. */
 function worldWith(item: Partial<Item> & Pick<Item, 'good' | 'x' | 'y'>): World {
@@ -79,25 +88,25 @@ describe('stepWorld scoring', () => {
    * `fall` puts the item over the edge exactly once, which is the real thing the
    * loop does. Both are derived from the constants, so a retune moves them too.
    */
-  const justAbove = CATCH_Y - 0.01
+  const justAbove = catchY(SQUARE) - 0.01
   const fall = 0.2
   const belowGround = 1 + ITEM_SIZE
 
   it('catching a good item scores', () => {
-    const next = stepWorld(worldWith({ good: true, x: 0.5, y: justAbove }), fall, 0, GAME, Math.random)
+    const next = stepWorld(worldWith({ good: true, x: 0.5, y: justAbove }), fall, 0, GAME, Math.random, SQUARE)
     expect(next.score).toBe(1)
     expect(next.items).toHaveLength(0)
   })
 
   it('catching a bad item costs, and at zero it loses', () => {
-    const next = stepWorld(worldWith({ good: false, x: 0.5, y: justAbove }), fall, 0, GAME, Math.random)
+    const next = stepWorld(worldWith({ good: false, x: 0.5, y: justAbove }), fall, 0, GAME, Math.random, SQUARE)
     expect(next.outcome).toBe('lose')
     expect(next.score).toBe(START_SCORE)
   })
 
   it('a good item reaching the ground costs', () => {
     const world = { ...worldWith({ good: true, x: 0.1, y: belowGround }), score: 2 }
-    expect(stepWorld(world, 0.001, 0, GAME, Math.random).score).toBe(1)
+    expect(stepWorld(world, 0.001, 0, GAME, Math.random, SQUARE).score).toBe(1)
   })
 
   it('a BAD item reaching the ground costs nothing — dodging is the correct play', () => {
@@ -106,14 +115,14 @@ describe('stepWorld scoring', () => {
     // would be to catch it, which inverts the game.
     expect(MISS_BAD).toBe(0)
     const world = { ...worldWith({ good: false, x: 0.1, y: belowGround }), score: 2 }
-    const next = stepWorld(world, 0.001, 0, GAME, Math.random)
+    const next = stepWorld(world, 0.001, 0, GAME, Math.random, SQUARE)
     expect(next.score).toBe(2)
     expect(next.outcome).toBeNull()
   })
 
   it('misses an item the catcher is not under', () => {
     // Crosses the same line on the opposite side of the field.
-    const next = stepWorld(worldWith({ good: true, x: 0.05, y: justAbove }), fall, 0, GAME, Math.random)
+    const next = stepWorld(worldWith({ good: true, x: 0.05, y: justAbove }), fall, 0, GAME, Math.random, SQUARE)
     expect(next.score).toBe(START_SCORE)
     expect(next.items).toHaveLength(1)
   })
@@ -121,8 +130,8 @@ describe('stepWorld scoring', () => {
   it('does NOT catch an item the player ran under after it had passed', () => {
     // The bug a "below the line" test would have: the item is already past the
     // catcher's top edge at the start of the frame, so it can only be missed.
-    const past = { ...worldWith({ good: true, x: 0.5, y: CATCH_Y + 0.01 }), score: 1 }
-    const next = stepWorld(past, 0.001, 0, GAME, Math.random)
+    const past = { ...worldWith({ good: true, x: 0.5, y: catchY(SQUARE) + 0.01 }), score: 1 }
+    const next = stepWorld(past, 0.001, 0, GAME, Math.random, SQUARE)
     expect(next.score).toBe(1)
     expect(next.items).toHaveLength(1)
   })
@@ -147,7 +156,7 @@ describe('stepWorld scoring', () => {
       ],
     }
 
-    const next = stepWorld(world, fall, 0, GAME, Math.random)
+    const next = stepWorld(world, fall, 0, GAME, Math.random, SQUARE)
     expect(next.outcome).toBe('lose')
     expect(next.score).toBe(START_SCORE)
   })
@@ -165,7 +174,7 @@ describe('stepWorld scoring', () => {
         nextId: 2,
         items: order ? [...pair].reverse() : pair,
       }
-      const next = stepWorld(world, fall, 0, GAME, Math.random)
+      const next = stepWorld(world, fall, 0, GAME, Math.random, SQUARE)
       if (next.outcome === 'lose') expect(next.score).toBe(START_SCORE)
       if (next.outcome === 'win') expect(next.score).toBe(TARGET_SCORE)
     }
@@ -173,7 +182,74 @@ describe('stepWorld scoring', () => {
 
   it('a finished world is returned untouched', () => {
     const done: World = { ...createWorld(), outcome: 'win', score: TARGET_SCORE }
-    expect(stepWorld(done, 1, 1, GAME, Math.random)).toBe(done)
+    expect(stepWorld(done, 1, 1, GAME, Math.random, SQUARE)).toBe(done)
+  })
+})
+
+describe('score events', () => {
+  const justAbove = catchY(SQUARE) - 0.01
+  const fall = 0.2
+  const belowGround = 1 + ITEM_SIZE
+
+  it('reports a catch at the catch line, with the item x', () => {
+    const next = stepWorld(worldWith({ good: true, x: 0.42, y: justAbove }), fall, 0, GAME, Math.random, SQUARE)
+    expect(next.events).toHaveLength(1)
+    expect(next.events[0]).toMatchObject({ id: 0, delta: 1, x: 0.42 })
+    expect(next.events[0].y).toBeCloseTo(catchY(SQUARE), 5)
+  })
+
+  it('reports a bad catch as -1', () => {
+    const next = stepWorld(worldWith({ good: false, x: 0.5, y: justAbove }), fall, 0, GAME, Math.random, SQUARE)
+    expect(next.events).toHaveLength(1)
+    expect(next.events[0].delta).toBe(-1)
+  })
+
+  it('reports a dropped GOOD item at the floor', () => {
+    const world = { ...worldWith({ good: true, x: 0.2, y: belowGround }), score: 2 }
+    const next = stepWorld(world, 0.001, 0, GAME, Math.random, SQUARE)
+    expect(next.events).toHaveLength(1)
+    expect(next.events[0]).toMatchObject({ delta: -1, x: 0.2 })
+    expect(next.events[0].y).toBeCloseTo(1 - CATCH_LINE, 5)
+  })
+
+  it('reports NOTHING for a dodged hazard', () => {
+    /*
+     * The rule the floaters have to respect: a bomb reaching the ground charges
+     * nothing, because dodging it is the correct play. A `0` floating up would
+     * suggest a cost that is not being taken.
+     */
+    const world = { ...worldWith({ good: false, x: 0.2, y: belowGround }), score: 2 }
+    const next = stepWorld(world, 0.001, 0, GAME, Math.random, SQUARE)
+    expect(next.events).toEqual([])
+    expect(next.score).toBe(2)
+  })
+
+  it('never reports a zero delta, over a long seeded run', () => {
+    const rng = seededRng(5)
+    let world = createWorld()
+    for (let frame = 0; frame < 2000; frame += 1) {
+      world = stepWorld({ ...world, outcome: null, score: 3 }, 1 / 60, 0, GAME, rng, SQUARE)
+      for (const event of world.events) expect(event.delta).not.toBe(0)
+    }
+  })
+
+  it('is per-step, not accumulated', () => {
+    // A renderer drains it once per frame and never clears it, so a step that
+    // resolves nothing must hand back an empty list rather than the last one.
+    const world = worldWith({ good: true, x: 0.5, y: 0.1 })
+    const next = stepWorld(world, 1 / 60, 0, GAME, Math.random, SQUARE)
+    expect(next.events).toEqual([])
+  })
+
+  it('returns the SAME object once finished, so events cannot be drained twice', () => {
+    /*
+     * `MemberGame` tells a real step from a frozen one by `next !== world`.
+     * Between the outcome latching and React committing the `over` phase the
+     * loop keeps calling, and without this identity those events would rain
+     * duplicate floaters every frame.
+     */
+    const done: World = { ...createWorld(), outcome: 'lose', events: [{ id: 0, delta: -1, x: 0.5, y: 0.9 }] }
+    expect(stepWorld(done, 1 / 60, 0, GAME, Math.random, SQUARE)).toBe(done)
   })
 })
 
@@ -181,7 +257,7 @@ describe('stepWorld purity', () => {
   it('does not mutate the world it is given', () => {
     const world = worldWith({ good: true, x: 0.5, y: 0.2 })
     const before = JSON.stringify(world)
-    stepWorld(world, 0.5, 1, GAME, seededRng(1))
+    stepWorld(world, 0.5, 1, GAME, seededRng(1), SQUARE)
     expect(JSON.stringify(world)).toBe(before)
   })
 
@@ -193,12 +269,58 @@ describe('stepWorld purity', () => {
       let world = createWorld()
       const rng = seededRng(seed)
       for (let frame = 0; frame < 400 && world.outcome === null; frame += 1) {
-        world = stepWorld(world, 1 / 60, frame % 90 < 45 ? 1 : -1, GAME, rng)
+        world = stepWorld(world, 1 / 60, frame % 90 < 45 ? 1 : -1, GAME, rng, SQUARE)
       }
       return world
     }
 
     expect(play(7)).toEqual(play(7))
+  })
+})
+
+describe("the catcher's proportion", () => {
+  /*
+   * The regression these exist for: `CATCHER_H` used to be a fraction of HEIGHT
+   * beside a width in x-units, so a square sprite was drawn into a box whose
+   * shape followed the stage's. Measured on real viewports that was 14%
+   * stretched at 1440x900 and 25% flattened at 375x667 — a 39% swing that
+   * happened to land near-square at 390x844, the one size that would have hidden
+   * it.
+   */
+  const STAGES: Array<[string, number, number]> = [
+    ['1440x900 desktop', 446, 632],
+    ['390x844 phone', 340, 585],
+    ['375x667 phone', 325, 436],
+    ['360x640 phone', 310, 414],
+  ]
+
+  it('draws square at every real stage size', () => {
+    for (const [label, w, h] of STAGES) {
+      const widthPx = w * CATCHER_W
+      const heightPx = catcherHeight(w / h) * h
+      // Within a pixel: the two are the same number by construction.
+      expect(Math.abs(widthPx - heightPx), label).toBeLessThan(1)
+    }
+  })
+
+  it('puts the catch line exactly on the sprite top edge', () => {
+    // What keeps the picture and the rules in agreement — an item is taken when
+    // it reaches the character, not somewhere near her.
+    for (const [label, w, h] of STAGES) {
+      const topPx = catchY(w / h) * h
+      const groundPx = (1 - CATCH_LINE) * h
+      expect(Math.abs(groundPx - topPx - w * CATCHER_W), label).toBeLessThan(1)
+    }
+  })
+
+  it('clamps, so a degenerate stage cannot move the line past the middle', () => {
+    // Not reachable through the panel's own layout, but it should not be
+    // expressible either: an unclamped wide stage would put the catch line above
+    // the halfway mark and items would be caught in mid-air.
+    expect(catcherHeight(100)).toBeLessThanOrEqual(0.35)
+    expect(catchY(100)).toBeGreaterThan(0.5)
+    expect(catcherHeight(0.0001)).toBeGreaterThanOrEqual(0.05)
+    expect(catchY(0.0001)).toBeLessThan(1)
   })
 })
 
@@ -209,7 +331,7 @@ describe('the catcher', () => {
     for (const dir of [-1, 1] as const) {
       let world = createWorld()
       for (let frame = 0; frame < 300; frame += 1) {
-        world = stepWorld(world, 1 / 60, dir, GAME, seededRng(3))
+        world = stepWorld(world, 1 / 60, dir, GAME, seededRng(3), SQUARE)
         expect(world.catcher).toBeGreaterThanOrEqual(half)
         expect(world.catcher).toBeLessThanOrEqual(1 - half)
       }
@@ -217,7 +339,7 @@ describe('the catcher', () => {
   })
 
   it('stands still with no input', () => {
-    const world = stepWorld(createWorld(), 1, 0, GAME, seededRng(3))
+    const world = stepWorld(createWorld(), 1, 0, GAME, seededRng(3), SQUARE)
     expect(world.catcher).toBe(0.5)
   })
 })
@@ -229,7 +351,7 @@ describe('spawning', () => {
     // the game cheating. Swept across seeds, because the guard is a branch and
     // not a probability.
     for (let seed = 0; seed < 200; seed += 1) {
-      const world = stepWorld(createWorld(), 0.001, 0, GAME, seededRng(seed))
+      const world = stepWorld(createWorld(), 0.001, 0, GAME, seededRng(seed), SQUARE)
       expect(world.items).toHaveLength(1)
       expect(world.items[0].good).toBe(true)
     }
@@ -240,7 +362,7 @@ describe('spawning', () => {
     for (let seed = 0; seed < 200 && !sawBad; seed += 1) {
       const rng = seededRng(seed)
       let world = { ...createWorld(), nextId: 1 }
-      world = stepWorld(world, 0.001, 0, GAME, rng)
+      world = stepWorld(world, 0.001, 0, GAME, rng, SQUARE)
       sawBad = world.items.some((item) => !item.good)
     }
     expect(sawBad).toBe(true)
@@ -250,7 +372,7 @@ describe('spawning', () => {
     const rng = seededRng(11)
     let world = createWorld()
     for (let frame = 0; frame < 2000; frame += 1) {
-      world = stepWorld({ ...world, outcome: null, score: 1 }, 1 / 60, 0, GAME, rng)
+      world = stepWorld({ ...world, outcome: null, score: 1 }, 1 / 60, 0, GAME, rng, SQUARE)
       for (const item of world.items) {
         expect(item.x).toBeGreaterThanOrEqual(ITEM_SIZE / 2)
         expect(item.x).toBeLessThanOrEqual(1 - ITEM_SIZE / 2)

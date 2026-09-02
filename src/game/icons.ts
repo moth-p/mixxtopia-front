@@ -39,7 +39,7 @@ export const ITEM_COLOUR: Record<ItemKind, PaletteKey> = {
   book: 'cream',
   'music-note': 'blue',
   /* Sullyoon */
-  pizza: 'orange',
+  noodles: 'orange',
   bed: 'cream',
   /* BAE */
   cake: 'yellow',

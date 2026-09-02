@@ -69,7 +69,7 @@ export type Nationality = 'kr' | 'au'
  * glyph and `game/icons.ts` to a colour, the same way `Accent` and `Nationality`
  * keep presentation values out of `data/`.
  *
- * Every name here is the THING, never a category: `pizza` rather than `food`,
+ * Every name here is the THING, never a category: `noodles` rather than `food`,
  * `heart` rather than `sticker`. A generic slot holding a specific picture is
  * the one that goes stale — it reads as though the glyph could be swapped
  * freely when the member's list is what actually decides it.
@@ -81,7 +81,7 @@ export type ItemKind =
   | 'book'
   | 'music-note'
   | 'vegetable'
-  | 'pizza'
+  | 'noodles'
   | 'bed'
   | 'water'
   | 'cake'

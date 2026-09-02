@@ -299,6 +299,37 @@ test.describe('the member modal catch-game', () => {
     await expect(game(page)).toHaveAttribute('data-game-phase', 'playing')
   })
 
+  test('PLAY AGAIN is held inert while the controls swap', async ({ page }) => {
+    await openModal(page)
+    await startGame(page)
+    await expect(game(page)).toHaveAttribute('data-game-phase', 'playing', { timeout: 15_000 })
+
+    /*
+     * Drive the run to its end rather than playing it: catching six items or
+     * dropping one is not something a spec can do reliably against a real clock.
+     * Holding left parks the catcher in the corner, so the first good item lands
+     * on the floor and the score goes below zero.
+     */
+    await page.keyboard.down('ArrowLeft')
+    await expect(game(page)).toHaveAttribute('data-game-phase', 'over', { timeout: 30_000 })
+    await page.keyboard.up('ArrowLeft')
+
+    /*
+     * The mis-tap guard. PLAY AGAIN and BACK land in exactly the seat PAUSE just
+     * vacated, so they are rendered but `inert` for RESULT_ARM_MS.
+     *
+     * Asserted on the attribute, not by timing a click: `click()` on these
+     * buttons can spend seconds in Playwright's actionability wait — that is
+     * what made the pause test flaky and why it uses `dispatchEvent`. The
+     * attribute is what the guard actually is.
+     */
+    const again = page.getByRole('button', { name: /PLAY AGAIN/i })
+    await expect(again.locator('xpath=..')).toHaveAttribute('inert', /.*/)
+
+    // And it lifts on its own, without anything being pressed.
+    await expect(again.locator('xpath=..')).not.toHaveAttribute('inert', /.*/, { timeout: 5_000 })
+  })
+
   test('closing and reopening lands back on the profile', async ({ page }) => {
     await openModal(page)
     await startGame(page)

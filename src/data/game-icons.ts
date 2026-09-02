@@ -66,42 +66,12 @@ export const GAME_ICONS: Record<ItemKind, IconifyIcon> = {
   },
 
   /* ---- Sullyoon ---- */
-  /**
-   * mdi `pizza`, ROTATED. Was `noodles`; the slot was renamed with it.
-   *
-   * The slice ships pointing straight down — its tip is the path's `(12, 22)` —
-   * and it is turned to point bottom-left instead. SVG's positive rotation is
-   * clockwise on screen, so `rotate(45 12 12)` takes a tip at 6 o'clock to 7:30.
-   *
-   * **It needs no scaling, and that is measured rather than lucky.** Rotating
-   * the four extreme points about the centre puts the furthest of them 10.61
-   * from it, against the 12 a 24x24 viewBox allows. The bounding box's CORNERS
-   * would reach 13.45 and overflow — but the shape is a triangle with a domed
-   * crust and has no ink out there, so a `scale()` added to "fix" the overflow
-   * would only shrink the pizza below its neighbours for nothing.
-   *
-   * **The `translate` is the other half, and without it the pizza rides high.**
-   * A shape whose bounding box is centred before a rotation is NOT centred
-   * after one, and this one came out 1.7 units up and to the right — enough to
-   * read as sitting oddly in its cell beside the star and the heart. The figure
-   * is measured, not derived: the glyph was rasterised and its ink bounds
-   * compared against `star`, `heart`, `cup` and `bed` rendered the same way,
-   * which cluster tightly and are what "centred" actually means here. The
-   * transform list applies right to left, so the rotation happens first and the
-   * nudge is applied to its result.
-   *
-   * **The transform is baked into the BODY, not applied at draw time**, and that
-   * is the load-bearing part. These glyphs have two renderers — `<Icon>` in the
-   * DOM for the pre-game legend, and a rasterised `data:` URI for the falling
-   * item — so a rotation applied in either one alone would leave the legend
-   * promising a pizza at an angle the stage never delivers. In the body, both
-   * get it for free and cannot disagree.
-   */
-  pizza: {
+  /** mdi `noodles` */
+  noodles: {
     width: 24,
     height: 24,
     body:
-      '<g transform="translate(-1.7 1.7) rotate(45 12 12)"><path fill="currentColor" d="M12 15a2 2 0 0 1-2-2a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2M7 7c0-1.11.89-2 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2a2 2 0 0 1-2-2m5-5C8.43 2 5.23 3.54 3 6l9 16l9-16c-2.22-2.46-5.43-4-9-4"/></g>',
+      '<path fill="currentColor" d="M22 3L10 4.41V6h12v1H10v5h12c0 1.81-.57 3.46-1.68 4.95s-2.55 2.58-4.32 3.3V22H8v-1.75c-1.76-.72-3.21-1.82-4.32-3.3S2 13.81 2 12h3V4l17-2zM6 4.88V6h1V4.78zM6 7v5h1V7zm3 5V7H8v5zm0-6V4.55l-1 .09V6z"/>',
   },
   /** mdi `bed` */
   bed: {

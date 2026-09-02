@@ -250,16 +250,21 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
           token because the catch-game needs the SAME number and two spellings of
           one measurement drift.
 
-          MAX height while the profile is up, DEFINITE height while the game is:
-          a game is a fixed layout of HUD, stage and controls that has to fill the
-          panel and be told how tall it is, where a profile is content that should
-          only be as tall as it needs to be up to the cap. Without the swap the
-          stage has no definite parent height to take a `flex-1` share of, and it
-          collapses to nothing.
+          Two tokens, and two shapes of measurement. The profile takes `--modal-h`
+          as a MAX: it is content, and should be as tall as it needs to be up to a
+          cap. The game takes `--game-h` as a DEFINITE height: it is a fixed
+          layout of stage and controls that has to fill the panel and be told how
+          tall it is, or the stage has no definite parent to take a `flex-1` share
+          of and collapses to nothing.
+
+          They are separate tokens because the game is TALLER. `--modal-h` was
+          measured for the dossier once the bio became the only scroller, and it
+          should not grow just because the game was cramped on a short phone. See
+          both in `styles/features/members.css`.
         */
         className={`flex flex-col overflow-hidden border border-(--member-accent)
           bg-overlay-strong backdrop-blur-[10px]
-          ${phase === 'game' ? 'h-(--modal-h)' : 'max-h-(--modal-h)'}`}
+          ${phase === 'game' ? 'h-(--game-h)' : 'max-h-(--modal-h)'}`}
       >
         {phase === 'game' ? (
           <>
@@ -319,7 +324,7 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
           thing left in the right-hand column and simply sits at the row's top,
           which is what `items-start` above already does.
         */}
-          <div className="relative flex shrink-0 items-start justify-between border-b border-line-muted px-4 py-4">
+          <div className="relative flex shrink-0 items-start justify-between px-4 pt-4 pb-2">
             {/* Oversized initial, echoing the card this opened from. */}
             <div
               className="pointer-events-none absolute -top-6 right-12 font-title text-[110px]
@@ -330,19 +335,21 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
             </div>
 
             {/*
-              `items-center`, not `items-end`. The portrait is the tallest thing in
-              this row — 64px on a phone, 80px from `sm:` up — against a text column
-              of the identity line plus the real name. Bottom alignment therefore
-              hung the whole of that difference off the TOP of the name, so the
-              disc sat visibly high against the two lines beside it. Centring
-              splits it, and it stays correct at both avatar sizes without either
-              one being written down here.
+              `items-center`, not `items-end`. The portrait is the tallest thing
+              in this row — 64px on a phone, 80px from `sm:` up — against a single
+              line of stage name, Korean name and flags. Bottom alignment hung the
+              whole of that difference off the TOP of the name, so the disc sat
+              visibly high; centring splits it, and stays correct at both avatar
+              sizes without either being written down here.
 
-              `min-w-0` on the text column is what lets it shrink: a long real
-              name is a flex item with a text child, whose `min-width: auto`
-              floor is its longest unbreakable run — without this the column
-              refuses to go below that and pushes the ✕ off the panel instead of
-              wrapping.
+              The real name used to be a second line in this column and has moved
+              to its own full-width row below — see the note there for the
+              measurement that forced it.
+
+              `min-w-0` on the text column is what lets it shrink: a flex item
+              with a text child has a `min-width: auto` floor of its longest
+              unbreakable run, and without this the column refuses to go below
+              that and pushes the ✕ off the panel instead of wrapping.
             */}
             <div className="relative flex min-w-0 items-center gap-3">
               {/*
@@ -441,28 +448,6 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
                   ))}
                 </div>
 
-                {/*
-                  Row 2 — the real name, which came up out of the dossier and
-                  took the line the Korean name used to share with the flags.
-
-                  It gets a full-width line rather than a place on row 1, and
-                  that is the whole reason the flags moved instead of it: Lily's
-                  is `Lily Jin Park Morrow／박진／朴珍`, THIRTY characters against
-                  about seven for every other member. That 4x spread is what made
-                  it `col-span-2` in the dossier, and beside two flags on a phone
-                  it would wrap to two or three lines with the flags stranded
-                  against the last one.
-
-                  The `sr-only` label is a span inside the line rather than a
-                  one-pair `<dl>` of its own: this sits in an identity block, not
-                  a data list. The captions were dropped on request, and dropping
-                  them for a screen reader too would leave a name with nothing
-                  saying it is one.
-                */}
-                <p className="mt-1 font-body text-sm tracking-copy text-ink-muted">
-                  <span className="sr-only">{t(UI.realName)}: </span>
-                  {member.realName}
-                </p>
               </div>
             </div>
 
@@ -492,6 +477,33 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
               ✕
             </button>
           </div>
+
+          {/*
+            The real name, on its OWN full-width row rather than in the column
+            beside the portrait.
+
+            That is a width decision, measured rather than stylistic. Lily's is
+            `Lily Jin Park Morrow｜박진｜朴珍` — thirty characters against about
+            seven for everyone else — and it needs ~263px. Beside a 64px avatar
+            the column offers 205px at 390px wide, so it wrapped to two lines
+            (`Lily Jin Park Morrow｜` / `박진｜朴珍`). Out here it has the panel's
+            full 310px and sets on one line at the same size, with no phone-only
+            type step to maintain.
+
+            It therefore starts at the panel's padding rather than aligned under
+            the stage name. Indenting it to line up would give back 76px of the
+            width this exists to gain.
+
+            The `sr-only` label is a span inside the line rather than a one-pair
+            `<dl>` of its own: this is an identity block, not a data list. The
+            captions were dropped on request, and dropping them for a screen
+            reader too would leave a name with nothing saying it is one.
+          */}
+          <p className="shrink-0 border-b border-line-muted px-4 pb-3 font-body text-sm
+            tracking-copy text-ink-muted">
+            <span className="sr-only">{t(UI.realName)}: </span>
+            {member.realName}
+          </p>
 
           {/*
             The dossier and the PROFILE caption are PINNED — `shrink-0`, outside

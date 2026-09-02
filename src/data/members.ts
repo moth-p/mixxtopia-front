@@ -64,7 +64,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Lily',
     korean: '릴리',
-    realName: 'Lily Jin Park Morrow／박진／朴珍',
+    realName: 'Lily Jin Park Morrow｜박진｜朴珍',
     role: 'Main Vocal',
     born: '2002.10.17',
     initials: 'L',
@@ -82,7 +82,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Haewon',
     korean: '해원',
-    realName: '오해원／吳海嫄',
+    realName: '오해원｜吳海嫄',
     role: 'Leader · Vocal',
     born: '2003.02.25',
     initials: 'H',
@@ -100,7 +100,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Sullyoon',
     korean: '설윤',
-    realName: '설윤아／薛侖娥',
+    realName: '설윤아｜薛侖娥',
     role: 'Vocal',
     born: '2004.01.26',
     initials: 'S',
@@ -113,12 +113,12 @@ export const MEMBERS: Member[] = [
       "zh-TW": "薛將軍，常常以驚人的 Bubble 訊息量來表達對 Nswer 和食物的愛。可以自由運用迷人的低音和高音來演唱。會認真的戴著瑜伽環來消水腫。本來是個極其 I 的人，逐漸被隊友們的狂野同化，變得越來越放得開。",
       ko: "설 장군. 자주 어마어마한 양의 버블 메시지로 NSWER와 음식을 향한 애정을 표현한다. 매혹적인 저음과 고음을 자유자재로 오가며 노래한다. 부기를 빼려고 늘 성실하게 요가링을 착용한다. 원래는 극 I 인간이었지만, 멤버들의 자유분방함에 점점 물들어 갈수록 거침없어지고 있다.",
     },
-    game: { character: 'sullyoon.png', good: ['pizza', 'bed'],                bad: ['bomb'] },
+    game: { character: 'sullyoon.png', good: ['noodles', 'bed'],              bad: ['bomb'] },
   },
   {
     name: 'BAE',
     korean: '배이',
-    realName: '배진솔／裴真率',
+    realName: '배진솔｜裴真率',
     role: 'Vocal · Rap',
     born: '2004.12.28',
     initials: 'B',
@@ -136,7 +136,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Jiwoo',
     korean: '지우',
-    realName: '김지우／金智佑',
+    realName: '김지우｜金智佑',
     role: 'Vocal · Rap',
     born: '2005.04.13',
     initials: 'J',
@@ -160,7 +160,7 @@ export const MEMBERS: Member[] = [
   {
     name: 'Kyujin',
     korean: '규진',
-    realName: '장규진／張圭珍',
+    realName: '장규진｜張圭珍',
     role: 'Dancer · Rap',
     born: '2006.05.26',
     initials: 'K',
