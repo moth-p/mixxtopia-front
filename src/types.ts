@@ -48,6 +48,75 @@ export type Accent = 'brand' | 'brand-mid' | 'brand-light'
  */
 export type Nationality = 'kr' | 'au'
 
+/**
+ * Everything that can fall in the member modal's catch-game.
+ *
+ * One shared vocabulary rather than a list per member, because kinds RECUR
+ * across the roster: `bomb` is the hazard for all six, and every prize is drawn
+ * from this one set. Splitting them into per-member lists of strings would mean
+ * `bomb` written six times with the six spellings unrelated, and nothing would
+ * stop a seventh drifting in.
+ *
+ * An earlier note here argued the same conclusion from a *crossover* — `water`
+ * being Sullyoon's hazard and Kyujin's prize, `vegetable` Lily's hazard and
+ * Kyujin's prize. That was true and is not any more: every member's hazard is
+ * now `bomb`, so nothing is bad for one member and good for another. The
+ * argument above is the one that survives, and it is recorded rather than
+ * quietly swapped because a reader who remembers the old rule should be able to
+ * see that it went.
+ *
+ * A slot, not a filename or a colour — `data/game-icons.ts` resolves it to a
+ * glyph and `game/icons.ts` to a colour, the same way `Accent` and `Nationality`
+ * keep presentation values out of `data/`.
+ *
+ * Every name here is the THING, never a category: `pizza` rather than `food`,
+ * `heart` rather than `sticker`. A generic slot holding a specific picture is
+ * the one that goes stale — it reads as though the glyph could be swapped
+ * freely when the member's list is what actually decides it.
+ */
+export type ItemKind =
+  | 'iced-coffee'
+  | 'phone'
+  | 'bomb'
+  | 'book'
+  | 'music-note'
+  | 'vegetable'
+  | 'pizza'
+  | 'bed'
+  | 'water'
+  | 'cake'
+  | 'candy'
+  | 'star'
+  | 'heart'
+
+/**
+ * One member's catch-game: who is catching, and what is worth catching.
+ *
+ * `good` and `bad` are both non-empty by construction — a member with nothing to
+ * dodge has no game — but that is not expressible in the type, so
+ * `data/members.ts` is where it is kept true and `game/catch.ts` reads both as
+ * given.
+ */
+export interface MemberGame {
+  /**
+   * Sprite filename in `public/img/game-charaters/`. See `gameCharacterUrl()`
+   * in `data/members.ts` for the note on that directory's spelling.
+   */
+  character: string
+  /** Catching one of these is +1. */
+  good: ItemKind[]
+  /**
+   * Catching one of these is -1; letting it land costs nothing.
+   *
+   * Every member's list is `['bomb']` today, and the field stays PER MEMBER
+   * rather than being hoisted to one constant. This is a data table whose rows
+   * are meant to be independently editable — giving a member back a hazard of
+   * her own should be a one-line change in `data/members.ts`, not a change of
+   * shape here and at every call site.
+   */
+  bad: ItemKind[]
+}
+
 export interface Member {
   name: string
   /** Stage name in Hangul. Unrelated to `realName`. */
@@ -108,6 +177,15 @@ export interface Member {
   popScale?: Partial<Record<number, number>>
   /** The member's introduction, shown under PROFILE in the detail modal. */
   bio: Localized
+  /**
+   * The member's catch-game — her sprite and her two item lists.
+   *
+   * NOT optional, and that is the same argument `Localized<T>` makes with no
+   * optional members: a member added without one should be a compile error here
+   * rather than a PLAY A GAME button that opens an empty stage. There is no
+   * "this member has no game" state to model, so there is none to write.
+   */
+  game: MemberGame
 }
 
 export interface Track {

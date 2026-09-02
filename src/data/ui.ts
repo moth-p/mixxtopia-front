@@ -69,6 +69,23 @@ export const UI = {
     'zh-TW': '關閉 {name} 的詳細資料',
     ko: '{name} 상세 정보 닫기',
   },
+  /**
+   * The catch-game's `aria-label`s.
+   *
+   * The game's VISIBLE words are all in `UI_FIXED` below — they are HUD, in the
+   * boot log's register. These are not: a screen reader on the 繁中 page
+   * announcing "Move left" in English is the half-translated page the header of
+   * this file rules out, and it is the same split `goTop` / `backToTop` already
+   * carries. The button that opens the game is the one item with both, because
+   * `PLAY A GAME` is a label and "start the catch game" is a description.
+   */
+  playGame: { en: 'Play the catch game', 'zh-TW': '開始接接看小遊戲', ko: '캐치 게임 시작' },
+  moveLeft: { en: 'Move left', 'zh-TW': '向左移動', ko: '왼쪽으로 이동' },
+  moveRight: { en: 'Move right', 'zh-TW': '向右移動', ko: '오른쪽으로 이동' },
+  pauseGame: { en: 'Pause the game', 'zh-TW': '暫停遊戲', ko: '게임 일시정지' },
+  resumeGame: { en: 'Resume the game', 'zh-TW': '繼續遊戲', ko: '게임 계속하기' },
+  /** Announced on the stage itself, so the run has a name in the accessibility tree. */
+  gameStage: { en: '{name} catch game', 'zh-TW': '{name} 的接接看小遊戲', ko: '{name} 캐치 게임' },
 
   /* ---- 04 ALBUMS ---- */
   albumCarousel: { en: 'Album carousel', 'zh-TW': '專輯輪播', ko: '앨범 캐러셀' },
@@ -95,10 +112,16 @@ export const UI = {
  *
  * They are instrument labels rather than prose — the group's own terminology and
  * the HUD's, in the same register as the boot log and section 01's captions,
- * which are excluded for the same reason. `MEMBER UNIT` is the modal's corner
- * stamp, not a heading, and the field labels beneath it (`REAL NAME`,
- * `POSITION`, `BORN`, `PROFILE`) DO follow the language — that split is
- * deliberate, so do not "finish" it in either direction.
+ * which are excluded for the same reason. The member modal is the clearest case
+ * of the split: `Member.role` renders in English while the field labels around
+ * it (`REAL NAME`, `POSITION`, `BORN`, `PROFILE`) DO follow the language — and
+ * three of those four are `sr-only` now, which changes where they are painted
+ * and nothing about which group they belong to. Do not "finish" it in either
+ * direction.
+ *
+ * `MEMBER UNIT` used to be here too, the stamp in the modal's top-right corner.
+ * It was dropped from both the profile header and the catch-game's chrome band
+ * together, and the key went with it rather than being left unused.
  *
  * `Member.role` belongs to this group too; it stays in `data/members.ts`, where
  * the value already lived. `ALBUMS_HINT` used to be named here as well and is
@@ -113,9 +136,34 @@ export const UI_FIXED = {
 
   /* ---- 03 MEMBERS ---- */
   totalUnits: 'TOTAL UNITS',
-  /** The stamp in the detail modal's top right corner. */
-  memberUnit: 'MEMBER UNIT',
   clickMe: 'Click Me!',
+
+  /* ---- 03 MEMBERS — the catch-game ---- */
+  /**
+   * Everything the game SAYS. All of it stays English, and it belongs to this
+   * group rather than to `UI` for the reason the block comment above gives: a
+   * score readout, a countdown and a WIN/LOSE stamp are instrument output, in
+   * the same register as `TOTAL UNITS` and the boot log's `OK`. The words the
+   * reader needs in order to *operate* it — the arrow buttons' descriptions —
+   * are translated, in `UI` above.
+   *
+   * `CATCH` and `AVOID` head the two rows of the pre-game legend, which is the
+   * only thing that tells a player what she is chasing before it starts falling.
+   * At the start score a single bomb ends the run, so the hazard must not be a
+   * surprise — the legend is part of the rules rather than decoration.
+   */
+  playAGame: 'PLAY A GAME',
+  gamePause: 'PAUSE',
+  gameResume: 'RESUME',
+  gamePaused: 'PAUSED',
+  gameCatch: 'CATCH',
+  gameAvoid: 'AVOID',
+  gameGo: 'GO!',
+  gameScore: 'SCORE',
+  gameWin: 'WIN!',
+  gameLose: 'LOSE',
+  gameAgain: 'PLAY AGAIN',
+  gameBack: 'BACK',
 } satisfies Record<string, string>
 
 /**

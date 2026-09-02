@@ -47,6 +47,18 @@ export const NATIONALITIES: Record<Nationality, { file: string; label: Localized
  *
  * Length costs no layout: the modal's profile pane scrolls, and it carries the
  * same chevron cue `AlbumPopover`'s track list does (`MemberModal`).
+ *
+ * `game` is the member's catch-game. The item kinds are slots from `types.ts`,
+ * not filenames or colours.
+ *
+ * **All six `bad` lists read `['bomb']`, and that repetition is deliberate.** The
+ * hazard used to differ per member — Sullyoon dodged water, Lily and Jiwoo
+ * dodged vegetables, which made `water` and `vegetable` mean opposite things to
+ * different members. That was changed on request: one hazard, the same for
+ * everyone, which is far easier to read at speed than six. The field stays here
+ * rather than being hoisted to a constant because this is a table meant to be
+ * edited a row at a time, and giving a member her own hazard back should cost
+ * one line. `water` and `vegetable` survive as Kyujin's prizes.
  */
 export const MEMBERS: Member[] = [
   {
@@ -65,6 +77,7 @@ export const MEMBERS: Member[] = [
       "zh-TW": "會用語調獨特的「안녕하세요～」來打招呼。Vocal 實力超強被人稱作「莉皇」，喜歡讀紙本書，會自訂讀書目標，是個集智性、開朗、溫暖、搞笑於一身的小太陽，但是玩遊戲苦手，常常擔任團欺的角色。",
       ko: "팀의 작은 햇살. 자기만의 독특한 억양으로 “안녕하세요” 인사를 건넨다. 압도적인 보컬 실력으로 “릴황”이라 불린다. 총명함과 밝음, 따뜻함, 그리고 타고난 웃음기까지 한 사람 안에 모두 담겨 있다. 종이책 읽기를 좋아해 독서 계획표까지 세운다. 게임에는 영 소질이 없어서, 어느새 팀에서 놀림받는 담당이 되곤 한다.",
     },
+    game: { character: 'lily.png',     good: ['book', 'music-note'],          bad: ['bomb'] },
   },
   {
     name: 'Haewon',
@@ -82,6 +95,7 @@ export const MEMBERS: Member[] = [
       "zh-TW": "全員 ACE 團隊中的隊長，唱歌、跳舞和綜藝都很在行。是時而帥氣時而調皮的顏藝大師，因為綜藝能力極為出色而廣為人知，最近的追求美是成熟女性。",
       ko: "멤버 전원이 ACE인 팀의 리더. 노래와 춤, 예능까지 두루 잘한다. 때로는 멋있고 때로는 장난스러운 표정 연기의 달인으로, 빼어난 예능 감각 덕에 널리 알려져 있다. 요즘 그녀가 좇는 아름다움은 성숙한 여성이 되는 것.",
     },
+    game: { character: 'haewon.png',   good: ['iced-coffee', 'phone'],        bad: ['bomb'] },
   },
   {
     name: 'Sullyoon',
@@ -99,6 +113,7 @@ export const MEMBERS: Member[] = [
       "zh-TW": "薛將軍，常常以驚人的 Bubble 訊息量來表達對 Nswer 和食物的愛。可以自由運用迷人的低音和高音來演唱。會認真的戴著瑜伽環來消水腫。本來是個極其 I 的人，逐漸被隊友們的狂野同化，變得越來越放得開。",
       ko: "설 장군. 자주 어마어마한 양의 버블 메시지로 NSWER와 음식을 향한 애정을 표현한다. 매혹적인 저음과 고음을 자유자재로 오가며 노래한다. 부기를 빼려고 늘 성실하게 요가링을 착용한다. 원래는 극 I 인간이었지만, 멤버들의 자유분방함에 점점 물들어 갈수록 거침없어지고 있다.",
     },
+    game: { character: 'sullyoon.png', good: ['pizza', 'bed'],                bad: ['bomb'] },
   },
   {
     name: 'BAE',
@@ -116,6 +131,7 @@ export const MEMBERS: Member[] = [
       "zh-TW": "總是用力地對 Nswer 展現巨大愛意的人。具備富有磁性的唱腔。雖然非常善良，但有時候會變成魔童，忍不住想咬一口愛人的頭。喜歡用行動表達愛意，會做甜點給隊友們吃。",
       ko: "언제나 온 힘을 다해 NSWER에게 커다란 애정을 쏟는 사람. 자석 같은 매력을 지닌 창법의 소유자. 무척 착하지만 가끔 악동으로 변해, 사랑하는 사람의 머리를 한 입 깨물고 싶은 충동을 참지 못한다. 애정을 행동으로 표현하는 걸 좋아해서, 멤버들에게 디저트를 만들어 주기도 한다.",
     },
+    game: { character: 'bae.png',      good: ['cake', 'candy'],               bad: ['bomb'] },
   },
   {
     name: 'Jiwoo',
@@ -139,6 +155,7 @@ export const MEMBERS: Member[] = [
       "zh-TW": "南楊州小狗狗，RAP 和舞蹈都很拿手，平常是可愛鬼，表演時會變得超酷，大殺四方。以前常常露出歡樂可愛小寶寶的形象，逐漸變得性格沉穩。曾經不太喜歡吃蔬菜，似乎已經沒那麼討厭了。",
       ko: "남양주 강아지. 랩과 춤 모두 능숙하고, 평소에는 귀여움 그 자체지만 무대에 오르면 더없이 멋져져 완전히 압도한다. 예전에는 해맑고 귀여운 아기 같은 모습을 자주 보였는데, 점점 차분한 성격이 되어 간다. 한때는 채소를 그다지 좋아하지 않았지만, 이제는 그렇게까지 싫어하지는 않는 듯하다.",
     },
+    game: { character: 'jiwoo.png',    good: ['star', 'heart'],               bad: ['bomb'] },
   },
   {
     name: 'Kyujin',
@@ -163,6 +180,7 @@ export const MEMBERS: Member[] = [
       "zh-TW": "有著貓相的黃金忙內，是舞蹈擔當，也是團隊 vocal 中穩健的定海神珍，熱愛健康飲食，是個有野心又鍛鍊不輟的人。不太會說謊的優點在玩遊戲時偶爾會變成一大缺點。關鍵字：竹鹽水、陰陽水、地瓜。",
       ko: "고양이 상의 황금막내. 댄스 담당이자, 팀 보컬 라인의 든든한 중심이기도 하다. 건강한 식단을 사랑하고, 야망이 있으면서 운동도 게을리하지 않는 사람. 가끔 거짓말을 잘 못하는 장점이, 게임만 하면 가장 큰 단점이 된다. 키워드: 죽염수, 음양탕, 고구마.",
     },
+    game: { character: 'kyujin.png',   good: ['water', 'vegetable'],          bad: ['bomb'] },
   },
 ]
 
@@ -220,3 +238,24 @@ export const POP_PHOTO_COUNT = 7
  */
 export const memberPopUrl = (member: Member, index: number) =>
   `${import.meta.env.BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.png`
+
+/**
+ * Public URL for a member's catch-game sprite.
+ *
+ * **The directory is `game-charaters`, missing the `c`.** That is what is on
+ * disk, and it is said here for the reason `VOYAGE_IMAGE`'s `dophin.png` comment
+ * exists: it reads exactly like a typo waiting to be tidied, and "fixing" the
+ * string without renaming the folder turns all six sprites into broken images.
+ *
+ * `BASE_URL` like every other asset helper — a leading slash resolves against the
+ * domain root and 404s under the Pages sub-path.
+ *
+ * The files are 1920x1920 transparent PNGs of ~40px blocks, drawn at a fraction
+ * of that. Two things about them are load-bearing and both live in
+ * `components/members/MemberGame.tsx` rather than here, because they are drawing
+ * concerns: they are near-WHITE, so the stage under them cannot follow the theme;
+ * and each carries a watermark in the bottom-right corner that is cropped off at
+ * blit time.
+ */
+export const gameCharacterUrl = (member: Member) =>
+  `${import.meta.env.BASE_URL}img/game-charaters/${member.game.character}`

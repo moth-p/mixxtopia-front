@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Dot } from '@/components/ui/Dot'
 import { memberPopUrl, POP_PHOTO_COUNT } from '@/data/members'
 import { UI_FIXED } from '@/data/ui'
@@ -94,8 +94,20 @@ function MemberPop({ member, pop, onRetire }: {
  * button below the modal on screen and, more importantly, inside the modal's
  * focus trap. A control outside that root would be unreachable by keyboard for
  * as long as the dialog is open.
+ *
+ * `lead` is rendered to the LEFT of the button, in a row the two share. It is a
+ * slot rather than a second component beside this one because of where the pop
+ * layer is anchored: that layer is `absolute inset-x-0 bottom-0` against the
+ * DIALOG ROOT, and every photograph rises from its bottom edge. Wrapping this
+ * component in a row to seat a sibling button next to it would re-anchor the
+ * layer to the row, and all seven photographs would fly from the wrong place.
+ *
+ * So the fragment still returns the layer directly into the dialog root, and the
+ * row lives inside — around the button and whatever `lead` is given. `mt-4` and
+ * the centring move onto that row for the same reason: they belong to the pair
+ * now, not to one of them.
  */
-export function MemberPops({ member }: { member: Member }) {
+export function MemberPops({ member, lead }: { member: Member; lead?: ReactNode }) {
   const { pops, pop, retire, full } = useMemberPops()
 
   /*
@@ -180,40 +192,43 @@ export function MemberPops({ member }: { member: Member }) {
         `inline-flex items-center` is what seats the status dot on the label's
         line rather than above it, and the gap is the only thing between them.
       */}
-      <button
-        type="button"
-        onClick={pop}
-        aria-disabled={full}
-        className="mt-4 inline-flex cursor-pointer items-center gap-2 self-center border
-          border-inverse bg-inverse px-4 py-2 font-body text-xs tracking-[0.15em]
-          text-page uppercase transition-transform hover:scale-105 active:scale-95
-          aria-disabled:opacity-40 aria-disabled:hover:scale-100
-          aria-disabled:active:scale-100"
-      >
-        {/*
-          The live dot in front of the label. `Dot` already owns this exact
-          affordance — the LIVE indicator in `Nav` and the EVENTS title are the
-          same component with the same `blink` — so this is that, not a second
-          implementation of it.
+      <div className="mt-4 flex items-center justify-center gap-3">
+        {lead}
+        <button
+          type="button"
+          onClick={pop}
+          aria-disabled={full}
+          className="inline-flex cursor-pointer items-center gap-2 border
+            border-inverse bg-inverse px-4 py-2 font-body text-xs tracking-[0.15em]
+            text-page uppercase transition-transform hover:scale-105 active:scale-95
+            aria-disabled:opacity-40 aria-disabled:hover:scale-100
+            aria-disabled:active:scale-100"
+        >
+          {/*
+            The live dot in front of the label. `Dot` already owns this exact
+            affordance — the LIVE indicator in `Nav` and the EVENTS title are the
+            same component with the same `blink` — so this is that, not a second
+            implementation of it.
 
-          `accent="brand-mid"` rather than the member's own: the brand raws are
-          identical across themes and the mid blue is the one stop that reads on
-          near-white AND on near-black, so the dot needs no dark twin. `brand`
-          goes muddy on the dark panel and `brand-light` all but vanishes on the
-          light one, and a member accent can be either.
+            `accent="brand-mid"` rather than the member's own: the brand raws are
+            identical across themes and the mid blue is the one stop that reads on
+            near-white AND on near-black, so the dot needs no dark twin. `brand`
+            goes muddy on the dark panel and `brand-light` all but vanishes on the
+            light one, and a member accent can be either.
 
-          `blink={!full}` rather than dropping the dot when the button is spent:
-          the dot keeps its place in the row, so the label never shifts sideways
-          as the state changes — it simply stops pulsing, which is what took the
-          paused-animation job when the twinkle went. `glow` is what makes it
-          read as lit rather than as a bullet point.
+            `blink={!full}` rather than dropping the dot when the button is spent:
+            the dot keeps its place in the row, so the label never shifts sideways
+            as the state changes — it simply stops pulsing, which is what took the
+            paused-animation job when the twinkle went. `glow` is what makes it
+            read as lit rather than as a bullet point.
 
-          The size is a PROP, not a `size-*` class. `Dot` says why: a class here
-          would collide with its own default and be resolved by CSS source order.
-        */}
-        <Dot accent="brand-mid" size={7} blink={!full} glow />
-        {UI_FIXED.clickMe}
-      </button>
+            The size is a PROP, not a `size-*` class. `Dot` says why: a class here
+            would collide with its own default and be resolved by CSS source order.
+          */}
+          <Dot accent="brand-mid" size={7} blink={!full} glow />
+          {UI_FIXED.clickMe}
+        </button>
+      </div>
     </>
   )
 }

@@ -41,6 +41,11 @@
        what makes the dark value win.
      - features/events.css must follow utilities.css, so its `#events`
        scroll-margin override still lands after `@utility section-anchor`.
+
+   tokens/game.css is the one token file with no dark twin, and its position in
+   this list is therefore NOT load-bearing: nothing in it is declared twice, so
+   there is no specificity tie for source order to break. Its own header says
+   why it has no twin.
    ========================================================================== */
 
 @import './styles/variants.css';
@@ -49,6 +54,7 @@
 @import './styles/tokens/brand.css';
 @import './styles/tokens/light.css';
 @import './styles/tokens/dark.css';
+@import './styles/tokens/game.css';
 @import './styles/tokens/chrome.css';
 @import './styles/tokens/registry.css';
 

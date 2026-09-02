@@ -1,0 +1,105 @@
+/* --------------------------------------------------------------------------
+   Layer 1d — The member modal's catch-game
+
+   Every colour the game draws, and the stage it draws them on.
+
+   ── Why this file exists at all ────────────────────────────────────────────
+   `game/icons.ts` rasterises Iconify glyphs for a canvas, and a canvas cannot consume
+   a CSS custom property — the same wall `components/three/SubmarineCanvas.tsx`
+   hits with the `--model-*` lights. So the values are read out with
+   `getComputedStyle` in `game/palette.ts`, and they live HERE because
+   `src/styles/tokens/` is the one directory `npm run lint:tokens` exempts from
+   the hex grep. Putting them anywhere else — a feature file, the module that
+   uses them — breaks the invariant that grep protects.
+
+   ── Why there is no dark twin, and why that is the POINT ───────────────────
+   Everything below is declared ONCE, in `:root`, and is deliberately NOT
+   re-declared under `[data-theme='dark']`. That is `--ink-over`'s argument
+   restated one section over: a photograph does not get lighter because the
+   reader chose light mode, and neither does a bomb.
+
+   Note the `--shadow-theme-over` hazard that the top of `tokens/light.css`
+   warns about does not apply here, and the reason is worth stating rather than
+   assuming: that token is dangerous because it is declared in BOTH `:root` and
+   `[data-theme='dark']`, which tie on specificity (0,1,0) so only source order
+   separates them. Nothing here has a second declaration to tie with, so this
+   file's position in the barrel cannot change what any of it resolves to.
+
+   ── The stage is dark in both themes, and that is MEASURED ─────────────────
+   The six sprites in `public/img/game-charaters/` are near-WHITE pixel art on a
+   transparent ground — 1920x1920 RGBA, alpha 0 at every corner, the figure
+   itself around #f5f5f5 with purple eyes and pale-blue accents. On light mode's
+   `--surface-page` (#f4f6ff) the character would be invisible. So the ground
+   under it is fixed dark, and the HUD ink over that ground is fixed light, for
+   the same reason `reel-copy-over` pins its pair over a photograph.
+   -------------------------------------------------------------------------- */
+:root {
+  /*
+   * The stage. Deeper than dark mode's own --surface-page (#050a14) on purpose:
+   * the panel around it is `bg-overlay-strong` in both themes, and the stage has
+   * to read as a cut-out window rather than as a slightly different panel.
+   */
+  --game-stage: #04070f;
+  --game-stage-grid: rgb(67 91 180 / 0.16);
+  --game-floor: rgb(180 195 249 / 0.45);
+
+  /* HUD over the stage. Light in both themes, like --ink-over. */
+  --game-ink: rgb(245 248 255 / 0.96);
+  --game-ink-dim: rgb(245 248 255 / 0.55);
+
+  /*
+   * The wash over the frozen stage behind PAUSED and WIN / LOSE. Dark rather
+   * than a scrim of the panel's own ground, for this file's one reason: the
+   * stage under it is fixed dark, so a veil that followed the theme would be
+   * invisible in dark mode and opaque in light.
+   *
+   * It is painted by the SKETCH, not by the DOM overlay above it, and that is
+   * the fireworks' doing rather than tidiness — a DOM scrim sits above the
+   * canvas, so it would dim the sparks along with the board it is meant to be
+   * dimming. `MemberGame`'s draw loop has the full note. It is read through
+   * `game/palette.ts` like every other value here.
+   */
+  --game-veil: rgb(4 7 15 / 0.78);
+
+  /*
+   * The item palette, mapped onto items by `ITEM_COLOUR` in `game/icons.ts`
+   * rather than assigned one-per-item here.
+   *
+   * A general palette and not one token per item, because the stops RECUR —
+   * `cream` covers three prizes and `blue` three more.
+   * One name per colour keeps those genuinely identical instead of near-misses
+   * that drift the next time one is nudged.
+   *
+   * **Some stops here are the FIREWORKS' and no item's**, which is why the list
+   * is longer than `ITEM_COLOUR`'s range. `pink`, `blue-pale` and `white` are
+   * read only by `SPARK_COLOURS` in `MemberGame.tsx` and by the `colours.white`
+   * fallback that draws the catcher when its sprite fails to load. They went
+   * missing from this file once, and because nothing type-checks a CSS custom
+   * property against `palette.ts`'s `TOKENS`, the only symptom was three of six
+   * firework colours silently painting `transparent` on the win screen. If you
+   * remove a stop here, grep BOTH tables first.
+   *
+   * `red` is RESERVED for the hazard and nothing else — see `ITEM_COLOUR` in
+   * `game/icons.ts`. It is how a player tells a bomb from a prize at falling
+   * speed, and `catch.test.ts` asserts it.
+   */
+  --game-red: #f5a49e;
+  --game-orange: #f0913c;
+  --game-yellow: #c3c664;
+  --game-green: #50d0ceca;
+  --game-blue: #5c75dd;
+  --game-brown: #9a6238;
+  --game-cream: #cac3b4;
+
+  /*
+   * The three below are the FIREWORKS' and the sprite fallback's — no item uses
+   * them, which is exactly how they came to be deleted once. Their values are
+   * derived from the stops above rather than picked fresh, so the celebration
+   * stays in the same family as the game it is celebrating: `blue-pale` is
+   * `--game-blue` lightened, `pink` sits beside `--game-red` without being it,
+   * and `white` is `--game-ink`'s own rgb at full opacity.
+   */
+  --game-blue-pale: #a9b8ef;
+  --game-pink: #e79bc4;
+  --game-white: #f5f8ff;
+}

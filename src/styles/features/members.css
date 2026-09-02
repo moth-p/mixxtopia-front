@@ -26,6 +26,111 @@
    * go of, not dropped.
    */
   --pop-sink: 2.5rem;
+
+  /*
+   * The detail modal's height cap, and it is ONE token because two things now
+   * need it: the panel's own `max-h`, and the catch-game inside it, which sets
+   * its height to exactly this so its stage can take the remainder with
+   * `flex-1`. A game that guessed its own height — or took an aspect ratio —
+   * would overflow the panel on some phone and clip its own controls, and two
+   * numbers that are the same token cannot disagree.
+   *
+   * The UNIT is the point on the narrow half. `vh` on a mobile browser measures
+   * the viewport with the URL bar RETRACTED, so an 80vh panel is taller than the
+   * screen actually is while the bar is showing — the same call the events
+   * stack's `top: min(0px, calc(100svh - var(--slide-h)))` makes. `svh` is the
+   * small viewport, which is the one that is always really there.
+   *
+   * The phone value was 70svh and came down a step once the dossier stopped
+   * scrolling with the bio: the panel is no longer as tall as its longest
+   * profile, so the extra height was being spent on empty scroller.
+   */
+  --modal-h: 64svh;
+
+  /* How tall one legend chip is drawn in the pre-game CATCH / AVOID rows. */
+  --game-chip: 1.75rem;
+
+  /* How long the profile takes to fade out when PLAY A GAME is pressed. */
+  --game-out-duration: 0.24s;
+
+  /* How far it sinks while it goes. A lift, not a fall — `--pop-sink`'s argument. */
+  --game-out-dist: 0.75rem;
+}
+
+/*
+ * From `sm:` up there is no retracting chrome to allow for, and the panel has
+ * never been the thing that overflowed on a desktop. 40rem is Tailwind's own
+ * `sm` breakpoint; the panel's width steps at the same place, so keep the two
+ * together.
+ */
+@media (width >= 40rem) {
+  :root {
+    --modal-h: 80vh;
+  }
+}
+
+/*
+ * The catch-game's stage.
+ *
+ * The ground is painted HERE as well as by p5, and that is not belt-and-braces
+ * for its own sake: p5 is dynamically imported, so between the countdown
+ * starting and the chunk landing there is a real window in which the canvas does
+ * not exist. Without this the legend would be laid over the panel's translucent
+ * fill and the fixed light HUD ink on it would be unreadable in light mode —
+ * which is the whole reason the stage is dark. See `styles/tokens/game.css`.
+ *
+ * `overflow: hidden` because the canvas is sized from this box by a
+ * `ResizeObserver`: a canvas that is momentarily a frame behind the box must
+ * clip rather than push the panel's flex column wider and start a feedback loop
+ * between the two.
+ */
+.game-stage {
+  background-color: var(--game-stage);
+  overflow: hidden;
+}
+
+/*
+ * p5's own <canvas>, which it inserts as a direct child of the stage. It is
+ * `display: inline` by default, which leaves a text-baseline gap under it, and
+ * it carries the width and height p5 set as ATTRIBUTES — so on a high-DPI screen
+ * the backing store is larger than the box and the element must be told to fill
+ * rather than to use its intrinsic size.
+ *
+ * THE CHILD COMBINATOR IS LOAD-BEARING, and it is load-bearing because this rule
+ * was written as a descendant selector first and that was a bug that shipped.
+ *
+ * The countdown overlay renders INSIDE this box, and its legend chips used to be
+ * <canvas> elements too. `.game-stage canvas` (0,1,1) therefore matched them as
+ * well and BEAT `.game-chip` (0,1,0) on specificity, stretching every chip to
+ * 100% of the overlay: thirteen enormous icons on top of the countdown. It looked
+ * like a layout bug and it was a selector bug.
+ *
+ * The chips are `<Icon>` SVGs now, so a descendant selector would no longer
+ * match them — the `>` stays anyway, because the rule means "p5's canvas" and
+ * should say so. Anything else ever added inside this stage inherits the same
+ * hazard.
+ */
+.game-stage > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * One legend chip in the pre-game CATCH / AVOID rows.
+ *
+ * An `<Icon>` — an inline SVG — rather than the canvas this used to be, so it
+ * needs no `image-rendering` and no device-pixel handling: it is vector all the
+ * way down and scales for free.
+ *
+ * The COLOUR is not here, deliberately. It arrives as an inline `color` of
+ * `var(--game-*)` built from the item's palette slot in `game/icons.ts`, which
+ * the icon body's `currentColor` picks up. Thirteen rules here would be the same
+ * table written twice.
+ */
+.game-chip {
+  width: var(--game-chip);
+  height: var(--game-chip);
 }
 
 /*

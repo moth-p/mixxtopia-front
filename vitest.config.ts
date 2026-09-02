@@ -33,6 +33,7 @@ export default mergeConfig(
           'src/events/reel.ts',
           'src/i18n/segment.ts',
           'src/theme/accent.ts',
+          'src/game/catch.ts',
         ],
         reporter: ['text', 'lcov'],
       },

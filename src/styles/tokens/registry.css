@@ -174,5 +174,6 @@
   --animate-voyage-leave: voyageLeave var(--voyage-leave-duration) ease-in forwards;
   --animate-marquee: marqueeShift var(--marquee-duration) linear infinite;
   --animate-member-pop: memberPop var(--pop-life) ease-out forwards;
+  --animate-game-out: gameOut var(--game-out-duration) ease-in forwards;
 }
 

@@ -209,3 +209,27 @@
   }
 }
 
+
+/*
+ * The member modal's profile leaving, when PLAY A GAME is pressed.
+ *
+ * A local keyframe and not animate.css's `fadeOutUp`, which is exactly the call
+ * `riseIn` and `voyageLeave` both made before it: animate.css translates 100% of
+ * the element's OWN height, and this block is the whole panel — several hundred
+ * pixels — so it would be flung most of a screen rather than lifted off it.
+ *
+ * It fills `forwards` for `voyageLeave`'s reason. There is nothing to hold at
+ * the `from` end, but the `to` end MUST hold, or the profile flashes back to
+ * full opacity in the frame between the animation finishing and React swapping
+ * it for the game.
+ */
+@keyframes gameOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--game-out-dist) * -1));
+  }
+}
