@@ -262,22 +262,24 @@ row mid-value.
 **The identity block was rebalanced, and the dossier is what shrank.** It was three labelled rows
 — `REAL NAME` / `POSITION` / `BORN` — under a header carrying the stage name, the Korean name with
 the flags, and a `MEMBER UNIT` corner stamp. Now the header holds the stage name, the Korean name
-and the flags on ONE line, the real name has its own full-width row beneath it, the stamp is
-gone from both this band and the catch-game's, and the dossier is two unlabelled values: the role and the birthday, one
+and the flags on ONE line with the real name on a second, the stamp is gone from both this band
+and the catch-game's, and the dossier is two unlabelled values: the role and the birthday, one
 line, the date `text-right` so they sit against the block's outer edges. All three values went
 `text-xs` → `text-sm`.
 
-**Lily's real name is why the layout is shaped this way.** Hers is
+**Lily's real name is why the layout is shaped this way, and it WRAPS.** Hers is
 `Lily Jin Park Morrow｜박진｜朴珍` — **thirty** characters against about seven for everyone else
-(`오해원｜吳海嫄`) — and it needs ~263px. That 4x spread is why it was `col-span-2` in the dossier,
-why the flags moved up to join the Korean name, and finally why it left the header column
-altogether.
+(`오해원｜吳海嫄`) — and it wants ~263px against the **205px** this column offers at 390x844. So
+it sets on two lines for her and one for the other five. That 4x spread is also why it was
+`col-span-2` in the dossier and why the flags moved up to join the Korean name.
 
-Measured at 390x844: beside the 64px avatar the column offers **205px** and it wrapped to two
-lines (`Lily Jin Park Morrow｜` / `박진｜朴珍`); on its own full-width row it has **340px** and
-sets on one line at the same 14px. So it starts at the panel's padding rather than aligned under
-the stage name — indenting it to line up would give back the 76px the move exists to gain, and
-no phone-only type step has to be maintained.
+The break needs no help: measured, it lands at the separator — `Lily Jin Park Morrow｜` /
+`박진｜朴珍` — never inside a name, so there is no `nowrap` segmentation holding it there.
+
+**A full-width row of its own was tried and rolled back**, and that is worth knowing before
+trying it again. It did fit her name on one line (340px against 205), but out of the column it
+starts at the panel's padding instead of under the stage name, which misaligns the line on all
+six cards to solve a problem one member has.
 
 Row 1 is `flex-wrap` for the mirror reason: at 390px that column has ~194px and
 `Sullyoon` + `설윤` + one flag measures ~181px, which fits with no margin worth trusting — so the

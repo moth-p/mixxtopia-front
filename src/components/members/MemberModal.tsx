@@ -324,7 +324,7 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
           thing left in the right-hand column and simply sits at the row's top,
           which is what `items-start` above already does.
         */}
-          <div className="relative flex shrink-0 items-start justify-between px-4 pt-4 pb-2">
+          <div className="relative flex shrink-0 items-start justify-between border-b border-line-muted px-4 py-4">
             {/* Oversized initial, echoing the card this opened from. */}
             <div
               className="pointer-events-none absolute -top-6 right-12 font-title text-[110px]
@@ -336,15 +336,11 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
 
             {/*
               `items-center`, not `items-end`. The portrait is the tallest thing
-              in this row — 64px on a phone, 80px from `sm:` up — against a single
-              line of stage name, Korean name and flags. Bottom alignment hung the
-              whole of that difference off the TOP of the name, so the disc sat
+              in this row — 64px on a phone, 80px from `sm:` up — against a text
+              column of the identity line plus the real name. Bottom alignment hung
+              the whole of that difference off the TOP of the name, so the disc sat
               visibly high; centring splits it, and stays correct at both avatar
               sizes without either being written down here.
-
-              The real name used to be a second line in this column and has moved
-              to its own full-width row below — see the note there for the
-              measurement that forced it.
 
               `min-w-0` on the text column is what lets it shrink: a flex item
               with a text child has a `min-width: auto` floor of its longest
@@ -448,6 +444,37 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
                   ))}
                 </div>
 
+                {/*
+                  Row 2 — the real name, under the stage name and aligned with it.
+
+                  **It wraps to two lines for Lily, and that is accepted rather
+                  than worked around.** Hers is `Lily Jin Park Morrow｜박진｜朴珍`,
+                  THIRTY characters against about seven for every other member,
+                  and at 390px this column offers 205px against the ~263px it
+                  wants. The other five never come close.
+
+                  The break lands in the right place on its own — measured, it is
+                  `Lily Jin Park Morrow｜` / `박진｜朴珍`, at the separator and
+                  never inside a name — so it needs no `nowrap` segmentation to
+                  hold it there.
+
+                  **A full-width row of its own was tried and rolled back.** It
+                  did fit her name on one line (340px against 205), but out there
+                  it starts at the panel's padding instead of under the stage
+                  name, which misaligns the line on all six cards to solve a
+                  problem one member has. Alignment won.
+
+                  The `sr-only` label is a span inside the line rather than a
+                  one-pair `<dl>` of its own: this sits in an identity block, not
+                  a data list. The captions were dropped on request, and dropping
+                  them for a screen reader too would leave a name with nothing
+                  saying it is one.
+                */}
+                <p className="mt-1 font-body text-sm tracking-copy text-ink-muted">
+                  <span className="sr-only">{t(UI.realName)}: </span>
+                  {member.realName}
+                </p>
+
               </div>
             </div>
 
@@ -478,32 +505,6 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
             </button>
           </div>
 
-          {/*
-            The real name, on its OWN full-width row rather than in the column
-            beside the portrait.
-
-            That is a width decision, measured rather than stylistic. Lily's is
-            `Lily Jin Park Morrow｜박진｜朴珍` — thirty characters against about
-            seven for everyone else — and it needs ~263px. Beside a 64px avatar
-            the column offers 205px at 390px wide, so it wrapped to two lines
-            (`Lily Jin Park Morrow｜` / `박진｜朴珍`). Out here it has the panel's
-            full 310px and sets on one line at the same size, with no phone-only
-            type step to maintain.
-
-            It therefore starts at the panel's padding rather than aligned under
-            the stage name. Indenting it to line up would give back 76px of the
-            width this exists to gain.
-
-            The `sr-only` label is a span inside the line rather than a one-pair
-            `<dl>` of its own: this is an identity block, not a data list. The
-            captions were dropped on request, and dropping them for a screen
-            reader too would leave a name with nothing saying it is one.
-          */}
-          <p className="shrink-0 border-b border-line-muted px-4 pb-3 font-body text-sm
-            tracking-copy text-ink-muted">
-            <span className="sr-only">{t(UI.realName)}: </span>
-            {member.realName}
-          </p>
 
           {/*
             The dossier and the PROFILE caption are PINNED — `shrink-0`, outside
