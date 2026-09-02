@@ -66,6 +66,47 @@ function Field({
   )
 }
 
+/**
+ * The character `Member.realName` separates a member's name FORMS with —
+ * romanisation, Hangul, Hanja. U+FF5C, not an ASCII pipe.
+ */
+const NAME_SEPARATOR = '｜'
+
+/**
+ * A real name, broken only between its forms and never inside one.
+ *
+ * Left to the browser, `Lily Jin Park Morrow｜박진｜朴珍` breaks wherever it runs
+ * out of room — and U+FF5C is not a break opportunity in UAX #14, so the split
+ * lands between Hangul syllables or between the Hangul and the Hanja, cutting a
+ * name in half. Which of those you get depends on the font that happened to
+ * load, which is why it looked stable in one measurement and wrong on a real
+ * phone.
+ *
+ * So the tail — everything after the FIRST separator — is one `nowrap` unit.
+ * Lily's `박진｜朴珍` therefore stays whole and lands on row 2 together, and the
+ * romanised head keeps its spaces as break opportunities, so a head too long for
+ * the column still wraps at a space instead of overflowing. The five members
+ * whose names are seven characters never reach a break at all.
+ *
+ * Splitting at the first separator rather than at every one is deliberate: three
+ * `nowrap` segments would let `박진｜` and `朴珍` come apart, which is the same
+ * bug one separator further along.
+ */
+function RealName({ value }: { value: string }) {
+  const at = value.indexOf(NAME_SEPARATOR)
+  if (at === -1) return <>{value}</>
+
+  const head = value.slice(0, at + NAME_SEPARATOR.length)
+  const tail = value.slice(at + NAME_SEPARATOR.length)
+
+  return (
+    <>
+      {head}
+      <span className="whitespace-nowrap">{tail}</span>
+    </>
+  )
+}
+
 /** Everything focus can land on inside the panel. */
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
@@ -453,10 +494,13 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
                   and at 390px this column offers 205px against the ~263px it
                   wants. The other five never come close.
 
-                  The break lands in the right place on its own — measured, it is
-                  `Lily Jin Park Morrow｜` / `박진｜朴珍`, at the separator and
-                  never inside a name — so it needs no `nowrap` segmentation to
-                  hold it there.
+                  **The break is FORCED, not left to the browser.** U+FF5C is
+                  not a break opportunity in UAX #14, so left alone the line
+                  splits between Hangul syllables or between the Hangul and the
+                  Hanja — cutting a name in half, and differently depending on
+                  which font finished loading. `RealName` keeps everything after
+                  the first separator in one `nowrap` unit, so `박진｜朴珍` stays
+                  whole on row 2.
 
                   **A full-width row of its own was tried and rolled back.** It
                   did fit her name on one line (340px against 205), but out there
@@ -472,7 +516,7 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
                 */}
                 <p className="mt-1 font-body text-sm tracking-copy text-ink-muted">
                   <span className="sr-only">{t(UI.realName)}: </span>
-                  {member.realName}
+                  <RealName value={member.realName} />
                 </p>
 
               </div>

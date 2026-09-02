@@ -273,8 +273,16 @@ line, the date `text-right` so they sit against the block's outer edges. All thr
 it sets on two lines for her and one for the other five. That 4x spread is also why it was
 `col-span-2` in the dossier and why the flags moved up to join the Korean name.
 
-The break needs no help: measured, it lands at the separator — `Lily Jin Park Morrow｜` /
-`박진｜朴珍` — never inside a name, so there is no `nowrap` segmentation holding it there.
+**The break is FORCED, and that is the correction to an earlier note here that said it needed
+no help.** `｜` is U+FF5C, which is *not* a line-break opportunity in UAX #14 — so left to the
+browser the line splits between Hangul syllables or between the Hangul and the Hanja, cutting a
+name in half, and which of those you get depends on whether the webfont has finished loading.
+That is why one measurement looked clean and a real phone did not. `RealName` in
+`MemberModal.tsx` keeps everything after the FIRST separator in one `nowrap` unit, so
+`박진｜朴珍` stays whole and lands on row 2 together. The romanised head keeps its spaces, so a
+head too long for the column still wraps at a space rather than overflowing — and splitting at
+every separator instead of the first would let `박진｜` and `朴珍` come apart, which is the same
+bug one separator along.
 
 **A full-width row of its own was tried and rolled back**, and that is worth knowing before
 trying it again. It did fit her name on one line (340px against 205), but out of the column it
