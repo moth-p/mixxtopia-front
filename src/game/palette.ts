@@ -40,7 +40,6 @@ const TOKENS = [
   'ink-dim',
   'veil',
   'red',
-  'orange',
   'yellow',
   'green',
   'blue',

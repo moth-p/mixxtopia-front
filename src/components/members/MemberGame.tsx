@@ -120,8 +120,16 @@ const SPARK_GRAVITY = 0.55
 /** Per-second velocity retained. Below 1 so the shell opens fast and then hangs. */
 const SPARK_DRAG = 0.42
 
-/** The stops a burst is drawn from. Slots, not values — resolved from the palette. */
-const SPARK_COLOURS: PaletteKey[] = ['yellow', 'pink', 'blue-pale', 'green', 'orange', 'white']
+/**
+ * The stops a burst is drawn from. Slots, not values — resolved from the palette.
+ *
+ * Five, not six: `orange` went when the last item using it moved to blue and the
+ * token was deleted. Every name here must be declared in `styles/tokens/game.css`
+ * — `npm run lint:palette` proves it, and it caught exactly this deletion, which
+ * would otherwise have painted a sixth of the bursts `transparent` with nothing
+ * to show for it but a win screen that stuttered.
+ */
+const SPARK_COLOURS: PaletteKey[] = ['yellow', 'pink', 'blue-pale', 'green', 'white']
 
 interface Spark {
   x: number
