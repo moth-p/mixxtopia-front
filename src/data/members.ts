@@ -1,4 +1,4 @@
-import type { Localized, Member, Nationality } from '@/types'
+import type { Localized, Member, Nationality } from "@/types";
 
 /**
  * What a `Nationality` slot resolves to: the flag artwork and the word for it.
@@ -10,16 +10,19 @@ import type { Localized, Member, Nationality } from '@/types'
  * The files are 512x512 PNGs holding a 3:2 flag centred in transparent bands,
  * so they are drawn in a SQUARE box. Keep new ones the same shape.
  */
-export const NATIONALITIES: Record<Nationality, { file: string; label: Localized }> = {
+export const NATIONALITIES: Record<
+  Nationality,
+  { file: string; label: Localized }
+> = {
   kr: {
-    file: 'south-korea.png',
-    label: { en: 'South Korea', 'zh-TW': '南韓', ko: '대한민국' },
+    file: "south-korea.png",
+    label: { en: "South Korea", "zh-TW": "南韓", ko: "대한민국" },
   },
   au: {
-    file: 'australia.png',
-    label: { en: 'Australia', 'zh-TW': '澳洲', ko: '호주' },
+    file: "australia.png",
+    label: { en: "Australia", "zh-TW": "澳洲", ko: "호주" },
   },
-}
+};
 
 /**
  * The roster. Everything here is content: no presentation values, and `accent`
@@ -62,111 +65,132 @@ export const NATIONALITIES: Record<Nationality, { file: string; label: Localized
  */
 export const MEMBERS: Member[] = [
   {
-    name: 'Lily',
-    korean: '릴리',
-    realName: 'Lily Jin Park Morrow｜박진｜朴珍',
-    role: 'Main Vocal',
-    born: '2002.10.17',
-    initials: 'L',
-    accent: 'brand-light',
-    avatar: 'lily-avatar.jpg',
-    popsDir: 'lily',
-    nationalities: ['kr', 'au'],
+    name: "Lily",
+    korean: "릴리",
+    realName: "Lily Jin Park Morrow｜박진｜朴珍",
+    role: "Main Vocal",
+    born: "2002.10.17",
+    initials: "L",
+    accent: "brand-light",
+    avatar: "lily-avatar.jpg",
+    popsDir: "lily",
+    nationalities: ["kr", "au"],
     bio: {
       en: "The little sunshine of the group, whose “안녕하세요” greeting comes in a lilt all her own. Her exceptional singing ability has earned her the nickname “릴황” (Queen Li). She embodies intelligence, cheerfulness, warmth, and an inherently hilarious personality all at once. Lily loves reading physical books, and even draws up a reading schedule for herself. Games are the one thing she is hopeless at, which is how she keeps accidentally becoming the one the group teases.",
-      "zh-TW": "會用語調獨特的「안녕하세요～」來打招呼。Vocal 實力超強被人稱作「莉皇」，喜歡讀紙本書，會自訂讀書目標，是個集智性、開朗、溫暖、搞笑於一身的小太陽，但是玩遊戲苦手，常常擔任團欺的角色。",
+      "zh-TW":
+        "會用語調獨特的「안녕하세요～」來打招呼。Vocal 實力超強被人稱作「莉皇」，喜歡讀紙本書，會自訂讀書目標，是個集智性、開朗、溫暖、搞笑於一身的小太陽，但是玩遊戲苦手，常常擔任團欺的角色。",
       ko: "팀의 작은 햇살. 자기만의 독특한 억양으로 “안녕하세요” 인사를 건넨다. 압도적인 보컬 실력으로 “릴황”이라 불린다. 총명함과 밝음, 따뜻함, 그리고 타고난 웃음기까지 한 사람 안에 모두 담겨 있다. 종이책 읽기를 좋아해 독서 계획표까지 세운다. 게임에는 영 소질이 없어서, 어느새 팀에서 놀림받는 담당이 되곤 한다.",
     },
-    game: { character: 'lily.png',     good: ['book', 'music-note'],          bad: ['bomb'] },
+    game: {
+      character: "lily.png",
+      good: ["book", "music-note"],
+      bad: ["bomb"],
+    },
   },
   {
-    name: 'Haewon',
-    korean: '해원',
-    realName: '오해원｜吳海嫄',
-    role: 'Leader · Vocal',
-    born: '2003.02.25',
-    initials: 'H',
-    accent: 'brand-mid',
-    avatar: 'haewon-avatar.jpg',
-    popsDir: 'haewon',
-    nationalities: ['kr'],
+    name: "Haewon",
+    korean: "해원",
+    realName: "오해원｜吳海嫄",
+    role: "Leader · Vocal",
+    born: "2003.02.25",
+    initials: "H",
+    accent: "brand-mid",
+    avatar: "haewon-avatar.jpg",
+    popsDir: "haewon",
+    nationalities: ["kr"],
     bio: {
       en: "The leader of an all-ACE group, equally at home singing, dancing and on a variety show. She can be effortlessly cool one moment and mischievous the next, a master of the expressive face. Exceptionally talented at variety, she is widely known for her entertaining personality. The beauty she is chasing at the moment is that of a mature woman.",
-      "zh-TW": "全員 ACE 團隊中的隊長，唱歌、跳舞和綜藝都很在行。是時而帥氣時而調皮的顏藝大師，因為綜藝能力極為出色而廣為人知，最近的追求美是成熟女性。",
+      "zh-TW":
+        "全員 ACE 團隊中的隊長，唱歌、跳舞和綜藝都很在行。是時而帥氣時而調皮的顏藝大師，因為綜藝能力極為出色而廣為人知，最近的追求美是成熟女性。",
       ko: "멤버 전원이 ACE인 팀의 리더. 노래와 춤, 예능까지 두루 잘한다. 때로는 멋있고 때로는 장난스러운 표정 연기의 달인으로, 빼어난 예능 감각 덕에 널리 알려져 있다. 요즘 그녀가 좇는 아름다움은 성숙한 여성이 되는 것.",
     },
-    game: { character: 'haewon.png',   good: ['iced-coffee', 'phone'],        bad: ['bomb'] },
-  },
-  {
-    name: 'Sullyoon',
-    korean: '설윤',
-    realName: '설윤아｜薛侖娥',
-    role: 'Vocal',
-    born: '2004.01.26',
-    initials: 'S',
-    accent: 'brand-light',
-    avatar: 'sullyoon-avatar.jpg',
-    popsDir: 'sullyoon',
-    nationalities: ['kr'],
-    bio: {
-      en: "General Sull, who often expresses her love for NSWERs and food through an astonishing volume of Bubble messages. She can effortlessly switch between a captivating low register and breathtaking high notes. She is always dutifully wearing a yoga ring to bring the swelling down. She started out as an extremely introverted person, but her members' wildness has gradually rubbed off on her, and she grows more uninhibited by the day.",
-      "zh-TW": "薛將軍，常常以驚人的 Bubble 訊息量來表達對 Nswer 和食物的愛。可以自由運用迷人的低音和高音來演唱。會認真的戴著瑜伽環來消水腫。本來是個極其 I 的人，逐漸被隊友們的狂野同化，變得越來越放得開。",
-      ko: "설 장군. 자주 어마어마한 양의 버블 메시지로 NSWER와 음식을 향한 애정을 표현한다. 매혹적인 저음과 고음을 자유자재로 오가며 노래한다. 부기를 빼려고 늘 성실하게 요가링을 착용한다. 원래는 극 I 인간이었지만, 멤버들의 자유분방함에 점점 물들어 갈수록 거침없어지고 있다.",
+    game: {
+      character: "haewon.png",
+      good: ["iced-coffee", "phone"],
+      bad: ["bomb"],
     },
-    game: { character: 'sullyoon.png', good: ['noodles', 'bed'],              bad: ['bomb'] },
   },
   {
-    name: 'BAE',
-    korean: '배이',
-    realName: '배진솔｜裴真率',
-    role: 'Vocal · Rap',
-    born: '2004.12.28',
-    initials: 'B',
-    accent: 'brand-mid',
-    avatar: 'bae-avatar.jpg',
-    popsDir: 'bae',
-    nationalities: ['kr'],
+    name: "Sullyoon",
+    korean: "설윤",
+    realName: "설윤아｜薛侖娥",
+    role: "Vocal",
+    born: "2004.01.26",
+    initials: "S",
+    accent: "brand-light",
+    avatar: "sullyoon-avatar.jpg",
+    popsDir: "sullyoon",
+    nationalities: ["kr"],
+
+    bio: {
+      en: "General Sull, who doesn't like drinking plain water and often expresses her love for NSWERs and food through an astonishing volume of Bubble messages. She can effortlessly sing in both a captivating low register and breathtaking high notes. She started out as an extremely introverted person, but her members' wildness has gradually rubbed off on her, and she has become increasingly uninhibited.",
+
+      "zh-TW":
+        "薛將軍，不喜歡喝白開水，常常以驚人的 Bubble 訊息量來表達對 Nswer 和食物的愛。可以自由運用迷人的低音和高音來演唱。本來是個極其 I 的人，逐漸被隊友們的狂野同化，變得越來越放得開。",
+
+      ko: "설 장군. 생수를 별로 좋아하지 않으며, 어마어마한 양의 버블 메시지로 NSWER와 음식에 대한 애정을 자주 표현한다. 매혹적인 저음과 시원한 고음을 자유자재로 오가며 노래한다. 원래는 극 I 인간이었지만, 멤버들의 자유분방함에 점점 물들면서 갈수록 거침없이 행동하게 되었다.",
+    },
+
+    game: {
+      character: "sullyoon.png",
+      good: ["noodles", "bed"],
+      bad: ["bomb"],
+    },
+  },
+  {
+    name: "BAE",
+    korean: "배이",
+    realName: "배진솔｜裴真率",
+    role: "Vocal · Rap",
+    born: "2004.12.28",
+    initials: "B",
+    accent: "brand-mid",
+    avatar: "bae-avatar.jpg",
+    popsDir: "bae",
+    nationalities: ["kr"],
     bio: {
       en: "A person who always throws her whole weight behind the enormous affection she shows NSWERs. She possesses a voice with a magnetic quality. She is genuinely kind, but sometimes a little monster surfaces and she simply cannot resist the urge to take a bite out of a loved one's head. She likes to show her love through actions, like making desserts for the members.",
-      "zh-TW": "總是用力地對 Nswer 展現巨大愛意的人。具備富有磁性的唱腔。雖然非常善良，但有時候會變成魔童，忍不住想咬一口愛人的頭。喜歡用行動表達愛意，會做甜點給隊友們吃。",
+      "zh-TW":
+        "總是用力地對 Nswer 展現巨大愛意的人。具備富有磁性的唱腔。雖然非常善良，但有時候會變成魔童，忍不住想咬一口愛人的頭。喜歡用行動表達愛意，會做甜點給隊友們吃。",
       ko: "언제나 온 힘을 다해 NSWER에게 커다란 애정을 쏟는 사람. 자석 같은 매력을 지닌 창법의 소유자. 무척 착하지만 가끔 악동으로 변해, 사랑하는 사람의 머리를 한 입 깨물고 싶은 충동을 참지 못한다. 애정을 행동으로 표현하는 걸 좋아해서, 멤버들에게 디저트를 만들어 주기도 한다.",
     },
-    game: { character: 'bae.png',      good: ['cake', 'candy'],               bad: ['bomb'] },
+    game: { character: "bae.png", good: ["cake", "candy"], bad: ["bomb"] },
   },
   {
-    name: 'Jiwoo',
-    korean: '지우',
-    realName: '김지우｜金智佑',
-    role: 'Vocal · Rap',
-    born: '2005.04.13',
-    initials: 'J',
-    accent: 'brand-light',
-    avatar: 'jiwoo-avatar.jpg',
-    popsDir: 'jiwoo',
+    name: "Jiwoo",
+    korean: "지우",
+    realName: "김지우｜金智佑",
+    role: "Vocal · Rap",
+    born: "2005.04.13",
+    initials: "J",
+    accent: "brand-light",
+    avatar: "jiwoo-avatar.jpg",
+    popsDir: "jiwoo",
     /*
       `3.png` is a square frame holding two full figures, so the subjects come
       out small at the shared height even though the box does not — the one
       cut-out in this member's set whose framing fights it.
     */
     popScale: { 3: 1.35 },
-    nationalities: ['kr'],
+    nationalities: ["kr"],
     bio: {
       en: "The little puppy from Namyangju. She is highly skilled at both RAP and dancing, and is usually cute and mischievous in her words and actions, but turns unbelievably cool on stage and absolutely slays. She used to give off the image of a bright, cute little baby, and has gradually grown into a calmer presence. She used to dislike vegetables, though it seems she doesn't hate them quite as much anymore.",
-      "zh-TW": "南楊州小狗狗，RAP 和舞蹈都很拿手，平常是可愛鬼，表演時會變得超酷，大殺四方。以前常常露出歡樂可愛小寶寶的形象，逐漸變得性格沉穩。曾經不太喜歡吃蔬菜，似乎已經沒那麼討厭了。",
+      "zh-TW":
+        "南楊州小狗狗，RAP 和舞蹈都很拿手，平常是可愛鬼，表演時會變得超酷，大殺四方。以前常常露出歡樂可愛小寶寶的形象，逐漸變得性格沉穩。曾經不太喜歡吃蔬菜，似乎已經沒那麼討厭了。",
       ko: "남양주 강아지. 랩과 춤 모두 능숙하고, 평소에는 귀여움 그 자체지만 무대에 오르면 더없이 멋져져 완전히 압도한다. 예전에는 해맑고 귀여운 아기 같은 모습을 자주 보였는데, 점점 차분한 성격이 되어 간다. 한때는 채소를 그다지 좋아하지 않았지만, 이제는 그렇게까지 싫어하지는 않는 듯하다.",
     },
-    game: { character: 'jiwoo.png',    good: ['star', 'heart'],               bad: ['bomb'] },
+    game: { character: "jiwoo.png", good: ["star", "heart"], bad: ["bomb"] },
   },
   {
-    name: 'Kyujin',
-    korean: '규진',
-    realName: '장규진｜張圭珍',
-    role: 'Dancer · Rap',
-    born: '2006.05.26',
-    initials: 'K',
-    accent: 'brand',
-    avatar: 'kyujin-avatar.jpg',
-    popsDir: 'kyujin',
+    name: "Kyujin",
+    korean: "규진",
+    realName: "장규진｜張圭珍",
+    role: "Dancer · Rap",
+    born: "2006.05.26",
+    initials: "K",
+    accent: "brand",
+    avatar: "kyujin-avatar.jpg",
+    popsDir: "kyujin",
     /*
       `1.png` is a wide close-up crop, and a wide photo at a pinned height covers
       about twice the ground a square one does — it arrived like a banner.
@@ -174,15 +198,20 @@ export const MEMBERS: Member[] = [
       `memberPopUrl` below for why only scales above 1 do.
     */
     popScale: { 1: 0.75 },
-    nationalities: ['kr'],
+    nationalities: ["kr"],
     bio: {
       en: "The golden maknae, with a cat-like face. She is the group's dancer and the steady pillar of its vocal line. She loves healthy food and is an ambitious person who never stops working out. Her occasional inability to lie is a virtue that turns into a glaring weakness the moment a game starts. Keywords: Bamboo Salt Water, Yin-Yang Water, Sweet Potatoes.",
-      "zh-TW": "有著貓相的黃金忙內，是舞蹈擔當，也是團隊 vocal 中穩健的定海神珍，熱愛健康飲食，是個有野心又鍛鍊不輟的人。不太會說謊的優點在玩遊戲時偶爾會變成一大缺點。關鍵字：竹鹽水、陰陽水、地瓜。",
+      "zh-TW":
+        "有著貓相的黃金忙內，是舞蹈擔當，也是團隊 vocal 中穩健的定海神珍，熱愛健康飲食，是個有野心又鍛鍊不輟的人。不太會說謊的優點在玩遊戲時偶爾會變成一大缺點。關鍵字：竹鹽水、陰陽水、地瓜。",
       ko: "고양이 상의 황금막내. 댄스 담당이자, 팀 보컬 라인의 든든한 중심이기도 하다. 건강한 식단을 사랑하고, 야망이 있으면서 운동도 게을리하지 않는 사람. 가끔 거짓말을 잘 못하는 장점이, 게임만 하면 가장 큰 단점이 된다. 키워드: 죽염수, 음양탕, 고구마.",
     },
-    game: { character: 'kyujin.png',   good: ['water', 'vegetable'],          bad: ['bomb'] },
+    game: {
+      character: "kyujin.png",
+      good: ["water", "vegetable"],
+      bad: ["bomb"],
+    },
   },
-]
+];
 
 /**
  * Public URL for a member's avatar.
@@ -198,7 +227,7 @@ export const MEMBERS: Member[] = [
  * Keep new ones square, small, and plain ASCII.
  */
 export const memberAvatarUrl = (member: Member) =>
-  `${import.meta.env.BASE_URL}img/avatars/${member.avatar}`
+  `${import.meta.env.BASE_URL}img/avatars/${member.avatar}`;
 
 /**
  * Public URL for a flag in `public/img/flags/`.
@@ -207,14 +236,15 @@ export const memberAvatarUrl = (member: Member) =>
  * member's list. `BASE_URL` for the same reason as the avatars: a leading slash
  * resolves against the domain root and 404s under the production sub-path.
  */
-export const memberFlagUrl = (file: string) => `${import.meta.env.BASE_URL}img/flags/${file}`
+export const memberFlagUrl = (file: string) =>
+  `${import.meta.env.BASE_URL}img/flags/${file}`;
 
 /**
  * How many pop-out photographs every member has, and so also how many can be on
  * screen at once: a photo already showing cannot pop a second time, so the
  * modal runs out of them exactly when all seven are up.
  */
-export const POP_PHOTO_COUNT = 7
+export const POP_PHOTO_COUNT = 7;
 
 /**
  * Public URL for one of a member's pop-out photographs, `index` counting from 0.
@@ -237,7 +267,7 @@ export const POP_PHOTO_COUNT = 7
  * was enlarged on purpose.
  */
 export const memberPopUrl = (member: Member, index: number) =>
-  `${import.meta.env.BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.png`
+  `${import.meta.env.BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.png`;
 
 /**
  * Public URL for a member's catch-game sprite.
@@ -258,4 +288,4 @@ export const memberPopUrl = (member: Member, index: number) =>
  * blit time.
  */
 export const gameCharacterUrl = (member: Member) =>
-  `${import.meta.env.BASE_URL}img/game-charaters/${member.game.character}`
+  `${import.meta.env.BASE_URL}img/game-charaters/${member.game.character}`;
