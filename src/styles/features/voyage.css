@@ -188,10 +188,14 @@
   /*
    * `pixelated`, and it is the whole reason this art survives the downscale.
    *
-   * The source is a 640px square of ~40px blocks rendered at around a tenth of
-   * that. The default `auto` resampling averages across block edges, which on
-   * pixel art turns every hard edge into a two-tone smear and reads as a
-   * blurry image rather than as a style. `pixelated` keeps the edges hard.
+   * The source is 540x579 on a 20px block grid — 27 blocks across — drawn at
+   * `--voyage-size`, roughly a seventh of that. (This comment said "a 640px
+   * square of ~40px blocks" for a long time; both halves were stale, and the
+   * grid was measured off the file rather than re-estimated: every common run
+   * length in the image is a multiple of 20.) The default `auto` resampling
+   * averages across block edges, which on pixel art turns every hard edge into
+   * a two-tone smear and reads as a blurry image rather than as a style.
+   * `pixelated` keeps the edges hard.
    *
    * It is also what makes the heavy downscale safe HERE and nowhere else: the
    * picture is a grid of flat blocks, so nearest-neighbour has real colours to

@@ -3,37 +3,14 @@ import { Reveal } from "@/components/ui/Reveal"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { VoyageDock, type VoyagePhase } from "@/components/voyage/VoyageDock"
 import { SECTION_EYEBROWS, SITE } from "@/data/site"
-import { VOYAGE_IMAGE, VOYAGE_IMAGE_SIZE, VOYAGE_POD } from "@/data/voyage"
-import { previousEnd } from "@/diagnostics/crashTell"
+import {
+  VOYAGE_IMAGE,
+  VOYAGE_IMAGE_H,
+  VOYAGE_IMAGE_W,
+  VOYAGE_POD,
+} from "@/data/voyage"
 import { useT } from "@/i18n/resolve"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
-
-/*
- * TEMPORARY — delete with `src/diagnostics/crashTell.ts`.
- *
- * One line saying how the previous view of this tab ended, rendered where a
- * phone with no Web Inspector attached can actually read it. `KILLED` means the
- * tab was terminated and silently re-loaded rather than reloaded by anyone,
- * which is the thing this whole change is trying to stop.
- *
- * A FUNCTION called during render, not a `const` read at module scope, and that
- * distinction is a bug this already had: `main.tsx` calls `install()` on the
- * line after its imports, but ES imports are evaluated first — so this module's
- * top level runs BEFORE the verdict exists and would capture the placeholder
- * every time. The attribute went on saying `killed` while the visible line said
- * nothing, which is the worst of both. Render happens after `install()`, so
- * reading here is correct, and the value is fixed for the life of the page.
- *
- * Fixed English, like `SITE.version` and `TOTAL UNITS` beside it — it is
- * instrument output, and it is not going to outlive the investigation.
- */
-function crashTell(): string | null {
-  const prev = previousEnd()
-  if (prev.kind === "killed") {
-    return `LAST VIEW :: KILLED @ ${prev.scrollY}PX, ${Math.round(prev.agoMs / 1000)}S AGO`
-  }
-  return prev.kind === "clean" ? "LAST VIEW :: CLEAN" : null
-}
 
 /**
  * Ceiling on how long the dock's exit may take before the marks are shown
@@ -78,10 +55,6 @@ function swayAt(index: number, count: number) {
  */
 export function VoyageSection() {
   const t = useT()
-
-  // TEMPORARY — see crashTell() above. Bound once here rather than called twice
-  // in the JSX below; it is fixed for the life of the page.
-  const tell = crashTell()
 
   /**
    * The bay's three beats: the dock leaves, the wordmark arrives, the marks
@@ -230,8 +203,8 @@ export function VoyageSection() {
               <img
                 src={VOYAGE_IMAGE}
                 alt=""
-                width={VOYAGE_IMAGE_SIZE}
-                height={VOYAGE_IMAGE_SIZE}
+                width={VOYAGE_IMAGE_W}
+                height={VOYAGE_IMAGE_H}
                 loading="lazy"
                 decoding="async"
                 className="voyage-dolphin"
@@ -272,21 +245,7 @@ export function VoyageSection() {
         go-to-top chip either — that is right-aligned to the nav's content edge
         while this is centred and about 45px wide.
       */}
-      <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-1">
-        {/*
-          TEMPORARY, above the stamp — see CRASH_TELL at the top of this file.
-
-          `max-w-[60%]` is not styling: the go-to-top chip is fixed to the right
-          of this same band, and the version stamp only clears it because it is
-          about 45px wide and centred. This line is much longer, so it is boxed
-          well inside the chip's edge rather than trusted to miss it. It is also
-          why the pair is a centred column instead of one wider line.
-        */}
-        {tell && (
-          <div className="max-w-[60%] text-center">
-            <GridLabel text={tell} />
-          </div>
-        )}
+      <div className="absolute inset-x-0 bottom-6 flex justify-center">
         <GridLabel text={SITE.version} />
       </div>
     </section>

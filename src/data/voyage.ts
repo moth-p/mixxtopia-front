@@ -13,8 +13,21 @@
  */
 export const VOYAGE_IMAGE = `${import.meta.env.BASE_URL}img/pixel-img/dophin.png`
 
-/** The source PNG's intrinsic size. Stamped on the tag so it reserves its box before it loads. */
-export const VOYAGE_IMAGE_SIZE = 640
+/**
+ * The source PNG's intrinsic size, stamped on the tag so each row reserves its
+ * box before the file lands.
+ *
+ * It is NOT square, and it used to be written as though it were: a single
+ * `VOYAGE_IMAGE_SIZE = 640` fed both attributes, left over from the art before
+ * it was resized. `dophin.png` on disk is 540x579, so all ten rows declared a
+ * 1:1 ratio for a 0.93:1 image and corrected themselves on load — ten small
+ * shifts, in the section that is meant to be the calm sign-off.
+ *
+ * Re-measure the file if it is ever redrawn. The failure is silent: the page
+ * looks right once loaded, and only the first paint is wrong.
+ */
+export const VOYAGE_IMAGE_W = 540
+export const VOYAGE_IMAGE_H = 579
 
 /**
  * How many dolphins. Ten, and the count is what the S is drawn from: `swayAt` in
