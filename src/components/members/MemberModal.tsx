@@ -258,6 +258,15 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
+      /*
+        Published so `styles/features/members.css` can make the WHOLE panel
+        unselectable while the game is up — `MemberGame`'s own guard is on its
+        root, and the chrome band with the name and the ✕ sits outside it, so a
+        long press there started a selection that dragged straight into the game.
+        Scoped to the phase because the PROFILE must stay selectable: its bio is
+        prose somebody may well want to copy.
+      */
+      data-game-open={phase === 'game' ? 'true' : undefined}
       style={vars}
       /*
         Two widths. 342px is the PHONE value and it is DERIVED rather than

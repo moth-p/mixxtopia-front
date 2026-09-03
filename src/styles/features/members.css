@@ -132,12 +132,25 @@
  * which both interrupts the run and is the wrong offer entirely — there is
  * nothing here anybody wants to copy.
  *
- * It costs nothing: the score, the countdown and WIN / LOSE are readouts, not
- * copy. Assistive technology is unaffected — `user-select` governs pointer
+ * **Two selectors, because the game does not own the whole panel.**
+ * `[data-game-phase]` is `MemberGame`'s own root, which protects the stage, the
+ * score and the controls. `[data-game-open]` is the DIALOG root, set only while
+ * the game is up — the chrome band carrying the member's name and the ✕ is
+ * rendered by `MemberModal` outside the game's root, so a long press there
+ * started a selection that then dragged down into the game. Covering only the
+ * inner element left the one strip above it as a handle for exactly the gesture
+ * this is meant to stop.
+ *
+ * `[data-game-open]` is phase-scoped and must stay that way: the PROFILE view
+ * has to remain selectable, since its bio is prose somebody may want to copy.
+ *
+ * It costs nothing in the game: the score, the countdown and WIN / LOSE are
+ * readouts. Assistive technology is unaffected — `user-select` governs pointer
  * selection, not the accessibility tree, so the `aria-live` score still
  * announces.
  */
-[data-game-phase] {
+[data-game-phase],
+[data-game-open] {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
