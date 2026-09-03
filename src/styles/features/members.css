@@ -18,7 +18,7 @@
    * its `animationend`, so this token is the only place the duration exists.
    */
   --pop-life: 3s;
-  --pop-size: 7rem;
+  --pop-size: 5.6rem;
 
   /*
    * How far a photo sinks between settling and fading out. Small on purpose:

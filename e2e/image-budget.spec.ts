@@ -84,11 +84,16 @@ const POP_PHOTO_COUNT = 7
  * widest file in the set (472x347, comfortably inside the rule) look like an
  * offender while three genuinely tall ones sat outside it.
  *
- * `memberPopUrl` owns the real rule: `round(112 * 2.5 * popScale)`. This is a
- * ceiling rather than that rule, because the list below is taken off the network
- * and does not know each file's `popScale` — 378 is the rule at the largest
- * override in the data (jiwoo's 1.35). It still catches the failure that costs
- * megabytes, which is a camera-resolution file dropped into the folder.
+ * `memberPopUrl` owns the real rule: `round(89.6 * 2.5 * popScale)`, which is
+ * 302 at the largest override in the data (jiwoo's 1.35). This is a ceiling
+ * rather than that rule, because the list below is taken off the network and
+ * does not know each file's `popScale`.
+ *
+ * It is held at 378 — the ceiling from when `--pop-size` was 7rem — because the
+ * shipped files have not been re-exported since, so tightening it now would
+ * fail on files that are merely oversharp rather than wrong. Take it to 302
+ * with that re-export. It still catches the failure that costs megabytes, which
+ * is a camera-resolution file dropped into the folder.
  */
 const POP_MAX_HEIGHT = 378
 const POP_SET_BUDGET_MB = 2.6
@@ -322,8 +327,8 @@ test.describe('decoded image budget', () => {
       oversized,
       `Taller than ${POP_MAX_HEIGHT}px:\n` +
         oversized.map((p) => `  ${p.w}x${p.h}  ${p.src}`).join('\n') +
-        `\nThese are drawn at 2.5x --pop-size (7rem), so the rule is\n` +
-        `round(112 * 2.5 * popScale) — 280px unless the photograph has an\n` +
+        `\nThese are drawn at 2.5x --pop-size (5.6rem), so the rule is\n` +
+        `round(89.6 * 2.5 * popScale) — 224px unless the photograph has an\n` +
         `override in data/members.ts. Width is \`auto\` and never binds.`,
     ).toEqual([])
 

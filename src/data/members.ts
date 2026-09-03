@@ -261,10 +261,17 @@ export const POP_PHOTO_COUNT = 7;
  * `styles/features/members.css` sets `height: calc(--pop-size * --pop-scale)`
  * with `width: auto`, so **height is the only dimension that binds** and a
  * photograph's width is whatever its aspect ratio makes it. The rule is
- * therefore `round(112 * 2.5 * popScale)` — **280px** for a photo with no
- * override, **378** for jiwoo's `3.webp` (1.35) and **210** for kyujin's
+ * therefore `round(89.6 * 2.5 * popScale)` — **224px** for a photo with no
+ * override, **302** for jiwoo's `3.webp` (1.35) and **168** for kyujin's
  * `1.webp` (0.75). Stated as a multiple rather than as a pixel count so it
  * survives a change to `--pop-size` or to any `popScale`.
+ *
+ * The files ON DISK are still the ones exported when `--pop-size` was 7rem —
+ * 280px, 377 and 207 — so every one of them is currently ABOVE the rule at
+ * ~3.1x rather than 2.5x. That is sharp rather than soft, and costs decoded
+ * memory: a re-export at the numbers above would take the set down by about a
+ * third. `e2e/image-budget.spec.ts`'s POP_MAX_HEIGHT still admits the legacy
+ * 378 for that reason; tighten it to 302 in the same breath as the re-export.
  *
  * **This used to say "~360px on the long edge", and that was the wrong axis.**
  * Width is `auto` and never constrains anything, so a rule measured across it

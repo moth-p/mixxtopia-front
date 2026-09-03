@@ -504,9 +504,11 @@ across the 42, with the widest file in the whole folder (472x347) comfortably in
 given could not be applied. The same note also carried a hand-written "jiwoo's `3.png` is
 452px" that had been false since an earlier resize.
 
-They are now **2.5x the drawn HEIGHT** — `round(112 * 2.5 * popScale)`, so 280px unless the
-photograph has an override — and **WebP**: 16.94 MB decoded became 11.98, the worst member's
-seven-at-once peak went 3.92 -> 2.27 MB, and the folder went 4.99 MB -> 0.31 on disk. 2.5x
+They are now **2.5x the drawn HEIGHT** — `round(89.6 * 2.5 * popScale)`, so 224px unless the
+photograph has an override (the shipped files are still the 280 / 377 / 207 exported when
+`--pop-size` was 7rem, so the set currently runs ~3.1x — oversharp, not soft; a re-export is
+worth about a third of its decoded memory) — and **WebP**: 16.94 MB decoded became 11.98, the
+worst member's seven-at-once peak went 3.92 -> 2.27 MB, and the folder went 4.99 MB -> 0.31 on disk. 2.5x
 rather than the 3x that note asked for, because 3x is DPR-3 sharp and would put decorative
 cut-outs on a finer budget than the full-screen event photographs, which serve their phone
 variant at about 2.05x. Decoration should not out-resolve the content it decorates.
