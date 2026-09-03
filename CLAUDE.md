@@ -1932,7 +1932,7 @@ finally makes that claim true.
 
 ### The version stamp
 
-`SITE.version` (`v1.0.0`) sits centred at the very bottom of section 06, the last thing on the
+`SITE.version` (`v1.0.1`) sits centred at the very bottom of section 06, the last thing on the
 page before the footer's top rule. It is a HUD `GridLabel`, in the boot log's register beside
 `TOTAL UNITS`, and it is **not localized** — a release number reads the same in three languages.
 
@@ -1948,9 +1948,10 @@ It shares the bottom band with the go-to-top chip and cannot collide with it —
 right-aligned to the nav's content edge while this is centred and ~45px wide. Widen it into a
 full line and check `--gotop-lift`.
 
-**It is a literal, not read from `package.json`.** They happen to agree at 1.0.0 today; importing
-the manifest to render one string would pull build metadata into the bundle for a number that
-changes by hand anyway. Bump both together.
+**It is a literal, not read from `package.json`.** They agree at 1.0.1 and are kept in step by
+hand; importing the manifest to render one string would pull build metadata into the bundle for
+a number that changes by hand anyway. Bump both together — the two have drifted once already,
+when the stamp moved and the manifest did not.
 
 ---
 
