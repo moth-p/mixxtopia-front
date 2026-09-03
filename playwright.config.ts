@@ -12,7 +12,7 @@ export default defineConfig({
 
   /*
    * 60s, not the 30s default. Every page here boots a WebGL scene and downloads
-   * a 5.87 MB model before the gate opens, then scrolls a document several
+   * a model before the gate opens, then scrolls a document several
    * viewports tall. Measured: the intermittent failures in this suite were all
    * `Test timeout of 30000ms exceeded` under worker contention - never an
    * assertion - so the budget was the bug, and raising it fixes the cause

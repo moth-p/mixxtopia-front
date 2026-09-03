@@ -276,8 +276,10 @@ function applySceneTokens(lights: SceneLights) {
  * glued to the diagram; a `fixed` layer would recompute `docY - scrollY` every
  * frame and visibly swim against it for the rest of the page.
  *
- * `three` and the 5.9 MB model are both fetched lazily, keeping them out of the
- * initial bundle.
+ * `three` and the model are both fetched lazily, keeping them out of the initial
+ * bundle. The GLB is 0.72 MB — it was 5.6 until it was packed with `gltfpack -cc`,
+ * which left its 323,230 triangles untouched and halved its GPU buffers as well.
+ * See the MeshoptDecoder import, which that packing makes mandatory.
  */
 export function SubmarineCanvas() {
   const layerRef = useRef<HTMLDivElement>(null)
@@ -307,6 +309,23 @@ export function SubmarineCanvas() {
     const start = async () => {
       const THREE_NS = await import('three')
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
+      /*
+       * The model is packed with `gltfpack -cc`, so it arrives quantized
+       * (KHR_mesh_quantization, which GLTFLoader handles unaided) and
+       * meshopt-compressed (EXT_meshopt_compression, which it does not). Without
+       * this decoder the load fails outright — the hero simply has no submarine
+       * in it — so the two must move together: repack the asset and this import
+       * is needed, drop this import and the asset must be repacked.
+       *
+       * It adds NO npm dependency. It ships inside `three`, from the same
+       * `addons` tree GLTFLoader itself comes from, and it is dynamically
+       * imported for the same reason: neither belongs in the initial bundle.
+       * `setMeshoptDecoder` takes the module object as-is — GLTFLoader awaits
+       * its `ready` promise internally, so there is nothing to sequence here.
+       */
+      const { MeshoptDecoder } = await import(
+        'three/addons/libs/meshopt_decoder.module.js'
+      )
       if (cancelled) return
 
       /*
@@ -978,6 +997,7 @@ export function SubmarineCanvas() {
       play()
 
       const loader = new GLTFLoader()
+      loader.setMeshoptDecoder(MeshoptDecoder)
       loader.load(
         MODEL_URL,
         (gltf) => {
