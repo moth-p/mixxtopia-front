@@ -33,7 +33,7 @@ import type { MemberGame } from '@/types'
  * the run rather than going negative.
  */
 
-const GAME: MemberGame = { character: 'x.png', good: ['star', 'cake'], bad: ['bomb'] }
+const GAME: MemberGame = { character: 'x.webp', good: ['star', 'cake'], bad: ['bomb'] }
 
 /*
  * A SQUARE stage. The catcher's height is now derived from the stage's aspect,
@@ -405,7 +405,10 @@ describe('the roster', () => {
     // `Member.game` is not optional, so this cannot catch an omission — that is
     // a compile error. What it catches is an EMPTY list, which types cannot.
     for (const member of MEMBERS) {
-      expect(member.game.character).toMatch(/\.png$/)
+      // WebP since the sprites were re-encoded LOSSLESS — they are pixel art, and
+      // lossy would soften the block edges in the file where `noSmooth()` cannot
+      // undo it. `img/pixel-img/dophin.png` stays PNG for a different reason.
+      expect(member.game.character).toMatch(/\.webp$/)
       expect(member.game.good.length).toBeGreaterThan(0)
       expect(member.game.bad.length).toBeGreaterThan(0)
     }

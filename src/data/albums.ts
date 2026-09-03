@@ -20,7 +20,7 @@ export const ALBUMS: Album[] = [
     title: 'AD MARE',
     released: '2022.02.22',
     accent: 'brand',
-    cover: 'ad-mare.jpg',
+    cover: 'ad-mare.webp',
     tracks: [
       { no: 1, title: '占（TANK）' },
       { no: 2, title: 'O.O', isTitle: true },
@@ -33,7 +33,7 @@ export const ALBUMS: Album[] = [
     title: 'ENTWURF',
     released: '2022.09.19',
     accent: 'brand-mid',
-    cover: 'entwurf.jpeg',
+    cover: 'entwurf.webp',
     tracks: [
       { no: 1, title: 'DICE', isTitle: true },
       { no: 2, title: 'COOL (YOUR RAINBOW)' },
@@ -46,7 +46,7 @@ export const ALBUMS: Album[] = [
     title: 'expérgo',
     released: '2023.03.20',
     accent: 'brand-light',
-    cover: 'expergo.jpeg',
+    cover: 'expergo.webp',
     tracks: [
       { no: 1, title: 'Young, Dumb, Stupid' },
       { no: 2, title: 'Love Me Like This', isTitle: true },
@@ -61,7 +61,7 @@ export const ALBUMS: Album[] = [
     title: "A Midsummer NMIXX's Dream",
     released: '2023.07.11',
     accent: 'brand',
-    cover: 'midsummer-dream.jpeg',
+    cover: 'midsummer-dream.webp',
     tracks: [
       { no: 1, title: "Party O'Clock", isTitle: true },
       { no: 2, title: 'Roller Coaster' },
@@ -74,7 +74,7 @@ export const ALBUMS: Album[] = [
     title: 'Fe3O4: BREAK',
     released: '2024.01.15',
     accent: 'brand-mid',
-    cover: 'fe3o4-break.jpeg',
+    cover: 'fe3o4-break.webp',
     tracks: [
       { no: 1, title: 'DASH', isTitle: true },
       { no: 2, title: 'Soñar' },
@@ -90,7 +90,7 @@ export const ALBUMS: Album[] = [
     title: 'Fe3O4: STICK OUT',
     released: '2024.08.19',
     accent: 'brand-light',
-    cover: 'fe3o4-stick-out.jpg',
+    cover: 'fe3o4-stick-out.webp',
     tracks: [
       { no: 1, title: '별별별 (See that?)', isTitle: true },
       { no: 2, title: 'SICKUHH (Feat. Kid Milli)' },
@@ -105,7 +105,7 @@ export const ALBUMS: Album[] = [
     title: 'Fe3O4: FORWARD',
     released: '2025.03.17',
     accent: 'brand',
-    cover: 'fe3o4-forward.jpg',
+    cover: 'fe3o4-forward.webp',
     tracks: [
       { no: 1, title: 'High Horse' },
       { no: 2, title: 'KNOW ABOUT ME', isTitle: true },
@@ -120,7 +120,7 @@ export const ALBUMS: Album[] = [
     title: 'Blue Valentine',
     released: '2025.10.13',
     accent: 'brand-mid',
-    cover: 'blue-valentine.jpg',
+    cover: 'blue-valentine.webp',
     tracks: [
       { no: 1, title: 'Blue Valentine', isTitle: true },
       { no: 2, title: "SPINNIN' ON IT" },
@@ -141,7 +141,7 @@ export const ALBUMS: Album[] = [
     title: 'Heavy Serenade',
     released: '2026.05.11',
     accent: 'brand-light',
-    cover: 'heavy-serenade.jpeg',
+    cover: 'heavy-serenade.webp',
     tracks: [
       { no: 1, title: 'Crescendo' },
       { no: 2, title: 'Heavy Serenade', isTitle: true },
@@ -162,10 +162,11 @@ export const ALBUMS: Album[] = [
  * prefix sits next to the filenames it prefixes, and `data/` stays the only
  * place that knows where the images are.
  *
- * The filenames are deliberately plain ASCII. `expergo.jpeg` arrived as
+ * The filenames are deliberately plain ASCII. `expergo.webp` arrived as
  * `NMIXX-expérgo.jpeg`, whose accent macOS stores decomposed (NFD); a TS string
  * literal is NFC, which resolves fine on a Mac and 404s on the Linux host that
- * serves the built site. Keep new covers ASCII.
+ * serves the built site. Keep new covers ASCII. (The extension changed when the
+ * covers went to WebP; the NFD trap did not, and it applies to the STEM.)
  */
 export const albumCoverUrl = (album: Album) =>
   `${import.meta.env.BASE_URL}img/albums/${album.cover}`
@@ -179,7 +180,7 @@ export const albumCoverUrl = (album: Album) =>
  *   korean: '한국어',                  // optional
  *   released: '2026.01.01',
  *   accent: 'brand-light',            // 'brand' | 'brand-mid' | 'brand-light'
- *   cover: 'some-album.jpg',          // ASCII filename in public/img/albums/
+ *   cover: 'some-album.webp',          // ASCII filename in public/img/albums/
  *   tracks: [
  *     { no: 1, title: 'Track name', isTitle: true },
  *     { no: 2, title: 'Track name' },

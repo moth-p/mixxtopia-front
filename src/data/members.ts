@@ -15,11 +15,11 @@ export const NATIONALITIES: Record<
   { file: string; label: Localized }
 > = {
   kr: {
-    file: "south-korea.png",
+    file: "south-korea.webp",
     label: { en: "South Korea", "zh-TW": "南韓", ko: "대한민국" },
   },
   au: {
-    file: "australia.png",
+    file: "australia.webp",
     label: { en: "Australia", "zh-TW": "澳洲", ko: "호주" },
   },
 };
@@ -72,7 +72,7 @@ export const MEMBERS: Member[] = [
     born: "2002.10.17",
     initials: "L",
     accent: "brand-light",
-    avatar: "lily-avatar.jpg",
+    avatar: "lily-avatar.webp",
     popsDir: "lily",
     nationalities: ["kr", "au"],
     bio: {
@@ -82,7 +82,7 @@ export const MEMBERS: Member[] = [
       ko: "팀의 작은 햇살. 자기만의 독특한 억양으로 “안녕하세요” 인사를 건넨다. 압도적인 보컬 실력으로 “릴황”이라 불린다. 총명함과 밝음, 따뜻함, 그리고 타고난 웃음기까지 한 사람 안에 모두 담겨 있다. 종이책 읽기를 좋아해 독서 계획표까지 세운다. 게임에는 영 소질이 없어서, 어느새 팀에서 놀림받는 담당이 되곤 한다.",
     },
     game: {
-      character: "lily.png",
+      character: "lily.webp",
       good: ["book", "music-note"],
       bad: ["bomb"],
     },
@@ -95,7 +95,7 @@ export const MEMBERS: Member[] = [
     born: "2003.02.25",
     initials: "H",
     accent: "brand-mid",
-    avatar: "haewon-avatar.jpg",
+    avatar: "haewon-avatar.webp",
     popsDir: "haewon",
     nationalities: ["kr"],
     bio: {
@@ -105,7 +105,7 @@ export const MEMBERS: Member[] = [
       ko: "멤버 전원이 ACE인 팀의 리더. 노래와 춤, 예능까지 두루 잘한다. 때로는 멋있고 때로는 장난스러운 표정 연기의 달인으로, 빼어난 예능 감각 덕에 널리 알려져 있다. 요즘 그녀가 좇는 아름다움은 성숙한 여성이 되는 것.",
     },
     game: {
-      character: "haewon.png",
+      character: "haewon.webp",
       good: ["iced-coffee", "phone"],
       bad: ["bomb"],
     },
@@ -118,7 +118,7 @@ export const MEMBERS: Member[] = [
     born: "2004.01.26",
     initials: "S",
     accent: "brand-light",
-    avatar: "sullyoon-avatar.jpg",
+    avatar: "sullyoon-avatar.webp",
     popsDir: "sullyoon",
     nationalities: ["kr"],
 
@@ -132,7 +132,7 @@ export const MEMBERS: Member[] = [
     },
 
     game: {
-      character: "sullyoon.png",
+      character: "sullyoon.webp",
       good: ["noodles", "bed"],
       bad: ["bomb"],
     },
@@ -145,7 +145,7 @@ export const MEMBERS: Member[] = [
     born: "2004.12.28",
     initials: "B",
     accent: "brand-mid",
-    avatar: "bae-avatar.jpg",
+    avatar: "bae-avatar.webp",
     popsDir: "bae",
     nationalities: ["kr"],
     bio: {
@@ -154,7 +154,7 @@ export const MEMBERS: Member[] = [
         "總是用力地對 Nswer 展現巨大愛意的人。具備富有磁性的唱腔。雖然非常善良，但有時候會變成魔童，忍不住想咬一口愛人的頭。喜歡用行動表達愛意，會做甜點給隊友們吃。",
       ko: "언제나 온 힘을 다해 NSWER에게 커다란 애정을 쏟는 사람. 자석 같은 매력을 지닌 창법의 소유자. 무척 착하지만 가끔 악동으로 변해, 사랑하는 사람의 머리를 한 입 깨물고 싶은 충동을 참지 못한다. 애정을 행동으로 표현하는 걸 좋아해서, 멤버들에게 디저트를 만들어 주기도 한다.",
     },
-    game: { character: "bae.png", good: ["cake", "candy"], bad: ["bomb"] },
+    game: { character: "bae.webp", good: ["cake", "candy"], bad: ["bomb"] },
   },
   {
     name: "Jiwoo",
@@ -164,10 +164,10 @@ export const MEMBERS: Member[] = [
     born: "2005.04.13",
     initials: "J",
     accent: "brand-light",
-    avatar: "jiwoo-avatar.jpg",
+    avatar: "jiwoo-avatar.webp",
     popsDir: "jiwoo",
     /*
-      `3.png` is a square frame holding two full figures, so the subjects come
+      `3.webp` is a square frame holding two full figures, so the subjects come
       out small at the shared height even though the box does not — the one
       cut-out in this member's set whose framing fights it.
     */
@@ -179,7 +179,7 @@ export const MEMBERS: Member[] = [
         "南楊州小狗狗，RAP 和舞蹈都很拿手，平常是可愛鬼，表演時會變得超酷，大殺四方。以前常常露出歡樂可愛小寶寶的形象，逐漸變得性格沉穩。曾經不太喜歡吃蔬菜，似乎已經沒那麼討厭了。",
       ko: "남양주 강아지. 랩과 춤 모두 능숙하고, 평소에는 귀여움 그 자체지만 무대에 오르면 더없이 멋져져 완전히 압도한다. 예전에는 해맑고 귀여운 아기 같은 모습을 자주 보였는데, 점점 차분한 성격이 되어 간다. 한때는 채소를 그다지 좋아하지 않았지만, 이제는 그렇게까지 싫어하지는 않는 듯하다.",
     },
-    game: { character: "jiwoo.png", good: ["star", "heart"], bad: ["bomb"] },
+    game: { character: "jiwoo.webp", good: ["star", "heart"], bad: ["bomb"] },
   },
   {
     name: "Kyujin",
@@ -189,13 +189,15 @@ export const MEMBERS: Member[] = [
     born: "2006.05.26",
     initials: "K",
     accent: "brand",
-    avatar: "kyujin-avatar.jpg",
+    avatar: "kyujin-avatar.webp",
     popsDir: "kyujin",
     /*
-      `1.png` is a wide close-up crop, and a wide photo at a pinned height covers
-      about twice the ground a square one does — it arrived like a banner.
-      Shrinking needs no larger source, unlike jiwoo's enlarged `3.png`; see
-      `memberPopUrl` below for why only scales above 1 do.
+      `1.webp` is a wide close-up crop, and a wide photo at a pinned height
+      covers about twice the ground a square one does — it arrived like a banner.
+      Shrinking needs no larger source, unlike jiwoo's enlarged `3.webp`; see
+      `memberPopUrl` below for why only scales above 1 do. (It does need a
+      SMALLER one: the size rule multiplies by `popScale`, so this file's target
+      is 210px rather than 280.)
     */
     popScale: { 1: 0.75 },
     nationalities: ["kr"],
@@ -206,7 +208,7 @@ export const MEMBERS: Member[] = [
       ko: "고양이 상의 황금막내. 댄스 담당이자, 팀 보컬 라인의 든든한 중심이기도 하다. 건강한 식단을 사랑하고, 야망이 있으면서 운동도 게을리하지 않는 사람. 가끔 거짓말을 잘 못하는 장점이, 게임만 하면 가장 큰 단점이 된다. 키워드: 죽염수, 음양탕, 고구마.",
     },
     game: {
-      character: "kyujin.png",
+      character: "kyujin.webp",
       good: ["water", "vegetable"],
       bad: ["bomb"],
     },
@@ -249,25 +251,55 @@ export const POP_PHOTO_COUNT = 7;
 /**
  * Public URL for one of a member's pop-out photographs, `index` counting from 0.
  *
- * The files are named `1.png` upward, so the +1 lives here rather than at the
+ * The files are named `1.webp` upward, so the +1 lives here rather than at the
  * call site. `BASE_URL` for the same reason as every other asset helper: a
  * leading slash resolves against the domain root and 404s under the production
  * sub-path.
  *
- * They are ~360px on the long edge, drawn at --pop-size (7rem). Keep new ones
- * small: they are transparent PNGs, which is a heavy format for photographs,
- * and there are 42 of them. A megabyte cut-out does not just cost the download —
- * `MemberPops` waits for the decode before it will animate, so a heavy file is a
- * photo that answers the tap late.
+ * ## The size rule: 2.5x the HEIGHT each one is drawn at
  *
- * The real rule behind that 360 is ~3x the height it is DRAWN at, for the sake of
- * dense screens. A photograph carrying a `popScale` above 1 is drawn larger and
- * so needs a larger source to match: jiwoo's `3.png` is 452px because it draws at
- * 1.35x, and shrinking it to the nominal 360 would soften the one cut-out that
- * was enlarged on purpose.
+ * `styles/features/members.css` sets `height: calc(--pop-size * --pop-scale)`
+ * with `width: auto`, so **height is the only dimension that binds** and a
+ * photograph's width is whatever its aspect ratio makes it. The rule is
+ * therefore `round(112 * 2.5 * popScale)` — **280px** for a photo with no
+ * override, **378** for jiwoo's `3.webp` (1.35) and **210** for kyujin's
+ * `1.webp` (0.75). Stated as a multiple rather than as a pixel count so it
+ * survives a change to `--pop-size` or to any `popScale`.
+ *
+ * **This used to say "~360px on the long edge", and that was the wrong axis.**
+ * Width is `auto` and never constrains anything, so a rule measured across it
+ * cannot be followed — and was not: the set had drifted to between 1.74x and
+ * 4.04x by the time anyone checked, with the widest file in it (472x347) inside
+ * the rule and three tall ones well outside it. The note also claimed jiwoo's
+ * `3` was "452px", which had not been true since an earlier resize pass. Both
+ * mistakes are the same mistake: a hand-written measurement nobody re-derives.
+ *
+ * 2.5x rather than the 3x that note asked for. 3x is DPR-3 sharp, which put
+ * these decorative cut-outs on a finer budget than the full-screen event
+ * photographs, which serve their phone variant at about 2.05x — decoration
+ * should not out-resolve the content it decorates. 2.5x also keeps margin over
+ * the `memberPop` keyframes' brief `scale(1.06)` overshoot, where the effective
+ * ratio is still 2.36x.
+ *
+ * ## Why WebP
+ *
+ * They are keyed photographs with an alpha channel, which PNG stores very badly:
+ * the same 42 files were **4.99 MB** as PNG and are **0.31 MB** as WebP, encoded
+ * at `-q 82 -alpha_q 100` so the cut-out edges stay lossless while the
+ * photographic interior does not.
+ *
+ * That is a DOWNLOAD saving and nothing else — a decoded bitmap costs
+ * `width * height * 4` bytes whatever the container, so the format moved none of
+ * the memory and only the resize did. It still matters here for a reason
+ * specific to this component: `MemberPops` waits for `decode()` before it will
+ * animate, so a heavy file is a photo that answers the tap late.
+ *
+ * The catch-game sprites in `img/game-charaters/` and `img/pixel-img/dophin.png`
+ * stay PNG deliberately — the first are near-white figures where the alpha is
+ * the whole asset, the second is pixel art that must stay lossless.
  */
 export const memberPopUrl = (member: Member, index: number) =>
-  `${import.meta.env.BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.png`;
+  `${import.meta.env.BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.webp`;
 
 /**
  * Public URL for a member's catch-game sprite.

@@ -149,7 +149,7 @@ export interface Member {
   nationalities: Nationality[]
   /**
    * Folder under `public/img/members-detail-btn/` holding this member's
-   * pop-out photographs, `1.png` to `POP_PHOTO_COUNT`.
+   * pop-out photographs, `1.webp` to `POP_PHOTO_COUNT`.
    *
    * Explicit rather than derived from `name`: a filesystem path built out of
    * display copy breaks the moment a name gains a space or changes case, and
@@ -158,7 +158,7 @@ export interface Member {
   popsDir: string
   /**
    * Per-photograph size multipliers for the pop-outs, keyed by the photograph's
-   * NUMBER — the `3` in `3.png` — and NOT by the 0-based index the hook passes
+   * NUMBER — the `3` in `3.webp` — and NOT by the 0-based index the hook passes
    * around. Keyed that way because these are authored by looking at the files on
    * disk, and an off-by-one here mis-sizes the wrong photograph silently rather
    * than failing.
