@@ -223,6 +223,31 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
   const backToProfile = useCallback(() => setPhase('profile'), [])
 
   /*
+   * Lock text selection for the whole DOCUMENT while the game is up.
+   *
+   * This started on the game's own root, then on the dialog root, and both were
+   * too small a net: a long press lands wherever a thumb lands, including the
+   * scrim outside the panel and the page still sitting behind it, and a
+   * selection begun out there drags into the panel regardless of what the panel
+   * says about itself.
+   *
+   * On <html>, which is `MembersSection`'s own `data-member-modal` pattern one
+   * step over — that one stops the page scrolling away under the modal, this one
+   * stops it being selected. `styles/base.css` consumes both.
+   *
+   * Phase-scoped, and that is the part not to lose: the PROFILE view has to stay
+   * selectable, because its bio is prose somebody may want to copy.
+   */
+  useEffect(() => {
+    if (phase !== 'game') return
+    const root = document.documentElement
+    root.dataset.gameOpen = ''
+    return () => {
+      delete root.dataset.gameOpen
+    }
+  }, [phase])
+
+  /*
    * Put focus back on the panel whenever the two halves swap.
    *
    * Both swaps unmount the element that was focused — PLAY A GAME is inside the
@@ -258,15 +283,6 @@ export function MemberModal({ member, onClose }: MemberModalProps) {
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
-      /*
-        Published so `styles/features/members.css` can make the WHOLE panel
-        unselectable while the game is up — `MemberGame`'s own guard is on its
-        root, and the chrome band with the name and the ✕ sits outside it, so a
-        long press there started a selection that dragged straight into the game.
-        Scoped to the phase because the PROFILE must stay selectable: its bio is
-        prose somebody may well want to copy.
-      */
-      data-game-open={phase === 'game' ? 'true' : undefined}
       style={vars}
       /*
         Two widths. 342px is the PHONE value and it is DERIVED rather than

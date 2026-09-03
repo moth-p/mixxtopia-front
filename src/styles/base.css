@@ -77,6 +77,31 @@ html[data-member-modal] body {
   overflow-y: hidden;
 }
 
+/*
+ * `data-game-open` on <html> while the member modal is showing the catch-game,
+ * so a long press cannot start a text selection anywhere on the page.
+ *
+ * The document, not the game's own element, and that scope is the whole point:
+ * this was tried twice on smaller nets — the game's root, then the dialog root —
+ * and both left the scrim and the page behind the modal as handles. A long press
+ * lands wherever a thumb lands, and a selection begun outside drags in.
+ *
+ * `-webkit-touch-callout` is the half Tailwind does not emit and the half that
+ * matters on iOS: without it a long press over the canvas offers to save it as
+ * an image, which interrupts the run and is the wrong offer entirely.
+ *
+ * Phase-scoped by the effect that writes it — the PROFILE view keeps its
+ * selection, because its bio is prose somebody may want to copy. Assistive
+ * technology is unaffected: `user-select` governs pointer selection, not the
+ * accessibility tree.
+ */
+html[data-game-open],
+html[data-game-open] body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--surface-page);
