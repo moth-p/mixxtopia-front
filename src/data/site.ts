@@ -36,7 +36,7 @@ export const SITE = {
     ko: '© 2026 · All rights reserved.',
   } as Localized,
   footerNote: 'By TAIWAN NSWER @heli_ozoa',
-  version: 'v1.0.1',
+  version: 'v1.0.2',
 } as const
 
 /**
