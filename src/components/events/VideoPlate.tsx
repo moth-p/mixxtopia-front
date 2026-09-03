@@ -1,8 +1,8 @@
 import { GridLabel } from '@/components/ui/GridLabel'
-import { eventsPosterUrl, eventsVideoUrl } from '@/data/events'
+import { eventsPosterUrl, eventsVideoNarrowUrl, eventsVideoUrl } from '@/data/events'
 import { UI } from '@/data/ui'
 import { useReveal } from '@/hooks/useReveal'
-import { prefersReducedMotion } from '@/hooks/viewport'
+import { NARROW_MEDIA_QUERY, prefersReducedMotion } from '@/hooks/viewport'
 import { useT } from '@/i18n/resolve'
 import { accentVar } from '@/theme/accent'
 import type { EventsVideo } from '@/types'
@@ -38,7 +38,15 @@ interface VideoPlateProps {
  * pauses it, and coming back resumes. Nothing decodes video off screen.
  *
  * **It is muted, and that is not a style choice**: every browser blocks
- * autoplay with sound, so an unmuted video here would simply never start.
+ * autoplay with sound, so an unmuted video here would simply never start. Which
+ * is also why `public/video/narrow/` carries **no audio track at all** — the
+ * 1080p original still has its AAC stream, and that stream has never once been
+ * audible.
+ *
+ * **A phone gets a different encode.** 1280x720 at 3.1 Mbps (6.5 MB) rather
+ * than 1920x1080 at 8.9 (18.9), for a picture drawn about 390 CSS px wide. See
+ * the `narrow` read below for why that choice is made in JS where `PhotoPlate`
+ * makes its in markup.
  *
  * Nothing in a frame is focusable by design, and a `<video>` without `controls`
  * is not — the page's scroll owns the position, so there is nothing to operate.
@@ -48,6 +56,26 @@ export function VideoPlate({ video, fill = false, className = '', style }: Video
   const [broken, setBroken] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const { ref, revealed } = useReveal<HTMLDivElement>()
+
+  /*
+   * Which encode this device gets, decided ONCE.
+   *
+   * `PhotoPlate` expresses the same choice declaratively, with a `media` on a
+   * `<source>` inside a `<picture>`. That is not available here: `media` is only
+   * honoured when the source's parent is a `<picture>`, and browsers ignore it
+   * outright inside a `<video>`. So it is read in JS — the same call
+   * `SubmarineCanvas` makes for `PHONE_QUERY`, and for the same shape of reason.
+   *
+   * Read once rather than subscribed to, and that half is load-bearing: changing
+   * a `<video>`'s `src` tears down its buffer and starts the download again, so
+   * a resize that crossed the breakpoint mid-playback would restart the clip and
+   * throw away everything already fetched. A device does not cross 30rem in
+   * practice; a desktop window being dragged narrow is not worth that.
+   *
+   * The lazy initialiser keeps it to one `matchMedia` call for the life of the
+   * component rather than one per render.
+   */
+  const [narrow] = useState(() => window.matchMedia(NARROW_MEDIA_QUERY).matches)
 
   useEffect(() => {
     const element = videoRef.current
@@ -103,7 +131,7 @@ export function VideoPlate({ video, fill = false, className = '', style }: Video
       ) : (
         <video
           ref={videoRef}
-          src={eventsVideoUrl(video)}
+          src={narrow ? eventsVideoNarrowUrl(video) : eventsVideoUrl(video)}
           poster={video.poster ? eventsPosterUrl(video.poster) : undefined}
           aria-label={t(video.alt)}
           muted

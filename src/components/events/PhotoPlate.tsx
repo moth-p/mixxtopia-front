@@ -1,6 +1,7 @@
 import { GridLabel } from '@/components/ui/GridLabel'
-import { eventsPhotoUrl } from '@/data/events'
+import { eventsPhotoNarrowUrl, eventsPhotoUrl } from '@/data/events'
 import { UI } from '@/data/ui'
+import { NARROW_MEDIA_QUERY } from '@/hooks/viewport'
 import { useT } from '@/i18n/resolve'
 import { accentVar } from '@/theme/accent'
 import type { EventsPhoto } from '@/types'
@@ -40,6 +41,20 @@ interface PhotoPlateProps {
   plain?: boolean
 }
 
+/*
+ * Below `NARROW_MEDIA_QUERY` a phone gets `img/events/narrow/` instead of the
+ * full file. The string lives in `hooks/viewport.ts` beside the reel's, which is
+ * where these belong so a second copy cannot drift — and that file spells out
+ * why this one is 30rem while the other two are 48.
+ *
+ * At 390 the cover slide gets 800px across 390 CSS px, an effective DPR of 2.05
+ * against the 3 the panel could show; at 430 it is 1.86. That softening is the
+ * whole trade and it was made deliberately: a `srcset`/`sizes` pair would have
+ * multiplied by the real DPR, picked the 1600px file on exactly the device this
+ * exists for, and saved nothing at all. Only `<picture>` with a single candidate
+ * behind a `media` can overrule the device pixel ratio.
+ */
+
 /**
  * One photograph, with the fallback that lets the reel exist before the photos do.
  *
@@ -70,7 +85,20 @@ export function PhotoPlate({
   return (
     <div
       style={{ '--plate-accent': accentVar(photo.accent), ...style } as CSSProperties}
+      /*
+       * `plate-grounded` replaces a sibling selector that `<picture>` broke.
+       *
+       * `styles/features/events.css` used to scope the narrow `object-fit:
+       * contain` with `.plate-backdrop ~ .plate-photo` — keyed on the ground
+       * actually being there rather than on `[data-kind='cover']`, which is the
+       * right instinct and is preserved here. But the two images are no longer
+       * siblings: each now sits inside its own `<picture>`, so `~` matches
+       * nothing and the containment silently stopped applying. Moving the hook
+       * onto the container keeps it keyed on the same `backdrop` prop that
+       * renders the ground, so a future slide still opts in by passing the prop.
+       */
       className={`${fill ? 'absolute inset-0 size-full' : 'relative'}
+        ${backdrop ? 'plate-grounded' : ''}
         overflow-hidden bg-media ${className}`}
     >
       {!plain && <div className="absolute inset-0 grid-bg-dense" />}
@@ -89,31 +117,53 @@ export function PhotoPlate({
            * together, leaving the NO SIGNAL plate above rather than a blurred
            * ground with a label floating on it.
            *
-           * It comes first because it is a ground, and because
-           * `styles/features/events.css` selects the foreground as its
-           * later sibling.
+           * It comes first because it is a ground — DOM order is what puts the
+           * foreground over it, since both are `absolute inset-0` with no
+           * z-index between them. It used to be load-bearing for a second
+           * reason, that `styles/features/events.css` selected the foreground as
+           * its later SIBLING; that selector is gone (see `plate-grounded`
+           * above), so order now carries only the painting argument.
            */}
           {backdrop && (
+            <picture className="plate-picture">
+              <source media={NARROW_MEDIA_QUERY} srcSet={eventsPhotoNarrowUrl(photo)} />
+              <img
+                src={eventsPhotoUrl(photo)}
+                alt=""
+                aria-hidden
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                className="plate-backdrop absolute inset-0 size-full object-cover"
+              />
+            </picture>
+          )}
+
+          {/*
+            One `<source>` and no descriptor, which is what makes the cap a cap.
+            A `srcSet` of `800w, 1600w` would be multiplied by the device pixel
+            ratio and a DPR-3 phone would take the 1600 — see the note above the
+            component, and `NARROW_MEDIA_QUERY` in `hooks/viewport.ts`. The
+            `<img>` keeps the full file as its `src`, so a browser without
+            `<picture>` support, and every screen above the breakpoint, is
+            exactly where it was.
+
+            `onError` stays on the `<img>`: it fires for whichever candidate the
+            browser actually chose, so a missing narrow variant still flips to
+            NO SIGNAL rather than showing a broken glyph.
+          */}
+          <picture className="plate-picture">
+            <source media={NARROW_MEDIA_QUERY} srcSet={eventsPhotoNarrowUrl(photo)} />
             <img
               src={eventsPhotoUrl(photo)}
-              alt=""
-              aria-hidden
+              alt={t(photo.alt)}
               loading="lazy"
               decoding="async"
               draggable={false}
-              className="plate-backdrop absolute inset-0 size-full object-cover"
+              onError={() => setBroken(true)}
+              className="plate-photo absolute inset-0 size-full object-cover"
             />
-          )}
-
-          <img
-            src={eventsPhotoUrl(photo)}
-            alt={t(photo.alt)}
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            onError={() => setBroken(true)}
-            className="plate-photo absolute inset-0 size-full object-cover"
-          />
+          </picture>
         </>
       )}
     </div>

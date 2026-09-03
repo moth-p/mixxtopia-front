@@ -32,9 +32,13 @@ import type { EventsPhoto, EventsSlide, EventsVideo } from "@/types";
  * thing that made the layouts reviewable before there was anything to put in
  * them.
  *
- * Filenames are transcribed EXACTLY as they sit on disk, extension included:
- * GitHub Pages serves from a case-sensitive filesystem, so `slide-2-photo.JPG`
- * written as `.jpg` 404s in production while a local build looks fine.
+ * Filenames are transcribed EXACTLY as they sit on disk, extension included.
+ * That still matters — GitHub Pages serves from a case-sensitive filesystem, so
+ * a mistyped case 404s in production while a local build looks fine — but the
+ * one file it used to bite on is gone: `slide-2-photo.JPG` was the only
+ * uppercase extension here, and the WebP conversion made it
+ * `slide-2-photo.webp`. Every filename in this file is now lowercase. Keep it
+ * that way and the hazard stays theoretical.
  *
  * To add a slide: pick a `kind`, give it an `id`, a `tone`, and whatever
  * photographs and copy that layout takes. Nothing else needs touching — the
@@ -64,7 +68,7 @@ export const SLIDES: EventsSlide[] = [
     eaten: true,
     photo: {
       id: "slide-1",
-      file: "slide-1-photo.jpg",
+      file: "slide-1-photo.webp",
       alt: {
         en: "NMIXX, the opening photograph of the events reel",
         "zh-TW": "NMIXX，活動影像卷的開場照片",
@@ -89,13 +93,15 @@ export const SLIDES: EventsSlide[] = [
     tone: "page",
     eaten: true,
     /*
-     * `.JPG`, and the only file here that is. This is the one the header's
-     * case warning is about: written as `.jpg` it 404s on Pages, whose
-     * filesystem is case-sensitive, while a local build looks fine either way.
+     * This photograph used to be `slide-2-photo.JPG` — the only uppercase
+     * extension in the file, and the one the header's case warning was written
+     * for. The WebP conversion retired it. Nothing to be careful about here any
+     * more; the note survives only so the next person to read the header knows
+     * which file it meant.
      */
     photo: {
       id: "slide-2",
-      file: "slide-2-photo.JPG",
+      file: "slide-2-photo.webp",
       alt: {
         en: "NMIXX, the second photograph of the events reel",
         "zh-TW": "NMIXX，活動影像卷的第二張照片",
@@ -126,7 +132,7 @@ export const SLIDES: EventsSlide[] = [
      */
     backdrop: {
       id: "slide-3-bg",
-      file: "slide-3-bg-photo.jpg",
+      file: "slide-3-bg-photo.webp",
       alt: {
         en: "A member in a pale dress walking a white set through haze, a bowl of dried flowers in the foreground",
         "zh-TW": "一位成員身穿淺色洋裝，走過薄霧中的白色場景，前景放著一缽乾燥花",
@@ -157,7 +163,7 @@ export const SLIDES: EventsSlide[] = [
     layers: [
       {
         id: "slide-3-1",
-        file: "slide-3-photo-1.jpg",
+        file: "slide-3-photo-1.webp",
         alt: {
           en: "Two members in white against a deep blue ground, holding a glass flower between them",
           "zh-TW": "兩位成員身穿白衣站在深藍色背景前，一同捧著一朵玻璃花",
@@ -171,7 +177,7 @@ export const SLIDES: EventsSlide[] = [
       },
       {
         id: "slide-3-2",
-        file: "slide-3-photo-2.jpg",
+        file: "slide-3-photo-2.webp",
         alt: {
           en: "Two members against blue, one leaning over the other, a broken cake at the edge of the frame",
           "zh-TW": "兩位成員在藍色背景前，其中一位俯身靠向另一位，畫面邊緣有一塊碎掉的蛋糕",
@@ -185,7 +191,7 @@ export const SLIDES: EventsSlide[] = [
       },
       {
         id: "slide-3-3",
-        file: "slide-3-photo-3.jpg",
+        file: "slide-3-photo-3.webp",
         alt: {
           en: "A member kneeling on a blue floor beside a dark floral cake, broken glass scattered around her",
           "zh-TW": "一位成員跪在藍色地板上，身旁是一塊深色花卉蛋糕，四周散落著碎玻璃",
@@ -282,7 +288,7 @@ export const SLIDES: EventsSlide[] = [
     photos: [
       {
         id: "slide-5-2",
-        file: "slide-5-photo-2.jpg",
+        file: "slide-5-photo-2.webp",
         alt: {
           en: "An overhead detail of the members' shoes and socks on a blue floor",
           "zh-TW": "由上往下拍攝的細節，成員們的鞋子與襪子踩在藍色地板上",
@@ -292,7 +298,7 @@ export const SLIDES: EventsSlide[] = [
       },
       {
         id: "slide-5-1",
-        file: "slide-5-photo-1.jpg",
+        file: "slide-5-photo-1.webp",
         alt: {
           en: "All six members in black and white uniforms, posing together on a bright cyan backdrop",
           "zh-TW": "六位成員身穿黑白制服，在明亮的青色背景前一起擺出姿勢",
@@ -333,8 +339,56 @@ export const eventsPosterUrl = (file: string) =>
   `${import.meta.env.BASE_URL}img/events/${file}`;
 
 /**
+ * The phone-sized copy of the same photograph, in `img/events/narrow/`.
+ *
+ * Routed through `eventsPosterUrl` so there is still exactly one place that
+ * knows where these files live — the subdirectory is the only thing this adds.
+ *
+ * **The files in there are NOT all one width, and that is deliberate.** The
+ * directory means "the phone's copy"; how wide each file is was decided per
+ * photograph, from how wide that photograph is actually drawn at this width, and
+ * the app knows nothing about it. Full-bleed frames (the cover, the split, the
+ * layers backdrop, the duo) are 800px against a ~430px screen; the layers
+ * slide's three plates are 560px, because `styles/features/events.css` gives
+ * them `width: 62%` and 800 there would be three times what they can show.
+ *
+ * That split is invisible to this function on purpose. Sizing each file to its
+ * own use is a build step, recorded here rather than in a data field on every
+ * photograph, because it is a fact about the LAYOUT and would go stale in the
+ * data the moment a slide's composition changed. Re-derive it if the narrow
+ * rules move: the target is roughly twice the widest CSS width the photograph is
+ * ever drawn at below the breakpoint.
+ *
+ * Decoded, the set is 15.8 MB against the full set's 34.2 — see
+ * **The decoded-image budget** in CLAUDE.md for why that number is the one that
+ * matters and why the file sizes are not.
+ */
+export const eventsPhotoNarrowUrl = (photo: EventsPhoto) =>
+  eventsPosterUrl(`narrow/${photo.file}`);
+
+/**
  * And the video, which lives in `public/video/` rather than under `img/`.
  * Same `BASE_URL` rule and the same trap it avoids.
  */
 export const eventsVideoUrl = (video: EventsVideo) =>
   `${import.meta.env.BASE_URL}video/${video.file}`;
+
+/**
+ * The phone's copy of the clip, in `public/video/narrow/`.
+ *
+ * `img/events/narrow/`'s sibling, same filename, same reason: one 1920x1080
+ * source at 8.9 Mbps was 18.9 MB of download and a 1080p decoder for a picture
+ * drawn about 390 CSS px wide. This one is 1280x720 at 3.1 Mbps — **6.5 MB** —
+ * and it carries **no audio track at all**, which costs nothing because
+ * `VideoPlate` is muted by construction (every browser blocks autoplay with
+ * sound, so an unmuted clip here would simply never start).
+ *
+ * **Chosen in JS, not by markup, and that is forced.** The `media` attribute on
+ * a `<source>` is only honoured when the parent is a `<picture>`; inside a
+ * `<video>` browsers ignore it outright. So `PhotoPlate` can express this
+ * declaratively and `VideoPlate` cannot — see the `narrow` read there, and note
+ * it is taken ONCE, because swapping a playing `<video>`'s `src` restarts the
+ * download.
+ */
+export const eventsVideoNarrowUrl = (video: EventsVideo) =>
+  `${import.meta.env.BASE_URL}video/narrow/${video.file}`;

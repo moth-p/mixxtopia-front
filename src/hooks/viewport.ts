@@ -44,6 +44,30 @@ export function prefersReducedMotion(): boolean {
 export const STATIC_REEL_QUERY = "(width < 48rem)"
 
 /**
+ * A phone, for the purpose of serving it smaller media.
+ *
+ * **It DISAGREES with `STATIC_REEL_QUERY` above, and that is the point.** This
+ * file exists so a shared string cannot drift; it is not an argument that every
+ * width question has the same answer. Three of them now live in this codebase
+ * and all three mean different things:
+ *
+ *   48rem  STATIC_REEL_QUERY   "the reel is stacked rather than pinned"
+ *   48rem  PHONE_QUERY         "the GPU is likely memory-constrained"
+ *                              (SubmarineCanvas, deliberately not shared)
+ *   30rem  NARROW_MEDIA_QUERY  "send this device the small photograph"
+ *
+ * 30rem rather than 48: that breakpoint reaches to 767px, where a full-bleed
+ * frame is 767 CSS px wide and the 800px variant is barely 1x — visibly soft in
+ * a narrow desktop window. Every phone in portrait (390, 393, 414, 430) is
+ * inside 30rem, and a phone is what this is for.
+ *
+ * `PhotoPlate` hands it to a `<picture>`; `VideoPlate` has to read it in JS,
+ * because `media` on a `<source>` is only honoured inside a `<picture>` and is
+ * ignored outright by `<video>`.
+ */
+export const NARROW_MEDIA_QUERY = "(width <= 30rem)"
+
+/**
  * Where `element` sits in FLOW, which for a pinned sticky element is not what its
  * rect reports.
  *

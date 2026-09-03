@@ -417,6 +417,25 @@
 }
 
 /*
+ * The `<picture>` each plate image now sits in must generate no box of its own.
+ *
+ * `PhotoPlate` wraps both images so a phone can be served `img/events/narrow/`
+ * through a `media` source. `<picture>` is `display: inline` by default, and its
+ * only child here is absolutely positioned — so it would leave an empty inline
+ * box behind, which is harmless in a `fill` plate (fixed size) and is NOT in a
+ * plate whose height comes from its content: the stray line box adds a
+ * line-height to it. `display: contents` removes the box and leaves the
+ * `<img>` exactly where it was, still resolving `absolute` against the plate.
+ *
+ * It does not affect selectors, which is why `.plate-grounded` had to move to
+ * the container rather than relying on the old sibling combinator. See the
+ * narrow block below.
+ */
+.plate-picture {
+  display: contents;
+}
+
+/*
  * The copy's entry is not CSS any more.
  *
  * It used to be a staggered fall driven by `[data-active]`. Every block now
@@ -931,12 +950,22 @@
    * The scale on the backdrop is not a zoom for its own sake — see
    * `--plate-backdrop-scale` for why a blurred element has to overhang its box.
    *
-   * `.plate-backdrop ~ .plate-photo` is what scopes this, and the sibling is
-   * deliberate. Keyed on `[data-kind='cover']` it would be a second place to
-   * remember; keyed on the ground actually being there, only a plate that HAS one
-   * is contained. So the blanket 4:5 crop the other four layouts rely on is
-   * untouched, `VideoPlate` — which shares every selector above — is untouched,
-   * and a future slide opts in by passing the prop rather than by editing here.
+   * `.plate-grounded` is what scopes this, and it is keyed on the ground being
+   * there rather than on `[data-kind='cover']` — which would be a second place
+   * to remember. Only a plate that HAS a backdrop is contained, so the blanket
+   * 4:5 crop the other four layouts rely on is untouched, `VideoPlate` — which
+   * shares every selector above — is untouched, and a future slide opts in by
+   * passing the prop rather than by editing here.
+   *
+   * **It used to be `.plate-backdrop ~ .plate-photo`, and the sibling combinator
+   * is what broke.** Each image now sits inside its own `<picture>` so a phone
+   * can be served `img/events/narrow/`, and two images in two wrappers are not
+   * siblings — the rule matched nothing and the containment silently stopped.
+   * The class is set from the same `backdrop` prop that renders the ground, so
+   * the scoping means what it always meant; only the element carrying it moved.
+   * That is the general lesson `.game-stage > canvas` records from the other
+   * side: a selector that describes a DOM SHAPE is a claim about markup nobody
+   * is going to remember they made.
    */
   .plate-backdrop {
     display: block;
@@ -944,7 +973,7 @@
     transform: scale(var(--plate-backdrop-scale));
   }
 
-  .plate-backdrop ~ .plate-photo {
+  .plate-grounded .plate-photo {
     object-fit: contain;
   }
 
