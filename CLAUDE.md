@@ -444,6 +444,86 @@ Layering: `pages → sections → components → {data, theme, i18n, hooks, type
 
 ---
 
+## The decoded-image budget
+
+**A picture in `public/img/` costs `width x height x 4` bytes of memory the moment it is
+decoded, however small the file is and however small it is drawn.** That is the number this
+section is about, and it is invisible everywhere you would normally look: not in the bundle
+report, not in a Lighthouse score, not in `du`. Re-encoding to WebP or AVIF does not move it
+at all — only the pixel dimensions do.
+
+**It got the tab killed.** The site was reloading itself at random on iPhone Safari, on all
+three hosts. Nothing in this codebase reloads the page — there is no `location.reload`, no
+meta refresh, no service worker, no router, no `beforeunload` — so the reload was iOS Safari
+terminating the WebContent process under memory pressure and quietly re-loading the tab when
+the reader next touched it, which is exactly that symptom: random, silent, no error, no
+pattern. `public/img/` was shipping **218 MB** of decoded bitmaps to earn it, on top of a live
+WebGL context, a 5.6 MB / 323k-triangle model and an 18 MB 1080p video.
+
+The images were sized for nothing in particular. A **512x512 flag** drawn at `size-5` (20px).
+Six **1920x1920 game sprites** drawn at about 100. **2048px event photographs**, one of them
+behind a 55–70% veil. **1000px avatars** in a 250px card. They are now sized off where they
+are actually drawn — long edge ≈ 2x the largest CSS size the image ever renders at — which
+took the library to **67 MB**, and a walked page on a phone to **55.6 MB**.
+
+Three files are deliberately left alone, and it is worth knowing why before "finishing" the
+pass: `img/albums/*` is already 316–320px against a 180px card; `img/pixel-img/dophin.png` is
+`image-rendering: pixelated` art whose block grid divides cleanly by nothing useful, and it is
+1.2 MB decoded **once** because ten `<img>` share the one URL; and 39 of the 42
+`members-detail-btn` files were already under 472px.
+
+**`e2e/image-budget.spec.ts` is what stops it coming back**, and it is in Playwright rather
+than in `lint:*` because it needs a real layout — which images are mounted depends on the
+viewport, on `loading="lazy"` and on the reel's arrangement. It walks the page a screen at a
+time (a single jump to the bottom would skip past most of the lazy images and pass by measuring
+nothing), then asserts a total and a per-image cap. The per-image cap is the more useful half:
+a total creeps up honestly as a site grows, but one image over 8 MB decoded is always a file
+dropped in at camera resolution — and it names the offender, the way `lint:palette` does.
+
+**It sums over distinct SOURCES, not over elements**, and that is not a detail. `PhotoPlate`
+mounts each photograph twice when it carries a backdrop — a blurred ground and the picture over
+it, same URL — and the browser decodes that source once and shares it. Counting elements
+charges the cover slide 13 MB for the 6.5 MB it holds, and a budget that over-reports is a
+budget somebody eventually raises to shut it up.
+
+**Where the remaining bulk is, and the one lever left.** The event photographs are ~36 MB of
+the 55.6, and a single source file cannot serve both a 390px phone and a 1440px retina laptop.
+If the reloads ever come back, the next move is `srcset`/`sizes` on `PhotoPlate` with an 800px
+and a 1600px variant — not more renderer tuning. `PhotoPlate` is the only one of the six `<img>`
+call sites that would need it.
+
+**The renderer gives back what it can, but it was never the main term.** `SubmarineCanvas`
+drops `antialias` and caps DPR at 1.5 below `PHONE_QUERY`, and asks for `low-power`. That query
+is deliberately **not** `hooks/viewport.ts`'s `STATIC_REEL_QUERY`, which carries the same string
+today: that one means "the EVENTS reel is stacked rather than pinned" and is quoted in
+`styles/features/events.css` as well, while this one means "the device is likely
+memory-constrained". Two unrelated decisions that agree on a number are not one decision. It is
+read ONCE, at renderer creation, because the renderer is built once and never rebuilt.
+
+**And the canvas now survives losing its context**, which is a separate bug the same pressure
+causes. three's own `WebGLRenderer` already listens for the pair — it `preventDefault()`s the
+loss, which is what makes a restore possible at all, and re-initialises its GL state on restore
+— but it knows nothing about *our* render loop. While the context is lost `renderer.render()`
+is a no-op, so a loop left running consumes `needsRender` against a canvas that cannot draw, and
+then nothing sets it again: the restored context renders nothing until the reader happens to
+scroll, and the submarine simply stays blank. So the loop parks on loss and asks for a frame
+explicitly on restore. `requestRender` and not `markDirty` — a restore changes no layout, so
+there is nothing to re-measure and everything to redraw.
+
+**`src/diagnostics/crashTell.ts` is TEMPORARY and must be deleted**, along with its call in
+`main.tsx`, the readout above `SITE.version` in `VoyageSection`, and
+`e2e/crash-tell.spec.ts` — four things, and the spec is the one easiest to forget. It exists to turn the
+diagnosis above from an inference into an observation. `sessionStorage` is scoped to the tab and
+survives a WebContent kill; a normal reload, navigation or close runs `pagehide` first and a
+process kill runs nothing — so a beat still in storage on load means the last view was killed.
+A second marker that is never cleared separates "first view in this tab" from "previous view
+exited cleanly", or a first visit reports `clean`, which is not false but is not an observation
+either. `pageshow` re-arms the beat, or a bfcache restore would make the next load look like a
+crash. It publishes `data-prev-end` on `<html>` alongside the visible line, the way `data-eaten`
+and `data-voyage-depart` do.
+
+---
+
 ## Verification
 
 ```bash
@@ -464,6 +544,10 @@ the CSS while `TOKENS` still named them, and because three were read only by the
 fireworks and by the catcher's sprite-failure fallback, nothing looked wrong until a win
 screen played with half its bursts missing. The check greps one list against the other and
 names the offending token.
+
+**`e2e/image-budget.spec.ts` is the one spec that is not about behaviour.** It measures decoded
+bitmap memory, which nothing else on this list can see — see **The decoded-image budget** above
+for what it is guarding and why a `grep` cannot do it.
 
 `ci.yml` runs exactly these, cheapest first, on every pull request and every push to `main`;
 **`deploy-pages.yml` runs on every push to `main`, not only on `workflow_dispatch`** — so a
@@ -504,8 +588,9 @@ writes `0.3` inline stops testing the code the day someone tunes it.
 **Playwright runs two viewports, 1440x900 and 390x844, and that is not decoration.** The code
 genuinely branches at `48rem`: above it the reel is a pinned filmstrip, below it `useReel` does
 not run at all and the frames stack. Reel specs `test.skip` on the side that does not apply, and
-the phone gets its own spec asserting the static fallback. Six files: `boot`, `theme-lang`,
-`flight`, `reel`, `voyage`, `gotop`.
+the phone gets its own spec asserting the static fallback. Eight files: `boot`, `theme-lang`,
+`flight`, `reel`, `voyage`, `gotop`, `member-game`, `image-budget` — plus `crash-tell`, which
+is temporary and goes with the diagnostic it covers.
 
 **Assert what the page publishes, never pixels.** This site writes its work into attributes and
 custom properties on purpose — `data-theme`, `data-lang`, `data-voyage-depart`, `data-eaten`,
@@ -799,11 +884,30 @@ Nothing in `tokens/game.css` has a second declaration to tie with, so its positi
 place in that list is not load-bearing.
 
 **Every sprite carries a "Made with MakeBead" watermark**, in exactly the same place in all
-six: black text spanning **x 1796-1915, y 1907-1915**, against a tallest character that reaches
-y=1818. So the blit takes the source sub-rect `(0, 0, 1920, 1900)` — clear of the watermark by
-7px, clear of the art by 82px. Re-measure both if the art is ever redrawn; the failure mode is
-a smear of grey riding on the character's shoulder, which at that size reads as a rendering
-artefact rather than as text.
+six, so the blit takes a source sub-rect that leaves it behind: `(0, 0, 480, 475)` out of a
+480x480 file. `SPRITE_W` and `SPRITE_CROP_H` must always be the dimensions of the files ON
+DISK, because the crop is expressed in source pixels — resize a sprite without them and it is
+blitted from the wrong rectangle.
+
+**The art was 1920x1920 and came down by exactly 4, and both halves of that matter.** A
+1920-square RGBA bitmap costs **14.1 MB decoded** to draw a catcher about 100 CSS px wide
+(`CATCHER_W` is 0.2 of the stage) — see **The decoded-image budget** below for why that was
+worth fixing. The factor is 4 and not 3.75 because the art is ~40px blocks: at quarter scale
+every block is exactly 10px and every block boundary still lands on a pixel boundary, so an
+averaging resize reproduces the flat colours exactly. Any other factor smears the edges, which
+is the same hazard `image-rendering: pixelated` exists to head off on the voyage pod.
+
+The watermark was measured, not estimated, and was identical across all six files: black text
+spanning **x 1796-1915, y 1907-1915**, against a tallest character reaching y=1818. At quarter
+scale that is x 449-479, y 477-479 — still inside the five rows the crop drops, and still 20
+rows clear of the art. Verified after the resize by unfiltering the PNGs: alpha is 0 at every
+corner, the character reaches full opacity inside rows 0-474, and the only ink in rows 475-479
+is the watermark's. `e2e/image-budget.spec.ts` pins the 480x480 exactly rather than merely
+bounding it, because these two constants depend on it.
+
+Re-measure both if the art is ever redrawn or resized again; the failure mode is a smear of
+grey riding on the character's shoulder, which at that size reads as a rendering artefact
+rather than as text.
 
 **The directory is `game-charaters`, missing the `c`.** That is what is on disk, and it gets
 `dophin.png`'s treatment: `gameCharacterUrl()` says so in a comment, because "fixing" the
