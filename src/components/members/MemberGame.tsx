@@ -42,19 +42,37 @@ function loadP5() {
 }
 
 /**
- * The sprites are 1920x1920 and every one of them carries a "Made with MakeBead"
- * watermark in the bottom-right corner. Measured, not estimated, and identical
- * across all six files: black text spanning x 1796-1915, y 1907-1915. The tallest
- * character reaches y=1818.
+ * The sprites are 480x480 and every one of them carries a "Made with MakeBead"
+ * watermark in the bottom-right corner, so the blit takes the source sub-rect
+ * `(0, 0, 480, 475)` to leave it behind.
  *
- * So the blit takes the source sub-rect `(0, 0, 1920, 1900)`. That clears the
- * watermark on every file with 7px to spare and clips no character with 82px to
- * spare. Re-measure both numbers if the art is ever redrawn — the failure mode is
- * a smear of grey pixels riding on the character's shoulder, which at this size
- * reads as a rendering artefact rather than as text.
+ * These two must always be the pixel dimensions of the files ON DISK — the crop
+ * is expressed in source pixels, so a sprite resized without them is a sprite
+ * blitted from the wrong rectangle.
+ *
+ * **They were 1920 / 1900, and the art was 1920x1920.** A 1920-square RGBA
+ * bitmap costs 14.1 MB decoded to draw a catcher about 100 CSS px wide
+ * (`CATCHER_W` is 0.2 of the stage), and six of those plus the rest of the
+ * site's images were enough decoded memory to get the tab killed and silently
+ * reloaded by iOS Safari. The files came down by exactly 4, which is what keeps
+ * this honest: the art is ~40px blocks, so at quarter scale every block is
+ * exactly 10px and every block boundary still lands on a pixel boundary. Any
+ * other factor smears the edges of pixel art.
+ *
+ * The watermark was measured, not estimated, and was identical across all six
+ * files: black text spanning x 1796-1915, y 1907-1915, against a tallest
+ * character reaching y=1818. At quarter scale that is x 449-479, y 477-479 —
+ * still inside the five rows this crop drops, and still 20 rows clear of the
+ * art. Verified after the resize by unfiltering the PNGs: alpha is 0 at every
+ * corner, the character reaches full opacity inside rows 0-474, and the only
+ * ink in rows 475-479 is the watermark's.
+ *
+ * Re-measure both numbers if the art is ever redrawn or resized again — the
+ * failure mode is a smear of grey pixels riding on the character's shoulder,
+ * which at this size reads as a rendering artefact rather than as text.
  */
-const SPRITE_W = 1920
-const SPRITE_CROP_H = 1900
+const SPRITE_W = 480
+const SPRITE_CROP_H = 475
 
 /** Milliseconds per countdown beat: 3, 2, 1, GO. */
 const COUNT_STEP_MS = 800
