@@ -367,7 +367,15 @@ public/
   img/             albums/ · avatars/ · events/ · members-detail-btn/ ·
                    game-charaters/ (sic — the folder really is missing the `c`)
                    — all resolved through BASE_URL, never a leading slash
+    events/narrow/   the SAME eight photographs, sized for a phone. Same
+                     filenames, so one URL helper reaches both; see
+                     eventsPhotoNarrowUrl and NARROW_MEDIA in PhotoPlate
   models/          mechanical-submarine.glb — 3D assets live here, not in src/
+                   — packed with `gltfpack -cc`, so loading it REQUIRES
+                     three's MeshoptDecoder; see Deliberately absent
+  video/           slide-4-video.mp4 — 1920x1080 H.264
+    video/narrow/    the 1280x720 twin, same filename. Picked in JS, not by
+                     markup: `media` on a <source> is ignored inside <video>
 ```
 
 Layering: `pages → sections → components → {data, theme, i18n, hooks, types}`. Never upward.
@@ -458,19 +466,66 @@ meta refresh, no service worker, no router, no `beforeunload` — so the reload 
 terminating the WebContent process under memory pressure and quietly re-loading the tab when
 the reader next touched it, which is exactly that symptom: random, silent, no error, no
 pattern. `public/img/` was shipping **218 MB** of decoded bitmaps to earn it, on top of a live
-WebGL context, a 5.6 MB / 323k-triangle model and an 18 MB 1080p video.
+WebGL context, a 5.6 MB / 323k-triangle model and an 18.9 MB 1080p video. The model is
+0.72 MB now and the video is 6.5 MB on a phone; both are below.
 
 The images were sized for nothing in particular. A **512x512 flag** drawn at `size-5` (20px).
 Six **1920x1920 game sprites** drawn at about 100. **2048px event photographs**, one of them
 behind a 55–70% veil. **1000px avatars** in a 250px card. They are now sized off where they
 are actually drawn — long edge ≈ 2x the largest CSS size the image ever renders at — which
-took the library to **67 MB**, and a walked page on a phone to **55.6 MB**.
+took the library to **67 MB**. A walked page then went to **44.8 MB**, and to **26.4 MB** on a
+phone once `PhotoPlate` started serving the narrow variants below.
 
-Three files are deliberately left alone, and it is worth knowing why before "finishing" the
-pass: `img/albums/*` is already 316–320px against a 180px card; `img/pixel-img/dophin.png` is
-`image-rendering: pixelated` art whose block grid divides cleanly by nothing useful, and it is
-1.2 MB decoded **once** because ten `<img>` share the one URL; and 39 of the 42
-`members-detail-btn` files were already under 472px.
+**Those two numbers are measured, and this file used to carry a third that was not.** It said
+55.6 MB for a long time — about 11 MB above what the page actually loaded, even before the
+narrow variants existed — and `e2e/image-budget.spec.ts` repeated it in a comment while its
+budget was set from it. A stale baseline is worse than none: it makes the headroom look
+tighter than it is, so the guard reads as nearly-failing when it is nowhere near. Both budgets
+are now taken from the spec's own `decoded` annotation, which it prints on every run, and they
+are **per project** — 52 MB desktop, 32 MB phone — because the two viewports genuinely load
+different bytes now. Re-measure rather than nudge them.
+
+Two files are deliberately left alone, and it is worth knowing why before "finishing" the
+pass: `img/albums/*` is already 316–320px against a 180px card, and `img/pixel-img/dophin.png`
+is `image-rendering: pixelated` art and is 1.2 MB decoded **once**, because ten `<img>` share
+the one URL.
+
+**`members-detail-btn` used to be listed here as a third, and the reason it was is the most
+useful thing in this section.** The claim was "39 of the 42 were already under 472px" — and
+472 is a LONG EDGE, while `styles/features/members.css` draws every cut-out at
+`height: calc(--pop-size * --pop-scale)` with `width: auto`. **Width never binds anything.** So
+that exemption, and `memberPopUrl`'s own "~360px on the long edge" note, were both measured
+across the one axis the layout ignores.
+
+**A rule stated against the wrong axis is not a loose rule, it is an unfollowable one**, and
+the set drifted accordingly: source height against drawn height ran from **1.74x to 4.04x**
+across the 42, with the widest file in the whole folder (472x347) comfortably inside the
+"rule" and three tall ones well outside it. Nobody was being careless — the number they were
+given could not be applied. The same note also carried a hand-written "jiwoo's `3.png` is
+452px" that had been false since an earlier resize.
+
+They are now **2.5x the drawn HEIGHT** — `round(112 * 2.5 * popScale)`, so 280px unless the
+photograph has an override — and **WebP**: 16.94 MB decoded became 11.98, the worst member's
+seven-at-once peak went 3.92 -> 2.27 MB, and the folder went 4.99 MB -> 0.31 on disk. 2.5x
+rather than the 3x that note asked for, because 3x is DPR-3 sharp and would put decorative
+cut-outs on a finer budget than the full-screen event photographs, which serve their phone
+variant at about 2.05x. Decoration should not out-resolve the content it decorates.
+
+**The WebP half moved no memory at all and was never expected to** — a decoded bitmap is
+`width * height * 4` bytes whatever the container, which is this whole section's first
+sentence. It is a download saving, and it matters here only because `MemberPops` waits on
+`decode()` before it will animate, so a heavy file is a photo that answers the tap late. The
+game sprites and `dophin.png` stay PNG: the first are near-white figures where the alpha *is*
+the asset, the second is pixel art that has to stay lossless.
+
+**The dolphin's exemption was argued from a wrong measurement, and the number is worth
+knowing before anyone re-opens it.** This paragraph used to say its block grid "divides
+cleanly by nothing useful". Measured off the file rather than estimated — every common run
+length in the image is a multiple of 20 — it is **540x579 on a 20px grid, 27 blocks across**,
+so halving it to 270 would land every block boundary on a pixel boundary at 10px, exactly the
+property that made the game sprites safe to quarter. It is left alone anyway: 1.19 MB decoded
+once is not worth a re-export, and 540 is only ~2.4x the ~224px the largest `--voyage-size`
+draws. But the reason is now "not worth it", not "cannot be done cleanly".
 
 **`e2e/image-budget.spec.ts` is what stops it coming back**, and it is in Playwright rather
 than in `lint:*` because it needs a real layout — which images are mounted depends on the
@@ -480,17 +535,78 @@ nothing), then asserts a total and a per-image cap. The per-image cap is the mor
 a total creeps up honestly as a site grows, but one image over 8 MB decoded is always a file
 dropped in at camera resolution — and it names the offender, the way `lint:palette` does.
 
+**Its `document.images` sweep has a blind spot, and there are now two tests patching it.** That
+list only holds `<img>` ELEMENTS, so anything decoded through a bare `new Image()` or by a
+library is simply not in it — which is exactly how the game sprite stayed at 1920x1920 and
+14.1 MB while every other file was being resized. The sprite has its own check; so does
+`MemberPops`' warm loop, which fires seven cut-outs through `new Image()` a beat after the
+dialog opens and shows up nowhere else. **The pop check takes its file list off the NETWORK
+rather than copying `popsDir` out of `data/members.ts`** — a copied table keeps passing after
+someone adds an eighth photograph, and what the page actually fetches is the more honest
+question anyway. If anything else on this site ever decodes an image without mounting it, it
+needs a third.
+
+**The pop check asserts HEIGHT, not the long edge, and it briefly did the opposite.** Width is
+`auto` on these, so a long-edge cap is the unfollowable rule described above wearing a test's
+clothes — it would have called the folder's widest file an offender and waved three tall ones
+through. It caps height at 378, which is the rule at the largest `popScale` in the data rather
+than the per-file rule itself, because the spec takes its list off the network and so cannot
+know any one file's override. The per-file rule stays in `memberPopUrl`.
+
+Note the per-member total beside it is the weaker of the two assertions: the spec opens
+**Lily**, whose set is the lightest at 1.78 MB, so it passes with more margin than its budget
+suggests. The height cap is what every file has to satisfy whichever modal is opened.
+
 **It sums over distinct SOURCES, not over elements**, and that is not a detail. `PhotoPlate`
 mounts each photograph twice when it carries a backdrop — a blurred ground and the picture over
 it, same URL — and the browser decodes that source once and shares it. Counting elements
 charges the cover slide 13 MB for the 6.5 MB it holds, and a budget that over-reports is a
 budget somebody eventually raises to shut it up.
 
-**Where the remaining bulk is, and the one lever left.** The event photographs are ~36 MB of
-the 55.6, and a single source file cannot serve both a 390px phone and a 1440px retina laptop.
-If the reloads ever come back, the next move is `srcset`/`sizes` on `PhotoPlate` with an 800px
-and a 1600px variant — not more renderer tuning. `PhotoPlate` is the only one of the six `<img>`
-call sites that would need it.
+**Where the bulk was, and the lever that has now been pulled.** The event photographs were the
+largest remaining term by a distance — 34.2 MB decoded, about three quarters of the walked
+page — because a single source file cannot serve both a 390px phone and a 1440px retina laptop.
+`PhotoPlate` now serves `img/events/narrow/` below `NARROW_MEDIA`, which takes that set to
+**15.8 MB on a phone** and the transfer from 1.79 MB to 0.82. It is still the only one of the
+six `<img>` call sites that needs it.
+
+**It is `<picture>` with a `media` source, NOT `srcset`/`sizes`, and that is the whole reason
+it works.** This file used to name `srcset` as the next move, and `srcset` would have saved
+nothing on the device the change is for: `w` descriptors are multiplied by the DEVICE PIXEL
+RATIO, so a DPR-3 iPhone at 100vw computes 390 x 3 = 1170 and picks the 1600px candidate. The
+memory only comes back if the phone is *prevented* from asking for more, and a `<picture>`
+whose narrow `<source>` carries a single candidate with no descriptor is the only construction
+that overrules the ratio.
+
+**Which means the saving is paid for in sharpness, and the amount was chosen rather than
+stumbled into.** At 390 the cover slide renders 800px across 390 CSS px — an effective DPR of
+2.05 against the 3 the panel could show; at 430 it is 1.86. That is the trade, it applies to
+photographs that are a whole screen, and it should be looked at before it is tuned further.
+
+**The narrow files are not all one width, and the app does not know that.** The directory means
+"the phone's copy"; each file was sized from how wide that photograph is actually drawn below
+the breakpoint. Full-bleed frames are 800px; the layers slide's three plates are **560**,
+because `styles/features/events.css` gives them `width: 62%` — 242 CSS px at 390 — and 800
+there is three times what they can show. Sizing them per use rather than blanket-800 is worth
+5.4 MB of the 18.4, and it is a build step recorded in `eventsPhotoNarrowUrl`'s comment rather
+than a field on every photograph, because it is a fact about the LAYOUT and would go stale in
+the data the day a slide's composition changed.
+
+**`NARROW_MEDIA` is `30rem`, and it deliberately DISAGREES with `STATIC_REEL_QUERY`'s 48rem.**
+That is `PHONE_QUERY`'s argument with the numbers finally pulling apart instead of coinciding:
+48rem means "the reel is stacked", and it reaches to 767px, where a full-bleed frame is 767 CSS
+px wide and an 800px file is barely 1x — visibly soft in a narrow desktop window. 30rem means
+"a phone", and every phone in portrait (390, 393, 414, 430) is inside it. Three queries, three
+meanings, three constants.
+
+**Wrapping the images in `<picture>` broke a selector, and the breakage was silent.**
+`styles/features/events.css` scoped the narrow `object-fit: contain` with
+`.plate-backdrop ~ .plate-photo`; the two images now sit in separate `<picture>` elements and
+are no longer siblings, so the rule matched nothing. It is `.plate-grounded .plate-photo` now —
+a class on the plate root, set from the same `backdrop` prop that renders the ground, so the
+scoping means exactly what it always meant. `.plate-picture { display: contents }` goes with
+it: a `<picture>` is `display: inline`, and an inline box whose only child is absolutely
+positioned still contributes a line box to any plate whose height comes from its content.
 
 **The renderer gives back what it can, but it was never the main term.** `SubmarineCanvas`
 drops `antialias` and caps DPR at 1.5 below `PHONE_QUERY`, and asks for `low-power`. That query
@@ -510,17 +626,96 @@ scroll, and the submarine simply stays blank. So the loop parks on loss and asks
 explicitly on restore. `requestRender` and not `markDirty` — a restore changes no layout, so
 there is nothing to re-measure and everything to redraw.
 
-**`src/diagnostics/crashTell.ts` is TEMPORARY and must be deleted**, along with its call in
-`main.tsx`, the readout above `SITE.version` in `VoyageSection`, and
-`e2e/crash-tell.spec.ts` — four things, and the spec is the one easiest to forget. It exists to turn the
-diagnosis above from an inference into an observation. `sessionStorage` is scoped to the tab and
-survives a WebContent kill; a normal reload, navigation or close runs `pagehide` first and a
-process kill runs nothing — so a beat still in storage on load means the last view was killed.
-A second marker that is never cleared separates "first view in this tab" from "previous view
-exited cleanly", or a first visit reports `clean`, which is not false but is not an observation
-either. `pageshow` re-arms the beat, or a bfcache restore would make the next load look like a
-crash. It publishes `data-prev-end` on `<html>` alongside the visible line, the way `data-eaten`
-and `data-voyage-depart` do.
+## Format: WebP, and the two things that stayed behind
+
+`public/img` is WebP, apart from one file. It went **4.3 MB → 1.83 MB** on disk.
+
+**This moved ZERO decoded memory, and the distinction is the whole point of the section
+above.** A decoded bitmap costs `width x height x 4` whatever the container, so re-encoding
+changes the download and nothing else — the budgets in `e2e/image-budget.spec.ts` are
+unchanged at 44.8 MB desktop / 26.4 MB phone, and they were re-run afterwards to prove it.
+Do not credit this change for any of the headroom there; the resizing earned all of it. What
+it buys is first paint, and on the pop cut-outs specifically it buys the decode `MemberPops`
+waits on before it will animate.
+
+**`img/pixel-img/dophin.png` stays PNG, and it is the counter-example worth keeping.** It is
+**656 bytes** as a 2-bit indexed PNG and **2,770 as WebP — four times larger**. Four-colour
+pixel art is exactly what indexed PNG is for, and "convert everything to WebP" would have
+made this file worse while looking like progress. Measure before converting; the answer is
+not always the modern format.
+
+**The catch-game sprites are LOSSLESS WebP, and that is not caution — it is required twice
+over.** They are bead-style pixel art with hard block edges, and lossy compression softens
+those edges *in the file*, where `MemberGame`'s `noSmooth()` cannot undo it — the same
+hazard `image-rendering: pixelated` exists for on the dolphin. And `MemberGame` blits the
+sub-rect `(0, 0, 480, 475)` to leave the "Made with MakeBead" watermark behind: the
+watermark's only ink is in rows **476-478**, rows 464-474 are fully transparent, and rows
+**464-479 are a single 16x16 macroblock** under lossy WebP. Lossless removes the question
+instead of reasoning about whether the bleed would be visible. Verified: all six decode
+**bit-exact** against the PNGs they replaced, and rows 464-474 hold zero opaque pixels.
+
+The flags are lossless too, for the cheaper version of the same reason — flat graphics with
+hard edges, and at 2 KB each there is nothing to gain from lossy. Everything else (events,
+albums, avatars, the pop cut-outs) is `-q 82`, because photographs are what lossy is for.
+
+## The two assets that are not images
+
+Bitmaps were the biggest term but never the only one. The other two are the model and the
+video, and both were single files serving every device.
+
+**The GLB is packed with `gltfpack -cc`, and the packing is LOSSLESS in geometry.** It went
+**5.60 MB → 0.72 MB** on the wire and **5.55 MB → 2.78 MB** in GPU buffers, with
+`323,230` triangles and `161,745` vertices before and after — verified by parsing both files,
+not inferred from the tool's summary. The saving comes from format rather than from detail:
+`KHR_mesh_quantization` stores positions as `u16` instead of `f32` and indices as `u16`
+instead of `u32`, which is where the halved buffer comes from, and `EXT_meshopt_compression`
+does the rest on the wire. At `TARGET_SIZE = 2` and ~350 CSS px on screen, 16-bit precision
+across the bounding box is far below a pixel.
+
+**Simplification was measured and deliberately NOT taken.** `-si 0.5` gives 0.43 MB and
+1.39 MB of buffers, but it halves the triangles — a visible change to the hero asset, on a
+model with no `NORMAL` attribute, so `GLTFLoader` flat-shades it and every facet edge is a
+shading edge. That is a judgment call that wants a human eye on the result, and the
+compression above already collects most of the benefit without one. The numbers are in the
+plan file if it is ever revisited.
+
+**It costs one more import, and that import is not optional** — see the `three` entry under
+**Deliberately absent**. Drop `setMeshoptDecoder` and the model fails to load outright.
+
+**The video has a phone encode, and it had to be chosen in JS.** `public/video/narrow/` holds
+a 1280x720 / 3.1 Mbps / **6.2 MB** twin of the 1920x1080 / 8.9 Mbps / 18.1 MB original, for a
+picture drawn about 390 CSS px wide, and it carries **no audio track** — the 1080p file still
+has an AAC stream that has never once been audible, since `VideoPlate` is muted by
+construction.
+
+**`PhotoPlate` can express its choice in markup and `VideoPlate` cannot**, and that asymmetry
+is worth stating because it looks like an inconsistency. `media` on a `<source>` is only
+honoured when the parent is a `<picture>`; inside a `<video>` browsers ignore it outright. So
+the clip is picked with `matchMedia` — **read once**, because changing a playing `<video>`'s
+`src` tears down its buffer and restarts the download, so a window dragged across the
+breakpoint mid-playback would restart the clip.
+
+**There WAS a crash tell here, and it has been removed.** `src/diagnostics/crashTell.ts`, its
+call in `main.tsx`, the `LAST VIEW ::` readout above `SITE.version` in `VoyageSection` and
+`e2e/crash-tell.spec.ts` are all gone, along with the now-empty `src/diagnostics/`. It was
+always marked temporary; it existed to turn the diagnosis above from an inference into an
+observation, and the work it was watching is done.
+
+**How it worked, in case the reloads ever come back and it has to be rebuilt.**
+`sessionStorage` is scoped to the tab and survives a WebContent kill, so a beat written every
+two seconds is still there on the next load. A normal reload, navigation or close runs
+`pagehide` first and clears it; a process kill runs nothing at all — so **a beat still in
+storage on load means the last view was killed**. Three details made it trustworthy rather
+than merely suggestive, and all three are easy to leave out: a second marker that is never
+cleared separates "first view in this tab" from "previous view exited cleanly" (without it a
+first visit reports `clean`, which is not false but is not an observation either); `pageshow`
+re-arms the beat, or a bfcache restore reads as a crash on the following load; and every
+storage access is wrapped, because Safari throws on `sessionStorage` outright in Lockdown
+Mode. It published `data-prev-end` on `<html>` beside the visible line, the way `data-eaten`
+and `data-voyage-depart` do, so Playwright could assert it.
+
+It is in the git history if it is wanted again. Do not re-add it speculatively — a diagnostic
+nobody is currently reading is just a `setInterval` and a line of chrome on the page.
 
 ---
 
@@ -548,6 +743,12 @@ names the offending token.
 **`e2e/image-budget.spec.ts` is the one spec that is not about behaviour.** It measures decoded
 bitmap memory, which nothing else on this list can see — see **The decoded-image budget** above
 for what it is guarding and why a `grep` cannot do it.
+
+**`e2e/webgl.spec.ts` is its companion for the OTHER pool.** The image budget guards system
+memory; this one guards the GPU's, from both ends — the drawing buffer's ceiling on the way in,
+and the recovery from a lost context on the way out. The second half is not a performance test
+at all: a restore that never asks for a frame leaves a permanently blank canvas, which is a
+correctness bug wearing a rendering bug's clothes.
 
 `ci.yml` runs exactly these, cheapest first, on every pull request and every push to `main`;
 **`deploy-pages.yml` runs on every push to `main`, not only on `workflow_dispatch`** — so a
@@ -588,9 +789,31 @@ writes `0.3` inline stops testing the code the day someone tunes it.
 **Playwright runs two viewports, 1440x900 and 390x844, and that is not decoration.** The code
 genuinely branches at `48rem`: above it the reel is a pinned filmstrip, below it `useReel` does
 not run at all and the frames stack. Reel specs `test.skip` on the side that does not apply, and
-the phone gets its own spec asserting the static fallback. Eight files: `boot`, `theme-lang`,
-`flight`, `reel`, `voyage`, `gotop`, `member-game`, `image-budget` — plus `crash-tell`, which
-is temporary and goes with the diagnostic it covers.
+the phone gets its own spec asserting the static fallback. Nine files: `boot`, `theme-lang`,
+`flight`, `reel`, `voyage`, `gotop`, `member-game`, `image-budget`, `webgl`. (There was a
+tenth, `crash-tell`; it went with the diagnostic it covered — see **The decoded-image
+budget**.)
+
+**`e2e/webgl.spec.ts` is the only spec that overrides the projects' device pixel ratio, and
+that is what makes it a test rather than a tautology.** Both projects run at DPR 1, so
+`Math.min(devicePixelRatio, MAX_PIXEL_RATIO_PHONE, …)` is satisfied by the *ratio* — an
+assertion about the cap would pass against a renderer with no cap in it at all. It sets
+`deviceScaleFactor: 3`, which is what an iPhone reports, and then reads the ceiling back off
+the DOM as `canvas.width / canvas.clientWidth` rather than reaching for a renderer it cannot
+see. It pins `devicePixelRatio === 3` first, because if the emulation ever stops taking, every
+assertion after it passes vacuously — the trap `bootReady` documents from the other side.
+
+**Its other half counts DRAW CALLS, and it counts them from outside the page.** The obvious
+form is a counter in `SubmarineCanvas` published as an attribute, the way this suite asserts
+everything else — but that component must never re-render and should not grow instrumentation
+that exists only for a test, so the spec wraps the `WebGL*RenderingContext` prototypes in an
+`addInitScript` instead. Same measurement, one layer down, and nothing ships. It also emulates
+reduced motion for a reason beyond the short boot: that switches the idle spin and the loiter
+off, so a parked submarine settles to drawing *nothing* — and that quiescence is the whole
+reason the counter means "this restore rendered" rather than "the scene was animating anyway".
+The assertion that matters is the one taken with **no scroll, resize or pointer**: a restore
+changes no pose, so nothing would set `needsRender` on the reader's behalf. Drop either call in
+`onContextRestored` and the sub stays blank until someone happens to scroll.
 
 **Assert what the page publishes, never pixels.** This site writes its work into attributes and
 custom properties on purpose — `data-theme`, `data-lang`, `data-voyage-depart`, `data-eaten`,
@@ -612,7 +835,7 @@ Four things the suite learned the hard way, all of them worth keeping:
   reads `animation-duration` off a probe element and asserts `< 1ms`. Note Chrome serialises
   `0.01ms` as `1e-05s`, so parse it rather than string-comparing.
 - **The per-test timeout is 60s and workers are capped at 2.** Every page boots a WebGL scene
-  and downloads a 5.87 MB model. Every intermittent failure in this suite was
+  and downloads the model. Every intermittent failure in this suite was
   `Test timeout of 30000ms exceeded` under contention — never an assertion — so the budget
   was the bug. More workers buy contention, not throughput.
 
@@ -1003,6 +1226,23 @@ across, y 0..1 down, every size a fraction of the field's width. The stage is si
 `--footer-h` both hit — so a resize changes what the game looks like and nothing about how it
 plays, and the observer needs no handling beyond `resizeCanvas`.
 
+**The stage caps its pixel density at 1.5, and that is the site's SECOND renderer making the
+same decision as its first.** p5 defaults to `displayDensity()` — `window.devicePixelRatio`,
+with no ceiling — and a canvas's backing store costs `w x h x density^2 x 4` bytes. DPR 3 is
+ordinary on a phone, so the stage was allocating **nine times** its CSS area: ~8.7 MB at
+390x844, against ~2.2 MB now. That is charged on top of a live WebGL context, the page's
+resident images and whatever the video decoder is still holding, at the exact moment a reader
+is deep enough into the page to have opened a member — see **The decoded-image budget** above
+for what runs out.
+
+It is `MemberGame`'s own `MAX_PIXEL_RATIO` rather than a shared constant with
+`SubmarineCanvas`'s `MAX_PIXEL_RATIO_PHONE`, and that is `PHONE_QUERY`'s argument restated one
+file over: this one is about a 2D canvas's backing store on any device, that one is about GPU
+memory below a phone breakpoint, and two unrelated decisions that agree on a number are not one
+decision. It is applied **after** `createCanvas`, not before — p5's setter re-resizes the
+current canvas, so it needs one to exist. `e2e/webgl.spec.ts` pins the renderer's cap; nothing
+yet pins this one.
+
 **The panel has TWO height tokens, and they measure different things.** `--modal-h` (`64svh`
 phone / `80vh` from `sm:` up) is the profile's, taken as a **max**: a profile is content and
 should be as tall as it needs to be up to a cap, and that value was measured for the dossier
@@ -1339,7 +1579,8 @@ Firefox will not play a `.mov` at all and Chrome is inconsistent, so a QuickTime
 a video that works only on the machine it was tested on. Watch the size too — `public/` is
 copied verbatim into `dist`, and **GitHub rejects any file over 100 MB**, so an unconverted
 camera master fails the Pages push rather than merely being slow. The current frame came in at
-124 MB for 17 seconds and ships as 19 MB at 1920x1080.
+124 MB for 17 seconds and ships as 18.9 MB at 1920x1080, with a 6.5 MB 1280x720 twin in
+`public/video/narrow/` for phones - see **The decoded-image budget**.
 
 **Check a new clip for baked-in letterboxing before you ship it**, because nothing in the code
 can. The first version of this file was 1920x1204: a true 1920x1080 picture with a 62px black
@@ -1766,6 +2007,17 @@ label — `PhotoPlate` owns that for every layout. `public/img/events/` ships em
 what makes the reel reviewable before any photograph exists; it matters more with full-bleed
 slides, not less, since a missing cover is now a whole screen. The copy is lorem ipsum.
 
+**Every plate is a `<picture>`, and a phone gets a different file.** `PhotoPlate` serves
+`img/events/narrow/` below `NARROW_MEDIA` (30rem), which is worth 18.4 MB of decoded memory on
+the device that was killing the tab. Two things about it belong here rather than only in
+**The decoded-image budget**: it is `<picture>` + `media` and *not* `srcset`/`sizes`, because
+`w` descriptors are multiplied by the device pixel ratio and a DPR-3 phone would take the full
+file anyway; and adding the wrapper broke `.plate-backdrop ~ .plate-photo`, since the two
+images are no longer siblings — hence `.plate-grounded` on the plate root and
+`.plate-picture { display: contents }`. `onError` stays on the `<img>`, so it still fires for
+whichever candidate was actually chosen and a missing narrow variant still reads NO SIGNAL.
+`VideoPlate` shares every one of these selectors and is untouched: it has no second source.
+
 ---
 
 ## ALBUMS is eaten by EVENTS
@@ -1839,8 +2091,11 @@ dolphins stack in a straight line, which looks like the S was never written rath
 a browser gap. A number stamped from JS cannot fail that way.
 
 **`image-rendering: pixelated` is what makes the art survive the downscale**, and it is the
-only place on the site that needs it. The source is a 640px square of ~40px blocks drawn at
-around a tenth of that; the default `auto` resampling averages across the block edges and
+only place on the site that needs it. The source is **540x579 on a 20px block grid**, 27
+blocks across, drawn at `--voyage-size` — roughly a seventh of that. (This said "a 640px
+square of ~40px blocks" for a long time and both halves were stale; the grid above was
+measured off the file. The game sprites' own ~40px blocks, one section up, are a different
+asset and that number is still right.) The default `auto` resampling averages across the block edges and
 turns every hard edge into a two-tone smear, which reads as a blurry image rather than as a
 style. It is also why such a heavy downscale is safe *here* and nowhere else — the picture is
 a grid of flat blocks, so nearest-neighbour has real colours to pick from. Point-sampling a
@@ -1852,9 +2107,16 @@ the string without renaming the file and all ten dolphins become broken images. 
 `BASE_URL` like every other asset, so the Pages subpath does not 404 it.
 
 **Ten `<img>`s, one URL.** The browser fetches the file once and paints it ten times, so the
-pod costs a single request however long it gets. `width`/`height` carry the intrinsic 640
-square so each row reserves its box before the file lands, and the PNG's ground is genuinely
-transparent — there is no white plate to hide in dark mode.
+pod costs a single request however long it gets. `width`/`height` carry the intrinsic size so
+each row reserves its box before the file lands, and the PNG's ground is genuinely transparent
+(indexed, with index 0 in `tRNS`) — there is no white plate to hide in dark mode.
+
+**Those two attributes are `VOYAGE_IMAGE_W` / `VOYAGE_IMAGE_H`, and they used to be one
+constant.** `VOYAGE_IMAGE_SIZE = 640` fed both, left over from the art before it was resized —
+so all ten rows declared a 1:1 ratio for a 0.93:1 image and corrected themselves on load. Ten
+small shifts, in the section that is meant to be the calm sign-off, and invisible once the file
+is cached. Re-measure if the art is ever redrawn; the failure mode is that the page looks
+perfectly right except on the very first paint.
 
 **`overflow-x-clip`, never `overflow-x-hidden`.** Hiding one axis silently forces the other
 to `auto` — the trap `html, body` and the events rail both document. `clip` does not, and it
@@ -2036,7 +2298,7 @@ finally makes that claim true.
 
 ### The version stamp
 
-`SITE.version` (`v1.0.1`) sits centred at the very bottom of section 06, the last thing on the
+`SITE.version` (`v1.0.2`) sits centred at the very bottom of section 06, the last thing on the
 page before the footer's top rule. It is a HUD `GridLabel`, in the boot log's register beside
 `TOTAL UNITS`, and it is **not localized** — a release number reads the same in three languages.
 
@@ -2112,8 +2374,10 @@ actual consumers, so the canvas is safe where it sits.
 slide added in English can go silently missing in Korean. Here that is a compile error,
 because `Record<Lang, T>` has no optional members: **`npm run typecheck` is what proves every
 locale is complete.** It also keeps everything that is not copy — ids, filenames, dates,
-`accent` and `tone` slots — single-valued, so a load-bearing value like `slide-2-photo.JPG`'s
-case cannot drift between languages.
+`accent` and `tone` slots — single-valued, so a load-bearing filename cannot drift between
+languages. (The example this used to give was `slide-2-photo.JPG`'s uppercase extension; the
+WebP conversion retired that particular hazard, but the argument is about filenames in
+general and still stands.)
 
 Resolution is at the call site through `useT()`, `accentVar()`'s idiom one layer over:
 `{t(member.role)}`. `localize()` beside it is the pure, React-free form.
@@ -2330,6 +2594,15 @@ initial bundle.
 - `three` — the VISUAL section's 3D hero (`await import('three')`). `@types/three` is a dev
   dependency because `three@0.185` ships no type declarations of its own. Nothing around it —
   no `@react-three/fiber`, no `drei`.
+
+  **Three modules are pulled from it, not one, and the third is mandatory rather than
+  optional.** `three` itself, `addons/loaders/GLTFLoader.js`, and
+  `addons/libs/meshopt_decoder.module.js`. That last one exists because the GLB is packed
+  with `gltfpack -cc`: the file carries `EXT_meshopt_compression`, which GLTFLoader cannot
+  decode unaided, so **without `setMeshoptDecoder` the model does not load at all** and the
+  hero simply has no submarine in it. Asset and import move together in both directions.
+  It adds no npm dependency — it ships inside `three`, from the same `addons` tree the
+  loader comes from, and is dynamically imported for the same reason.
 - `gsap` — ScrambleTextPlugin, for the boot terminal's text decode. Loaded through the promise
   singleton in `components/ui/ScrambleText.tsx`, so all eight call sites share one fetch and one
   `registerPlugin`. Needs **≥ 3.13**, where the former Club plugins became free on public npm.
