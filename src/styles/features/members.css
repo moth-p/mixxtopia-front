@@ -66,14 +66,18 @@
 
   /*
    * The game's control buttons. 44px was the WCAG/Apple MINIMUM, which is a
-   * floor rather than a target, and it is genuinely tight for something played
-   * with a thumb. 56px is 27% more area and the row still fits the narrow panel
-   * with room: 56 + 12 + ~90 (PAUSE) + 12 + 56 against 342px less `px-4`.
+   * floor rather than a target, and genuinely tight for something played with a
+   * thumb; 56px was tried and still read small, so this is 64 — 31% more area
+   * again, and more than double the 44 it started at.
+   *
+   * The row fits the NARROWEST phone with room, which is the number that binds:
+   * at 360px the panel is 312 and its `px-4` leaves 280, against
+   * 64 + 12 + ~86 (RESUME, the wider label) + 12 + 64 = 238. 42px spare.
    *
    * It doubles as the control row's `min-height`, which is what stops the panel
    * jumping when the arrows are swapped for PLAY AGAIN / BACK.
    */
-  --game-control: 3.5rem;
+  --game-control: 4rem;
 
   /*
    * The `+1` / `-1` that floats up from a scoring event: how long it lives, and
@@ -132,25 +136,18 @@
  * which both interrupts the run and is the wrong offer entirely — there is
  * nothing here anybody wants to copy.
  *
- * **Two selectors, because the game does not own the whole panel.**
- * `[data-game-phase]` is `MemberGame`'s own root, which protects the stage, the
- * score and the controls. `[data-game-open]` is the DIALOG root, set only while
- * the game is up — the chrome band carrying the member's name and the ✕ is
- * rendered by `MemberModal` outside the game's root, so a long press there
- * started a selection that then dragged down into the game. Covering only the
- * inner element left the one strip above it as a handle for exactly the gesture
- * this is meant to stop.
- *
- * `[data-game-open]` is phase-scoped and must stay that way: the PROFILE view
- * has to remain selectable, since its bio is prose somebody may want to copy.
+ * `MemberGame` protecting its own root, kept even though `html[data-game-open]`
+ * in `styles/base.css` now covers the whole document while the game is up. That
+ * document-level lock is the one that actually stops a long press outside the
+ * panel; this one keeps the component self-contained, so it cannot be broken by
+ * whoever mounts it.
  *
  * It costs nothing in the game: the score, the countdown and WIN / LOSE are
  * readouts. Assistive technology is unaffected — `user-select` governs pointer
  * selection, not the accessibility tree, so the `aria-live` score still
  * announces.
  */
-[data-game-phase],
-[data-game-open] {
+[data-game-phase] {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
