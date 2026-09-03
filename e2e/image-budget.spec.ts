@@ -19,18 +19,39 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } })
  * the pixel dimensions do. That is precisely why it needs a test: there is no
  * other signal, and the failure is a browser killing the tab hours later.
  *
+ * That WebP line is no longer hypothetical: `public/img` has since been
+ * converted, 4.3 MB -> 1.83 MB on disk, and **the numbers this spec asserts did
+ * not move by a single byte**. Keep it that way. If a re-encode ever appears to
+ * change them, something was resized at the same time.
+ *
  * It lives in Playwright rather than in `lint:tokens` because it needs a real
  * layout — which images are mounted depends on the viewport, on `loading='lazy'`
  * and on the reel's arrangement. The `grep`-able invariants stay in `lint:*`.
  */
 
 /**
- * Decoded ceiling for everything mounted at once, in MB. Measured at 55.6.
+ * Decoded ceiling for everything mounted at once, in MB — one PER PROJECT, and
+ * that split is new.
  *
- * Headroom for a photograph or two, not for a camera-resolution drop-in — which
- * the per-image cap below catches on its own anyway.
+ * The two viewports used to load the same bytes, so one number covered both.
+ * They no longer do: `PhotoPlate` serves `img/events/narrow/` below
+ * `NARROW_MEDIA`, so the phone mounts 15.8 MB of photographs where the desktop
+ * mounts 34.2. A single cap sized for the desktop would leave the phone — the
+ * viewport whose browser actually kills the tab — around 25 MB of slack it could
+ * never use, which is a guard that cannot fail.
+ *
+ * Both measured off this spec's own `decoded` annotation rather than computed:
+ * **44.8 MB desktop, 26.4 MB phone**, across 24 distinct sources each. Roughly
+ * 15-20% headroom on top, which is a photograph or two and not a
+ * camera-resolution drop-in — the per-image cap below catches that anyway.
+ *
+ * The figure here said `55.6` for a long time and no longer matched anything;
+ * it was ~11 MB above what the page actually loaded even before the narrow
+ * variants landed. Re-measure rather than nudge this the next time it is wrong:
+ * the run prints the number.
  */
-const TOTAL_BUDGET_MB = 65
+const TOTAL_BUDGET_DESKTOP_MB = 52
+const TOTAL_BUDGET_PHONE_MB = 32
 
 /**
  * Decoded ceiling for any ONE image, in MB.
@@ -41,6 +62,36 @@ const TOTAL_BUDGET_MB = 65
  * is the whole reason `lint:palette` exists in the form it does.
  */
 const PER_IMAGE_BUDGET_MB = 8
+
+/**
+ * The member modal's pop-out cut-outs, which no `<img>` sweep can see — see the
+ * last test in this file for why the list is taken off the network.
+ *
+ * `POP_PHOTO_COUNT` mirrors `data/members.ts`. It is the one value here that is
+ * a copy rather than a measurement, and it is a cheap one: a seventh photograph
+ * added without updating it fails this spec loudly rather than quietly.
+ */
+const POP_PHOTO_COUNT = 7
+
+/**
+ * Ceiling on a cut-out's HEIGHT, which is the only axis that binds.
+ *
+ * `styles/features/members.css` draws every pop at
+ * `height: calc(--pop-size * --pop-scale)` with `width: auto`, so a photograph's
+ * width is whatever its aspect ratio makes it and a cap across it means nothing.
+ * This spec asserted the LONG EDGE at 480 for exactly one commit, which is the
+ * same mistake `memberPopUrl`'s note had been making for far longer — it let the
+ * widest file in the set (472x347, comfortably inside the rule) look like an
+ * offender while three genuinely tall ones sat outside it.
+ *
+ * `memberPopUrl` owns the real rule: `round(112 * 2.5 * popScale)`. This is a
+ * ceiling rather than that rule, because the list below is taken off the network
+ * and does not know each file's `popScale` — 378 is the rule at the largest
+ * override in the data (jiwoo's 1.35). It still catches the failure that costs
+ * megabytes, which is a camera-resolution file dropped into the folder.
+ */
+const POP_MAX_HEIGHT = 378
+const POP_SET_BUDGET_MB = 2.6
 
 const MB = 1024 * 1024
 
@@ -100,10 +151,11 @@ test.describe('decoded image budget', () => {
     page,
   }, info) => {
     // The phone is the viewport that matters here — it is the one whose browser
-    // kills the tab — but the desktop runs it too: the images are one set for
-    // both, so an oversized file dropped in is oversized in both projects, and a
-    // desktop-only regression would otherwise pass unseen until someone
-    // happened to run the phone project.
+    // kills the tab — but the desktop runs it too, and now for a sharper reason
+    // than before. The two no longer load the same bytes: `PhotoPlate` serves
+    // the narrow variants below `NARROW_MEDIA`, so the desktop is the only run
+    // that ever sees the full-size photographs at all. A camera-resolution file
+    // dropped into `img/events/` would be invisible to the phone project.
     await gotoBooted(page)
     await walkThePage(page)
 
@@ -127,12 +179,17 @@ test.describe('decoded image budget', () => {
       description: `${totalMb.toFixed(1)} MB across ${bySource.size} distinct sources`,
     })
 
+    const budget = isPhone(info.project.name)
+      ? TOTAL_BUDGET_PHONE_MB
+      : TOTAL_BUDGET_DESKTOP_MB
+
     expect(
       totalMb,
-      `Decoded bitmaps total ${totalMb.toFixed(1)} MB, over the ${TOTAL_BUDGET_MB} MB budget.\n` +
+      `Decoded bitmaps total ${totalMb.toFixed(1)} MB on ${info.project.name}, ` +
+        `over its ${budget} MB budget.\n` +
         `A bitmap costs width * height * 4 bytes however small the file is, so\n` +
         `re-encoding will not help — resize the source. Largest:\n${report(images)}`,
-    ).toBeLessThan(TOTAL_BUDGET_MB)
+    ).toBeLessThan(budget)
   })
 
   test('no single image is oversized for where it is drawn', async ({
@@ -166,7 +223,7 @@ test.describe('decoded image budget', () => {
     const size = await page.evaluate(async () => {
       const img = new Image()
       // Relative to baseURI, so this still resolves under the Pages subpath.
-      img.src = new URL('img/game-charaters/lily.png', document.baseURI).href
+      img.src = new URL('img/game-charaters/lily.webp', document.baseURI).href
       await img.decode()
       return { w: img.naturalWidth, h: img.naturalHeight }
     })
@@ -186,5 +243,108 @@ test.describe('decoded image budget', () => {
      * number, so it is worth pinning rather than bounding.
      */
     expect(size).toEqual({ w: 480, h: 480 })
+  })
+
+  /*
+   * The other blind spot in the sweep above, and it is the same shape as the
+   * sprite's: `document.images` can only see `<img>` elements, and `MemberPops`
+   * warms the whole set through bare `new Image()` calls (WARM_DELAY_MS after
+   * the dialog opens) so the decode gate has nothing left to wait for by the
+   * time a finger reaches the button. Seven files land, none of them mounted,
+   * all of them decoded — invisible to both tests above.
+   *
+   * The list is taken from the NETWORK rather than written out here. The
+   * alternative is copying `popsDir` and POP_PHOTO_COUNT out of
+   * `data/members.ts`, which would be a second copy of a table that already
+   * exists and would keep passing after someone added an eighth photograph. What
+   * the page actually fetches is also the more honest question: this is a test
+   * of the warm loop, not of the directory listing.
+   */
+  test('the member modal warms only its own cut-outs, at cut-out size', async ({
+    page,
+  }, info) => {
+    test.skip(
+      !isPhone(info.project.name),
+      'One check is enough; the files are shared between projects.',
+    )
+
+    const requested = new Set<string>()
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url())
+      if (pathname.includes('/img/members-detail-btn/')) requested.add(pathname)
+    })
+
+    await gotoBooted(page)
+    // `Lily` is a proper noun and so is not translated — the site opens in 繁中,
+    // and a locator keyed on any translated string would have to know that.
+    // Same call `member-game.spec.ts` makes.
+    await page.getByRole('button', { name: /Lily/ }).first().click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+
+    // Polled rather than slept: WARM_DELAY_MS is 900ms today, and a fixed wait
+    // here would silently become a race the day it is tuned.
+    await expect
+      .poll(() => requested.size, { timeout: 15_000 })
+      .toBe(POP_PHOTO_COUNT)
+
+    const pops = await page.evaluate(async (paths: string[]) => {
+      const out: { src: string; w: number; h: number }[] = []
+      for (const path of paths) {
+        const img = new Image()
+        // Against `baseURI`, so this still resolves under the Pages subpath.
+        img.src = new URL(path, document.baseURI).href
+        try {
+          await img.decode()
+        } catch {
+          continue
+        }
+        out.push({ src: path, w: img.naturalWidth, h: img.naturalHeight })
+      }
+      return out
+    }, [...requested])
+
+    expect(pops.length).toBe(POP_PHOTO_COUNT)
+
+    const totalMb = pops.reduce((sum, p) => sum + p.w * p.h * 4, 0) / MB
+    info.annotations.push({
+      type: 'pops',
+      description: `${totalMb.toFixed(2)} MB across ${pops.length} warmed cut-outs`,
+    })
+
+    /*
+     * Per-file, on HEIGHT and not on bytes, because height is the axis
+     * `--pop-size` actually pins — see POP_MAX_HEIGHT. A byte cap would let a
+     * very wide file through on the strength of being short, which is the same
+     * blind spot from the other direction.
+     */
+    const oversized = pops.filter((p) => p.h > POP_MAX_HEIGHT)
+    expect(
+      oversized,
+      `Taller than ${POP_MAX_HEIGHT}px:\n` +
+        oversized.map((p) => `  ${p.w}x${p.h}  ${p.src}`).join('\n') +
+        `\nThese are drawn at 2.5x --pop-size (7rem), so the rule is\n` +
+        `round(112 * 2.5 * popScale) — 280px unless the photograph has an\n` +
+        `override in data/members.ts. Width is \`auto\` and never binds.`,
+    ).toEqual([])
+
+    /*
+     * And the set as a whole, which is the number that reaches the memory pool.
+     * Seven cut-outs are decoded in one burst while a WebGL context is live and
+     * the page's own images are still resident. The worst member is jiwoo, at
+     * **2.27 MB** once every file is held to the height rule — it was 3.92 while
+     * the set was drifting between 1.74x and 4.04x. The budget leaves room for
+     * one more photograph, not for a re-shoot.
+     *
+     * `Lily` is the member this opens, and hers is the LIGHTEST set at 1.78 MB,
+     * so this passes with more margin than the name suggests. That is a known
+     * weakness of testing one member: the guard is really the per-file height
+     * cap above, which every file must satisfy whichever modal is opened.
+     */
+    expect(
+      totalMb,
+      `The warmed set decodes to ${totalMb.toFixed(2)} MB, over the ` +
+        `${POP_SET_BUDGET_MB} MB budget.\n` +
+        pops.map((p) => `  ${p.w}x${p.h}  ${p.src}`).join('\n'),
+    ).toBeLessThan(POP_SET_BUDGET_MB)
   })
 })
