@@ -107,7 +107,8 @@ Expected:
   `/mixxtopia-front/assets/`. This single check is what proves the `base` hazard is closed,
   and it is the exact inverse of what the Pages skill looks for.
 - `noindex, nofollow` present — **1**
-- model **200**, about 5.87 MB
+- model **200**, about **0.72 MB** (755,376 bytes) — it was 5.87 MB before the GLB
+  was packed with `gltfpack -cc`
 
 Then open the site and confirm the boot gate completes, the submarine flies on scroll, the
 album ring spins, the events reel dwells, GO launches the sub, and both themes survive a
@@ -149,7 +150,10 @@ npm run build                                       # leave dist/ at the local d
   which is the same reasoning that gives Pages no `404.html`. A catch-all rewrite would turn
   genuine 404s into a silently blank page.
 - **Cache headers cover `/assets/*` and `/models/*`.** Both are content-hashed or immutable,
-  and the model is 5.87 MB — without the header it is refetched on every cold load.
+  and the model is 0.72 MB — without the header it is refetched on every cold load.
+  (It was 5.87 MB before `gltfpack -cc`; the header mattered more then and still
+  earns its place, since `/assets/*` is the larger share now.)
 - `public/` is copied verbatim into `dist`, so everything in it ships to both hosts. The
-  events video is ~19 MB; GitHub's 100 MB per-file limit is what governs it, and that is
+  events video is ~18 MB, plus a ~6 MB 720p variant under `video/narrow/`; GitHub's
+  100 MB per-file limit is what governs them, and that is
   documented in `CLAUDE.md` rather than here.

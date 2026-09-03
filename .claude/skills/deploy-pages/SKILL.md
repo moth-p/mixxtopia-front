@@ -105,7 +105,9 @@ Expected:
 - index **200**
 - the script tag pointing at a hashed file under **`/mixxtopia-front/assets/`** — never
   `/src/main.tsx`, and never a bare `/assets/`
-- model **200**, about 5.87 MB
+- model **200**, about **0.72 MB** (755,376 bytes). It was 5.87 MB until the GLB was
+  packed with `gltfpack -cc`; the size is a useful tell that the deploy is the
+  current build rather than a cached older one.
 
 Those three are exactly what failed on the original setup, so they are the real proof.
 
