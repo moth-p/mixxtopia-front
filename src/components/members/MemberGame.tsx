@@ -74,6 +74,31 @@ function loadP5() {
 const SPRITE_W = 480
 const SPRITE_CROP_H = 475
 
+/**
+ * Device pixel ratio ceiling for the stage's backing store.
+ *
+ * The same decision `SubmarineCanvas`'s MAX_PIXEL_RATIO_PHONE makes, and it has
+ * to be made twice because this is the site's OTHER renderer: p5 defaults to
+ * `displayDensity()`, i.e. `window.devicePixelRatio` with no cap at all, and a
+ * canvas costs `w * h * density^2 * 4` bytes of backing store. DPR 3 is
+ * ordinary on a phone, so the stage was allocating NINE times its CSS area —
+ * ~8.7 MB at 390x844, against ~2.2 MB here.
+ *
+ * That is charged on top of a live WebGL context, the page's resident images
+ * and whatever the video decoder is still holding, at the exact moment a reader
+ * is deep enough into the page to have opened a member. iOS Safari kills the
+ * whole tab when it runs short — see **The decoded-image budget** in CLAUDE.md
+ * — so the second renderer gives back what the first one already does.
+ *
+ * Not shared with that constant, deliberately: this one is about a 2D canvas's
+ * backing store on any device, and that one is about GPU memory below a phone
+ * breakpoint. They agree on a number today and are not one decision.
+ *
+ * Applied AFTER `createCanvas`, not before: p5's setter re-resizes the current
+ * canvas, so it needs one to exist.
+ */
+const MAX_PIXEL_RATIO = 1.5
+
 /** Milliseconds per countdown beat: 3, 2, 1, GO. */
 const COUNT_STEP_MS = 800
 
@@ -514,6 +539,7 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
           p.setup = async () => {
             const box = host.getBoundingClientRect()
             p.createCanvas(Math.max(1, box.width), Math.max(1, box.height))
+            p.pixelDensity(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO))
 
             /*
              * Every glyph this member can drop, rasterised before the first
