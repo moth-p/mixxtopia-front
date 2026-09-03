@@ -83,6 +83,15 @@ function MemberPop({ member, pop, onRetire }: {
 }
 
 /**
+ * How long the dialog gets to itself before the pop photographs are warmed.
+ *
+ * Long enough to clear the rise-in and the first frames behind it, short enough
+ * that a reader who goes straight for the button still finds them ready — the
+ * header and the bio are above it and take longer than this to read.
+ */
+const WARM_DELAY_MS = 900
+
+/**
  * The "Click Me!" button under the detail modal, and the photographs it throws.
  *
  * Each click pops one of the member's seven photos up over the panel, where it
@@ -111,22 +120,32 @@ export function MemberPops({ member, lead }: { member: Member; lead?: ReactNode 
   const { pops, pop, retire, full } = useMemberPops()
 
   /*
-    Warm the whole set the moment the dialog opens, so the decode gate above
+    Warm the whole set shortly after the dialog opens, so the decode gate above
     usually has nothing left to wait for by the time a finger reaches the button
     — the reader spends a beat on the header and the bio first. Without this the
     gate would still be correct, but the first tap on each photo would answer
     late instead of instantly.
 
-    There is no cleanup to write, and that is the point rather than an omission:
-    the only lasting effect of these requests is a warm HTTP cache, which is
-    exactly what should survive the dialog closing and reopening. Cancelling
-    them by clearing `src` is the usual trick and it would throw away the work
-    for no benefit.
+    The DELAY is the newer half, and it is about what else is happening in that
+    first second. Seven decodes used to start on the same frame as the dialog's
+    rise-in, while the WebGL scene is still drawing behind it and, on a phone,
+    while whatever the reader scrolled past is still resident. Held back a beat
+    they land on an idle page instead. `setTimeout` rather than
+    `requestIdleCallback`, which Safari still does not ship — and Safari is the
+    browser this was slowing down.
+
+    The timer IS cleaned up, but the requests deliberately are not: the only
+    lasting effect of them is a warm HTTP cache, which is exactly what should
+    survive the dialog closing and reopening. Cancelling those by clearing `src`
+    is the usual trick and it would throw away the work for no benefit.
   */
   useEffect(() => {
-    for (let i = 0; i < POP_PHOTO_COUNT; i += 1) {
-      new Image().src = memberPopUrl(member, i)
-    }
+    const timer = window.setTimeout(() => {
+      for (let i = 0; i < POP_PHOTO_COUNT; i += 1) {
+        new Image().src = memberPopUrl(member, i)
+      }
+    }, WARM_DELAY_MS)
+    return () => window.clearTimeout(timer)
   }, [member])
 
   return (

@@ -62,6 +62,22 @@ const FRAMING_MARGIN = 1
 const MAX_BUFFER_PX = 2048
 
 /**
+ * Phone-class, for the two places this scene spends GPU memory it can give back.
+ *
+ * Deliberately NOT `hooks/viewport.ts`'s `STATIC_REEL_QUERY`, which happens to
+ * carry the same string today: that one means "the EVENTS reel is stacked rather
+ * than pinned", and it is quoted in `styles/features/events.css` as well. This
+ * one means "the device is likely memory-constrained". Two unrelated decisions
+ * that agree on a number are not one decision, and sharing the constant would
+ * mean a future change to the reel's breakpoint silently re-tuned the renderer.
+ */
+const PHONE_QUERY = '(width < 48rem)'
+
+/** Device pixel ratio ceiling. Phones get less: see MAX_PIXEL_RATIO_PHONE's use. */
+const MAX_PIXEL_RATIO = 2
+const MAX_PIXEL_RATIO_PHONE = 1.5
+
+/**
  * Flip to -1 if the submarine flies tail-first.
  *
  * The nose *axis* is derived — it is the model's longest bounding-box axis —
@@ -293,7 +309,31 @@ export function SubmarineCanvas() {
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
       if (cancelled) return
 
-      const renderer = new THREE_NS.WebGLRenderer({ antialias: true, alpha: true })
+      /*
+       * `antialias` is off on a phone, and that is a memory decision rather than
+       * a quality one: MSAA allocates a multisampled buffer alongside the
+       * ordinary one, and this canvas is already drawing at up to DPR 1.5 there,
+       * where the difference on a hull this small is very hard to see. iOS
+       * Safari kills the whole tab when it runs short — see the note on
+       * MemberGame's SPRITE_W — so anything the scene can hand back, it does.
+       *
+       * The query is read ONCE, here, and never re-read. The renderer is built
+       * exactly once and never rebuilt (a re-render would tear the context
+       * down, which is the whole reason this component sits outside MainGate),
+       * so there is nothing a later match could be applied to. A device does not
+       * cross this breakpoint without a resize, and a resize does not rebuild
+       * the context.
+       *
+       * `low-power` asks a dual-GPU machine for the integrated chip. One
+       * submarine at a few hundred pixels does not need the discrete one, and on
+       * a laptop it is the difference between the fans coming on and not.
+       */
+      const phone = window.matchMedia(PHONE_QUERY).matches
+      const renderer = new THREE_NS.WebGLRenderer({
+        antialias: !phone,
+        alpha: true,
+        powerPreference: 'low-power',
+      })
       renderer.setClearAlpha(0)
       renderer.outputColorSpace = THREE_NS.SRGBColorSpace
       renderer.toneMapping = THREE_NS.ACESFilmicToneMapping
@@ -428,7 +468,14 @@ export function SubmarineCanvas() {
       const resize = () => {
         const { clientWidth, clientHeight } = host
         if (clientWidth === 0 || clientHeight === 0) return
-        const ratio = Math.min(window.devicePixelRatio, 2, MAX_BUFFER_PX / clientWidth)
+        // Three ceilings, and the phone one is the reason this is not just a
+        // constant: DPR 3 is common on a phone, and every step of it costs the
+        // square in buffer bytes. 1.5 against 3 is a quarter of the memory.
+        const ratio = Math.min(
+          window.devicePixelRatio,
+          phone ? MAX_PIXEL_RATIO_PHONE : MAX_PIXEL_RATIO,
+          MAX_BUFFER_PX / clientWidth,
+        )
         renderer.setPixelRatio(ratio)
         renderer.setSize(clientWidth, clientHeight, false)
         camera.aspect = clientWidth / clientHeight
@@ -798,6 +845,41 @@ export function SubmarineCanvas() {
         play()
       }
 
+      /*
+       * The context can be taken away and given back, and the loop has to be
+       * told both times.
+       *
+       * three's own WebGLRenderer already listens for this pair: it calls
+       * `preventDefault()` on loss (which is the thing that makes a restore
+       * possible at all) and re-initialises its GL state on restore. What it
+       * knows nothing about is THIS loop. While the context is lost
+       * `renderer.render()` is a no-op, so a loop left running would keep
+       * consuming `needsRender` against a canvas that cannot draw — and then
+       * nothing would set it again, so the restored context would render
+       * nothing until the reader happened to scroll. The submarine simply stays
+       * blank, which reads as a broken model rather than as a lost context.
+       *
+       * So: park the loop while there is nothing to draw to, and on the way back
+       * ask for a frame explicitly rather than waiting for one to be asked for.
+       * `requestRender` and not `markDirty`: a restore changes no layout, so
+       * there is nothing to re-measure, but there is definitely something to
+       * redraw.
+       *
+       * This matters most on exactly the device this whole change is about — a
+       * browser reclaiming GPU memory is what causes a context loss in the first
+       * place, so the page that survives the squeeze must not be left holding a
+       * blank canvas as its reward.
+       */
+      const onContextLost = () => {
+        pause()
+      }
+      const onContextRestored = () => {
+        requestRender()
+        play()
+      }
+      renderer.domElement.addEventListener('webglcontextlost', onContextLost)
+      renderer.domElement.addEventListener('webglcontextrestored', onContextRestored)
+
       applyMeasure()
       resize()
 
@@ -976,7 +1058,7 @@ export function SubmarineCanvas() {
         cancelAnimationFrame(frameId)
         resizeObserver.disconnect()
         loadingObserver.disconnect()
-      departObserver.disconnect()
+        departObserver.disconnect()
         bodyObserver.disconnect()
         motionQuery.removeEventListener('change', onMotionChange)
         window.removeEventListener('scroll', onScroll)
@@ -987,6 +1069,11 @@ export function SubmarineCanvas() {
         layer.removeEventListener('pointerup', onPointerEnd)
         layer.removeEventListener('pointercancel', onPointerEnd)
         layer.removeEventListener('lostpointercapture', onPointerEnd)
+        renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
+        renderer.domElement.removeEventListener(
+          'webglcontextrestored',
+          onContextRestored,
+        )
         lightsRef.current = null
         renderFrameRef.current = null
 
