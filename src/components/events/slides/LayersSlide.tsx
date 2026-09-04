@@ -71,12 +71,19 @@ export function LayersSlide({ backdrop, layers, copy }: LayersSlideProps) {
             elements happen to sit before them in the slide.
           */
           data-layer={index}
+          /*
+            Coordinates and depth, stamped. The placement itself is in
+            `features/events.css` and is WIDE-ONLY — as inline declarations
+            these outranked the phone rules that are supposed to replace them,
+            so the stacked composition never actually ran. That file has the
+            measurements.
+          */
           style={
             {
               '--depth': layer.depth,
-              left: layer.x,
-              top: layer.y,
-              width: layer.w,
+              '--layer-x': layer.x,
+              '--layer-y': layer.y,
+              '--layer-w': layer.w,
             } as CSSProperties
           }
         >

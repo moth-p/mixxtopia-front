@@ -2,9 +2,11 @@
  * Section 06's art: a pixel dolphin, cloned down the page.
  *
  * Built from `BASE_URL` rather than a hard-coded leading slash, like every other
- * asset helper here — production is served from `/mixxtopia-front/`, where a
- * leading slash resolves against the domain root and 404s. A local build looks
- * fine either way, so this only bites once it is live.
+ * asset helper here. That mattered absolutely while the site was also served
+ * from the `/mixxtopia-front/` subpath on GitHub Pages; that host is retired and
+ * `base` is now a hard-coded '/', so it resolves to the same string a leading
+ * slash would. It stays because it costs nothing and it is what keeps a subpath
+ * host reachable again without touching every asset URL.
  *
  * NOTE THE SPELLING. The file on disk is `dophin.png`, missing the `l`. It is
  * the filename, not a typo in this line: "correct" it here without renaming the

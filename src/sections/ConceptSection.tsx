@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { GridLabel } from "@/components/ui/GridLabel";
 import { Reveal, RevealGroup, type RevealDelay } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -144,7 +144,7 @@ function MixxDiagram() {
       aria-hidden="true"
     >
       {/* The submarine's landing pad — see `flight/anchors.ts`. */}
-      <div id={FLIGHT_DOCK_ID} className="relative size-80">
+      <div id={FLIGHT_DOCK_ID} className="mixx-orbit relative size-80">
         <div className="absolute inset-0 animate-rotate-slow rounded-full border border-line" />
         <div className="absolute inset-8 rounded-full border border-dashed border-line-soft" />
         <div className="absolute inset-16 animate-rotate-inner border border-line" />
@@ -161,12 +161,21 @@ function MixxDiagram() {
         <div className="absolute inset-x-0 top-1/2 -mt-px h-px bg-linear-to-r from-transparent via-line-soft to-transparent" />
         <div className="absolute inset-y-0 left-1/2 -ml-px w-px bg-linear-to-b from-transparent via-line-soft to-transparent" />
 
+        {/*
+          The angle is stamped and the RADIUS is not: which of the four this is
+          is per-dot data CSS cannot know, while how far out the ring sits is a
+          design value and lives in `features/concept.css` on `.mixx-orbit`
+          above. The whole transform used to be written here, carrying a bare
+          `-148px` — correct only for this element's fixed `size-80`, and
+          invisible to every check the project has, since nothing greps a `.tsx`
+          for geometry.
+        */}
         {[0, 90, 180, 270].map((deg) => (
           <div
             key={deg}
-            className="absolute top-1/2 left-1/2 -mt-1 -ml-1 size-2 rounded-full bg-brand
+            className="orbit-dot absolute top-1/2 left-1/2 -mt-1 -ml-1 size-2 rounded-full bg-brand
               shadow-[0_0_6px_var(--brand)]"
-            style={{ transform: `rotate(${deg}deg) translateY(-148px)` }}
+            style={{ "--orbit-deg": `${deg}deg` } as CSSProperties}
           />
         ))}
       </div>

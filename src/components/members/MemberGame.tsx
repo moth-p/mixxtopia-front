@@ -1,5 +1,6 @@
 import { Icon } from '@iconify/react/offline'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import {
   CATCHER_W,
   CATCH_LINE,
@@ -280,11 +281,14 @@ interface Painter {
  * rectangles and the sprite table needed two renderers; with Iconify glyphs the
  * DOM renders one natively and the whole adapter went with it.
  *
- * The colour is `var(--game-*)` built from the item's palette SLOT, which the
- * body's `currentColor` then picks up. So the chip needs no `getComputedStyle`,
- * follows the token live, and spells no colour — where the canvas half has to be
- * handed a resolved value. Two routes to one token, and only one of them was
- * ever forced.
+ * The chip is handed the item's palette SLOT as `--chip-ink`; `.game-chip`
+ * turns that into a `color` and the body's `currentColor` picks it up. So the
+ * chip needs no `getComputedStyle`, follows the token live, and spells no
+ * colour — where the canvas half has to be handed a resolved value. Two routes
+ * to one token, and only one of them was ever forced.
+ *
+ * The `color` declaration itself lives in `features/members.css`, not here: the
+ * `style` prop stamps a custom property and never a CSS property.
  */
 function ItemChip({ kind }: { kind: ItemKind }) {
   return (
@@ -292,7 +296,7 @@ function ItemChip({ kind }: { kind: ItemKind }) {
       icon={GAME_ICONS[kind]}
       aria-hidden="true"
       className="game-chip"
-      style={{ color: `var(--game-${ITEM_COLOUR[kind]})` }}
+      style={{ '--chip-ink': `var(--game-${ITEM_COLOUR[kind]})` } as CSSProperties}
     />
   )
 }
@@ -878,7 +882,14 @@ export function MemberGame({ member, onBack }: MemberGameProps) {
             key={floater.key}
             aria-hidden="true"
             onAnimationEnd={() => retireFloater(floater.key)}
-            style={{ left: `${floater.x * 100}%`, top: `${floater.y * 100}%` }}
+            /*
+              The world's normalised units, stamped raw. `score-float` does the
+              `* 100%`, so nothing here converts through pixels — and they are
+              `--score-*` because `useLayerFloat` already owns `--float-y`.
+            */
+            style={
+              { '--score-x': floater.x, '--score-y': floater.y } as CSSProperties
+            }
             className={`score-float ${
               floater.delta > 0 ? 'text-(--game-green)' : 'text-(--game-red)'
             }`}

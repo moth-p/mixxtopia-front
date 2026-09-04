@@ -321,10 +321,18 @@ export const SLIDES: EventsSlide[] = [
 ];
 
 /**
- * Built from `BASE_URL` rather than a hard-coded leading slash, so the photos
- * still resolve when the site is served from the `/mixxtopia-front/` subpath on
- * GitHub Pages. The same trap `albumCoverUrl` and `MODEL_URL` document — it
- * only shows in production, so a local build looks fine either way.
+ * Built from `BASE_URL` rather than a hard-coded leading slash.
+ *
+ * That was load-bearing while the site was also served from the
+ * `/mixxtopia-front/` subpath on GitHub Pages, where a leading slash resolves
+ * against the domain root and 404s — a trap that only ever showed in
+ * production, so a local build looked fine either way. That host is retired and
+ * `vite.config.ts` hard-codes `base: '/'`, so this resolves to exactly what a
+ * leading slash would today.
+ *
+ * It stays because it costs nothing and it is what would let a subpath host
+ * work again without rewriting every asset URL. The same call `albumCoverUrl`
+ * and `MODEL_URL` make.
  */
 export const eventsPhotoUrl = (photo: EventsPhoto) =>
   eventsPosterUrl(photo.file);
@@ -349,8 +357,16 @@ export const eventsPosterUrl = (file: string) =>
  * photograph, from how wide that photograph is actually drawn at this width, and
  * the app knows nothing about it. Full-bleed frames (the cover, the split, the
  * layers backdrop, the duo) are 800px against a ~430px screen; the layers
- * slide's three plates are 560px, because `styles/features/events.css` gives
- * them `width: 62%` and 800 there would be three times what they can show.
+ * slide's three plates are 560px, because `styles/features/events.css` gave
+ * them `width: 62%` — 242 CSS px at 390 — and 800 there would have been three
+ * times what they can show.
+ *
+ * **That rule is now 23% and those three files have NOT been re-exported**,
+ * which is this comment's own warning coming true one paragraph later. The
+ * plates draw at ~90 CSS px, so 560 is over 6x rather than the ~2x the budget
+ * asks for: they are oversharp, not soft, but at that ratio it is no longer a
+ * rounding error — re-exporting them at ~180px is worth about 5 MB of decoded
+ * memory on a phone, which is the pool that was killing the tab.
  *
  * That split is invisible to this function on purpose. Sizing each file to its
  * own use is a build step, recorded here rather than in a data field on every

@@ -10,8 +10,10 @@ on:
 permissions:
   contents: read
 
-# A superseded run on the same branch has nothing to prove, so cancel it — the
-# opposite of deploy-pages, where a half-published site is worse than a queued one.
+# A superseded run on the same branch has nothing to prove, so cancel it.
+# Cloudflare Pages runs its own build on the same push and is unaffected by this
+# — which is also why a red run here can sit beside a green deploy there. This
+# workflow is the only thing running the lint checks and the two test suites.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -45,6 +47,14 @@ jobs:
       # is invisible ink rather than an error - it shipped once exactly that way.
       - name: The game palette's two lists agree
         run: npm run lint:palette
+
+      # A `style` prop may hand CSS a custom property and nothing else. An inline
+      # CSS declaration is a stylesheet in the wrong language, it is how a magic
+      # number gets into a component where nothing greps for it, and it also
+      # OUTRANKS every rule in src/styles/ - the layers slide's phone
+      # composition lost to one for as long as it existed.
+      - name: Inline styles stamp custom properties only
+        run: npm run lint:inline-style
 
       - name: Typecheck
         run: npm run typecheck

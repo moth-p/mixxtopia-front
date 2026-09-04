@@ -14,7 +14,7 @@
      styles/keyframes.css       every @keyframes
      styles/base.css            reset, html/body, reduced motion
      styles/utilities.css       the site-wide @utility set
-     styles/features/           albums, members, events, voyage
+     styles/features/           concept, albums, members, events, voyage
 
    Two-layer token architecture, unchanged by the split:
 
@@ -42,6 +42,10 @@
      - features/events.css must follow utilities.css, so its `#events`
        scroll-margin override still lands after `@utility section-anchor`.
 
+   features/concept.css sits at the head of the features block for tidiness
+   only — like tokens/game.css below, nothing in it is declared twice, so its
+   position cannot change what any of it resolves to.
+
    tokens/game.css is the one token file with no dark twin, and its position in
    this list is therefore NOT load-bearing: nothing in it is declared twice, so
    there is no specificity tie for source order to break. Its own header says
@@ -62,6 +66,7 @@
 @import './styles/base.css';
 @import './styles/utilities.css';
 
+@import './styles/features/concept.css';
 @import './styles/features/albums.css';
 @import './styles/features/members.css';
 @import './styles/features/events.css';

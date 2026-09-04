@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { GridLabel } from '@/components/ui/GridLabel'
 import { SysLogPanel } from '@/components/ui/SysLogPanel'
 import { LOADING } from '@/data/site'
@@ -74,8 +75,20 @@ export function LoadingScreen() {
           // Dims on the way out, so it lands already settled and the hero's
           // copy underneath is an exact match at the handover.
           dim={!booting}
-          className="w-full transition-transform duration-800 ease-in-out"
-          style={offset ? { transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` } : undefined}
+          className={`w-full transition-transform duration-800 ease-in-out
+            ${offset ? 'boot-dock-shift' : ''}`}
+          /*
+            The measured delta, stamped; `boot-dock-shift` builds the transform.
+            The class is applied only once there IS an offset, so the panel is
+            genuinely `transform: none` for the whole boot — which is the
+            previous computed style the transition interpolates from, and the
+            thing the measurement note above depends on.
+          */
+          style={
+            offset
+              ? ({ '--dock-x': `${offset.x}px`, '--dock-y': `${offset.y}px` } as CSSProperties)
+              : undefined
+          }
         />
 
         {/*
@@ -95,11 +108,17 @@ export function LoadingScreen() {
             </span>
           </div>
 
-          {/* Width is layout, not colour — the fill's colour is a token utility. */}
+          {/*
+            Width is layout, not colour — the fill's colour is a token utility.
+
+            The number is stamped UNITLESS and `boot-bar-fill` applies the `%`,
+            because the unit is a presentation detail: this component knows how
+            far along the boot is, not that the bar spends that as a width.
+          */}
           <div className="h-1 w-full overflow-hidden bg-chip">
             <div
-              className="h-full bg-brand-mid transition-[width] duration-150 ease-out"
-              style={{ width: `${pct}%` }}
+              className="boot-bar-fill h-full bg-brand-mid transition-[width] duration-150 ease-out"
+              style={{ '--boot-progress': pct } as CSSProperties}
             />
           </div>
 

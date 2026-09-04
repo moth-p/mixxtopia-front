@@ -50,6 +50,17 @@
    * below it without becoming centred.
    */
   --events-layer-nudge: 1.5rem;
+
+  /*
+   * The stacked plates' share of the column, on a phone. Two of the three take a
+   * FRACTION of it below rather than a percentage of their own: a plate's size is
+   * authored as a ratio of its siblings, so this one number moves the whole
+   * composition without disturbing the proportions between them.
+   *
+   * The wide screen has nothing to do with this — there each plate carries its
+   * own `w` in `data/events.ts`, and the two arrangements are tuned separately.
+   */
+  --events-layer-w: 23%;
   --events-text-w: clamp(16rem, 26vw, 30rem);
 
   /*
@@ -372,6 +383,33 @@
 @media (prefers-reduced-motion: reduce) {
   .reel-layer {
     transform: none;
+  }
+}
+
+/*
+ * The layers slide's plate coordinates, authored per plate in `data/events.ts`
+ * and stamped as `--layer-*` by `LayersSlide`.
+ *
+ * They used to be written as inline `left` / `top` / `width`, and that was a
+ * LIVE BUG rather than only a style one: an inline declaration outranks every
+ * author rule without `!important`, so the narrow fallback's `width: auto` and
+ * the phone composition's `width: 23%` both lost to a `20vw` meant for a
+ * 100vw slide. On a 390px phone the three plates rendered at 78, 62 and 94px
+ * instead of ~242 — the stacked composition below has been dead the whole time
+ * it has been commented.
+ *
+ * Wide-only for that reason. The coordinates are tuned for a full-viewport
+ * slide and mean nothing in a column, so below the breakpoint they must simply
+ * not apply — which is what lets `.reel-layer { position: static; width: auto }`
+ * and the `data-layer` rules do their job on plain specificity. Scoping it to
+ * the slide keeps it off `DuoSlide`'s plates, which share `reel-layer` for the
+ * float but place themselves with utilities.
+ */
+@media (width >= 48rem) {
+  .events-slide[data-kind='layers'] .reel-layer {
+    left: var(--layer-x);
+    top: var(--layer-y);
+    width: var(--layer-w);
   }
 }
 
@@ -746,12 +784,40 @@
    * of the slide — behind the backdrop and the veil — so a positional selector
    * would silently swap sides the day anything is inserted before them.
    */
+  /*
+   * 23%, down from 62% in two steps, and the history is the point.
+   *
+   * The inline `left` / `top` / `width` that `LayersSlide` used to write
+   * outranked this rule (see the wide-only block above), so these plates
+   * rendered at 78, 62 and 94px here instead of the 242 the rule asked for — the
+   * stacked composition was dead for as long as it had been commented. Fixing
+   * the cascade made them ~3x bigger at a stroke, and only then could anyone
+   * judge the design: 62% read as too big on a 390px column, then 46% still did.
+   *
+   * At 23% they are ~90px accents floating on the backdrop rather than the
+   * subject of the slide, which is what the wide composition does with 16-24vw
+   * of a 1440px screen and what this is the phone translation of.
+   *
+   * **The first two are then taken down a further 10% and 20%**, on request, so
+   * the three read at three sizes rather than as one repeated stamp. That is a
+   * phone-only decision: the wide composition already spreads them 16-24vw and
+   * was left alone. Written as a fraction of `--events-layer-w` rather than as
+   * three percentages, so the ratios survive a change to the base.
+   *
+   * **The narrow image files are now badly oversized against this.** They are
+   * 560px wide, chosen when these drew at 242 CSS px; at 390px they draw at
+   * ~81 / ~72 / ~90 CSS px, so the worst of the three is nearly 8x.
+   * See `eventsPhotoNarrowUrl` in `data/events.ts` — this is exactly the staleness
+   * its own comment warns about, and it is now worth ~5 MB of decoded phone
+   * memory.
+   */
   .events-slide[data-kind='layers'] .reel-layer {
-    width: 62%;
+    width: var(--events-layer-w);
     margin-inline: auto var(--events-slide-pad);
   }
 
   .events-slide[data-kind='layers'] .reel-layer[data-layer='1'] {
+    width: calc(var(--events-layer-w) * 0.8);
     margin-inline: var(--events-slide-pad) auto;
   }
 
@@ -762,6 +828,7 @@
 
   /* Clear of the slide's top edge, then spaced from each other. */
   .events-slide[data-kind='layers'] .reel-layer[data-layer='0'] {
+    width: calc(var(--events-layer-w) * 0.9);
     margin-top: var(--events-slide-pad);
     margin-inline: calc(var(--events-slide-pad) + var(--events-layer-nudge)) auto;
   }
@@ -793,7 +860,7 @@
    * Deliberately NOT scoped to one slide kind: the float is an opt-in that any
    * plate takes by carrying `reel-layer` and a `--depth`, exactly as it is on a
    * wide screen. Frames 03 and 05 both do. The layout rules above stay scoped to
-   * `layers`, because a stacked column at 62% with alternating sides describes
+   * `layers`, because a stacked column at 23% with alternating sides describes
    * that slide's composition and nothing else's.
    *
    * There is no strip to ride at this width, so the input is the slide's own

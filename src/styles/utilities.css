@@ -120,3 +120,51 @@
 @utility section-anchor {
   scroll-margin-top: var(--chrome-h);
 }
+
+/*
+ * One marker on an orbit ring, placed by angle and radius.
+ *
+ * Two sections draw this ring — CONCEPT's `MixxDiagram` and BON VOYAGE's berth —
+ * and both used to write the whole transform inline in their `.tsx`, which is
+ * how one of them ended up carrying a bare `-148px` that was right for exactly
+ * one container size.
+ *
+ * The split is the site's usual one. `--orbit-deg` is stamped per dot, because
+ * which of the four this is genuinely is data and CSS cannot know it;
+ * `--orbit-radius` is a design value and is declared per RING in that section's
+ * own stylesheet.
+ *
+ * **The two rings deliberately disagree on the radius, so do not hoist it to a
+ * default here.** CONCEPT sits its dots 12px inside a 320px ring's border and
+ * the berth sits its own against the ring, outer edge touching. They look like
+ * they should be one number and they are not; a default would quietly make them
+ * one the first time a call site forgot to set it.
+ */
+@utility orbit-dot {
+  transform: rotate(var(--orbit-deg)) translateY(calc(var(--orbit-radius) * -1));
+}
+
+/*
+ * The boot screen's progress fill.
+ *
+ * The percentage is stamped UNITLESS (`--boot-progress: 42`) and the unit is
+ * applied here, because the unit is a presentation detail: the loading screen
+ * knows how far along it is, not that the bar expresses that as a width in per
+ * cent. The `transition-[width]` on the element still animates it.
+ */
+@utility boot-bar-fill {
+  width: calc(var(--boot-progress) * 1%);
+}
+
+/*
+ * The boot panel's slide into the hero's dock.
+ *
+ * The delta is measured in JS (`loading/dock.ts`) and stamped as `--dock-*`;
+ * the transform is built here. Applied only once the offset exists, so the
+ * panel really is `transform: none` for the whole boot rather than an identity
+ * translate — that previous computed style is what the transition interpolates
+ * from.
+ */
+@utility boot-dock-shift {
+  transform: translate3d(var(--dock-x), var(--dock-y), 0);
+}

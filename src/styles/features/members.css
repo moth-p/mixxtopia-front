@@ -203,10 +203,16 @@
 /*
  * One `+1` / `-1`, centred on the point where the score moved.
  *
- * Positioned by `left` / `top` as percentages of the stage — the sketch reports
- * the event in the world's normalised units, which are already percentages of
- * exactly this box, so nothing has to be converted through pixels and a resize
- * moves the floater with everything else.
+ * The point arrives as `--score-x` / `--score-y`, stamped straight from the
+ * world's NORMALISED units — which are already fractions of exactly this box,
+ * so the conversion is a bare `* 100%` and nothing goes through pixels. A
+ * resize moves the floater with everything else for free.
+ *
+ * They are `--score-*` rather than `--float-*` on purpose: `useLayerFloat`
+ * already publishes a `--float-y` on the events slide root. The two subtrees
+ * never meet, so there is no live collision — but two unrelated things wearing
+ * one name is the confusion `PHONE_QUERY` and `STATIC_REEL_QUERY` are kept
+ * apart to avoid, and it costs nothing to not start it here.
  *
  * `pointer-events-none` because it lands over the play area while the arrows are
  * being held, and `z-10` to sit above the canvas for the reason the countdown and
@@ -214,6 +220,8 @@
  */
 @utility score-float {
   position: absolute;
+  left: calc(var(--score-x) * 100%);
+  top: calc(var(--score-y) * 100%);
   z-index: 10;
   pointer-events: none;
   font-family: var(--font-title);
@@ -242,14 +250,19 @@
  * needs no `image-rendering` and no device-pixel handling: it is vector all the
  * way down and scales for free.
  *
- * The COLOUR is not here, deliberately. It arrives as an inline `color` of
- * `var(--game-*)` built from the item's palette slot in `game/icons.ts`, which
- * the icon body's `currentColor` picks up. Thirteen rules here would be the same
- * table written twice.
+ * The colour's VALUE is not here, deliberately — thirteen rules would be the
+ * item table written a second time. What arrives from the component is the
+ * slot: `--chip-ink` is stamped as `var(--game-<slot>)` built from
+ * `ITEM_COLOUR`, and `color` resolves it here so the icon body's `currentColor`
+ * picks it up. The token is still followed live, with no `getComputedStyle` and
+ * no hex anywhere near a `.tsx` — where the canvas half of the game has to be
+ * handed an already-resolved value. Two routes to one token, and only one of
+ * them was ever forced.
  */
 .game-chip {
   width: var(--game-chip);
   height: var(--game-chip);
+  color: var(--chip-ink);
 }
 
 /*

@@ -34,8 +34,22 @@ export function SocialRail() {
       {/*
         Index 0: first in, before any mark. The wordmark rather than a caption —
         `SITE.wordmark`, so the one place the name is spelled stays one place.
+
+        The row centres itself with `justify-center` rather than leaning on the
+        column's `items-center`. `w-full` is what makes that mean anything: a
+        shrink-to-fit row has no free space for `justify-content` to distribute,
+        so the pair has to be written together — and the width resolves against
+        the column, whose own width is set by the wider marks grid below, so
+        this row spans exactly the same band the marks do and the two centres
+        are the same measurement rather than two that happen to agree.
+
+        It does not replace the negative margin below. This centres the BOX;
+        that is what puts the ink in the middle of it.
       */}
-      <div className="voyage-mark" style={{ "--icon-i": 0 } as CSSProperties}>
+      <div
+        className="voyage-mark flex w-full justify-center"
+        style={{ "--icon-i": 0 } as CSSProperties}
+      >
         <GridLabel tone="strong" text={SITE.wordmark}>
           {/*
             The negative inline-end margin is what actually centres this, and it

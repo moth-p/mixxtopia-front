@@ -114,6 +114,29 @@
   --voyage-bay-h: calc(var(--voyage-dock-size) + 8.5rem);
 }
 
+/*
+ * The berth's orbit markers — the dots on `@utility orbit-dot`.
+ *
+ * DERIVED rather than copied, and that is the whole reason this rule exists.
+ * `MixxDiagram` carries a measured `148px`, right only for its own fixed
+ * `size-80` (320px wide, so radius 160). This berth is a `clamp()` ranging
+ * 144-256px, so a borrowed 148 would put every dot off the ring at every width
+ * but one. Half the box, less the marker's own half-width, puts them against
+ * the ring at any size.
+ *
+ * Scoped to the ring rather than declared on `:root`, and that is not tidiness:
+ * a root-level `--orbit-radius` would be a site-wide default that this one
+ * section happened to set, and the next ring to forget its own would silently
+ * inherit the berth's. `orbit-dot`'s own note says why there is no default.
+ *
+ * Note the two rings sit their dots differently — these touch the border,
+ * CONCEPT's float 12px inside it. That is the arrangement as drawn, not a drift
+ * to be tidied; see `features/concept.css`.
+ */
+.voyage-orbit {
+  --orbit-radius: calc(var(--voyage-dock-size) / 2 - 4px);
+}
+
 /* --------------------------------------------------------------------------
    BON VOYAGE — the pod
 

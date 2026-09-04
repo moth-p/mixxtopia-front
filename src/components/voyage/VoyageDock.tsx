@@ -3,7 +3,7 @@ import { GridLabel } from "@/components/ui/GridLabel"
 import { SocialRail } from "@/components/voyage/SocialRail"
 import { VOYAGE_DOCK } from "@/data/social"
 import { FLIGHT_VOYAGE_DOCK_ID } from "@/flight/anchors"
-import type { AnimationEvent } from "react"
+import type { AnimationEvent, CSSProperties } from "react"
 
 /** Where the orbit markers sit, one per quadrant of the ring. */
 const ORBIT_DEGREES = [0, 90, 180, 270]
@@ -78,7 +78,7 @@ export function VoyageDock({
           <div
             id={FLIGHT_VOYAGE_DOCK_ID}
             aria-hidden="true"
-            className="relative mb-8 size-(--voyage-dock-size)"
+            className="voyage-orbit relative mb-8 size-(--voyage-dock-size)"
           >
             <div className="absolute inset-0 animate-rotate-slow rounded-full border border-line" />
             <div className="absolute inset-[12%] rounded-full border border-dashed border-line-soft" />
@@ -88,21 +88,21 @@ export function VoyageDock({
             <div className="absolute inset-y-0 left-1/2 -ml-px w-px bg-linear-to-b from-transparent via-line-soft to-transparent" />
 
             {/*
-              The orbit markers, and the offset is DERIVED rather than copied.
-              `MixxDiagram` hard-codes `translateY(-148px)`, which is right only
-              for its own fixed `size-80` (320px wide, so radius 160, less the
-              marker's own half-width). This berth is a `clamp()` that ranges
-              144-256px, so a borrowed 148 would put every dot off the ring at
-              every width but one.
+              The orbit markers. Only the ANGLE is stamped — which of the four
+              this is, which CSS cannot know — while the radius is a design
+              value and is declared on `.voyage-orbit` in `features/voyage.css`,
+              where it stays DERIVED from the dock size rather than copied. That
+              file carries the argument: `MixxDiagram`'s is a measured 148px,
+              right only for its own fixed `size-80`, and this berth is a
+              `clamp()` ranging 144-256px, so a borrowed 148 would put every dot
+              off the ring at every width but one.
             */}
             {ORBIT_DEGREES.map((deg) => (
               <div
                 key={deg}
-                className="absolute top-1/2 left-1/2 -mt-1 -ml-1 size-2 rounded-full bg-brand
+                className="orbit-dot absolute top-1/2 left-1/2 -mt-1 -ml-1 size-2 rounded-full bg-brand
                   shadow-[0_0_6px_var(--brand)]"
-                style={{
-                  transform: `rotate(${deg}deg) translateY(calc(var(--voyage-dock-size) / -2 + 4px))`,
-                }}
+                style={{ "--orbit-deg": `${deg}deg` } as CSSProperties}
               />
             ))}
           </div>

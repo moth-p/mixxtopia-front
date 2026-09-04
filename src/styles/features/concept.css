@@ -1,0 +1,25 @@
+/* ==========================================================================
+   CONCEPT (section 02) — the MixxDiagram's geometry
+   --------------------------------------------------------------------------
+   Its position in the `index.css` barrel is NOT load-bearing, for the reason
+   `tokens/game.css`'s is not: nothing in here is declared a second time
+   anywhere, so there is no specificity tie for source order to break.
+   ========================================================================== */
+
+/*
+ * The diagram's orbit ring — the four dots on `@utility orbit-dot`.
+ *
+ * 148px is MEASURED, not derived, and it is deliberately not the berth's
+ * number. The ring is `size-80` (320px, so radius 160 at the border) and the
+ * dots sit 12px inside it. BON VOYAGE's berth puts its own dots against the
+ * ring instead, at `radius - 4px`, so its markers touch where these float. The
+ * two were written apart, they read differently on screen, and unifying them
+ * would move this diagram by 8px — see `orbit-dot`'s own note.
+ *
+ * If the ring ever stops being `size-80`, this is the number that has to move
+ * with it. It is here rather than in the component precisely so that it can be
+ * found: nothing greps a `.tsx` for geometry.
+ */
+.mixx-orbit {
+  --orbit-radius: 148px;
+}
