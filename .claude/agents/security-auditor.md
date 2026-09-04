@@ -26,9 +26,9 @@ What is real:
 
 **Client storage and the pre-paint scripts.** `localStorage['nmixx-theme']` and `['nmixx-lang']` hold a short enum each and no PII. The load-bearing check is the two **inline scripts in `index.html`** that read them before first paint: a stored value must be validated against the known set and only ever reach an attribute, never a template, an `eval`, or a class name built by concatenation. An attacker with write access to a visitor's `localStorage` already has same-origin script execution, so this is defence in depth — but it is the one place stored data touches the document early.
 
-**Workflow hardening.** `.github/workflows/*` — least-privilege `permissions` blocks (`deploy-pages.yml` correctly has `contents: read`, `pages: write`, `id-token: write`; CI should have `contents: read` alone), actions pinned at least to a major tag, `npm ci` rather than `npm install`, and **no secret reachable from a `pull_request` trigger**, which runs untrusted fork code. Flag `pull_request_target` immediately if it ever appears.
+**Workflow hardening.** `.github/workflows/*` — now `ci.yml` alone, which should have `contents: read` and nothing more (deployment moved to Cloudflare Pages' own git integration, so no workflow holds deploy credentials any more; a new workflow that does is worth a hard look). Actions pinned at least to a major tag, `npm ci` rather than `npm install`, and **no secret reachable from a `pull_request` trigger**, which runs untrusted fork code. Flag `pull_request_target` immediately if it ever appears.
 
-**The deliberate `noindex, nofollow`.** `index.html` carries it on purpose — this is a fan project built on JYP Entertainment's trademarks (`project-scope.md` §6), shareable by link but out of search results. Confirm it survives on **every** host the site is published to, including Vercel preview URLs. Its removal is a finding.
+**The deliberate `noindex, nofollow`.** `index.html` carries it on purpose — this is a fan project built on JYP Entertainment's trademarks (`project-scope.md` §6), shareable by link but out of search results. Confirm it survives on **every** URL the site is published to, including Cloudflare Pages' per-branch preview deployments. Its removal is a finding.
 
 ## Reporting
 

@@ -32,7 +32,7 @@ Must print nothing. The one sanctioned exception is `components/three/SubmarineC
 
 **`overflow-*-clip`, never `-hidden`, on one axis.** Hiding one axis silently forces the other to `auto`. Documented at `html, body`, at the events rail, and at the voyage pod.
 
-**Asset paths through `import.meta.env.BASE_URL`.** Production is served from `/mixxtopia-front/`; a leading slash resolves against the domain root and 404s only in production. See `MODEL_URL` in `SubmarineCanvas.tsx` and `%BASE_URL%` in `index.html`.
+**Asset paths through `import.meta.env.BASE_URL`.** Cloudflare Pages serves from the domain root and `vite.config.ts` hard-codes `base: '/'`, so a leading slash would happen to work today — the convention stays because it costs nothing and is what would let a subpath host work again without rewriting every asset URL. See `MODEL_URL` in `SubmarineCanvas.tsx` and `%BASE_URL%` in `index.html`. A **new** hard-coded leading slash is still worth flagging, as inconsistency rather than as a live 404.
 
 **Dependency budget: three runtime JS deps** — `three` and `gsap` dynamically imported so each lands in its own chunk, `@iconify/react` statically imported but from `@iconify/react/offline` and never via `addCollection`. `@iconify-json/*` sets stay `devDependencies` with single icon bodies extracted into `data/`. A fourth runtime dep needs a stated reason.
 

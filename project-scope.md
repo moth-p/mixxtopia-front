@@ -140,16 +140,28 @@ single source of truth for all copy — see §7 of `tech-stack.md`.
 
 ## 8. Deployment
 
-Published as a GitHub Pages **project site** at
-<https://moth-p.github.io/mixxtopia-front/>, built by
-`.github/workflows/deploy-pages.yml` on every push to `main`.
+Published to **Cloudflare Pages** at <https://mixxtopia.pages.dev>, built from the
+git connection on every push to `main`. Every other branch gets a preview URL.
 
-Because a project site is served from the `/mixxtopia-front/` subpath rather than the
-domain root, `vite.config.ts` derives Vite's `base` from the `GITHUB_REPOSITORY` variable
-that Actions sets; local builds are unaffected and stay at `/`. Asset URLs must therefore
-go through `import.meta.env.BASE_URL`.
+**One host, serving from the domain root.** `vite.config.ts` hard-codes `base: '/'`.
+It used to derive that from `GITHUB_REPOSITORY`, because the site was also a GitHub
+Pages project site on the `/mixxtopia-front/` subpath, with a `process.env.VERCEL`
+guard beside it for a third host. Both are retired. Asset URLs still go through
+`import.meta.env.BASE_URL` — it costs nothing at `/` and is what would let a subpath
+host work again without rewriting them all.
+
+**Caching lives in `public/_headers`.** Cloudflare Pages caches *nothing* by default —
+every path comes back `max-age=0, must-revalidate`, the content-hashed bundle
+included. That file grants `immutable` to `/assets/`, `/img/`, `/video/` and
+`/models/`, and deliberately leaves the HTML alone, since the document carries the
+hashed asset names and a cached one would pin a visitor to a stale deploy forever.
+
+**Consequence worth knowing:** `/img/`, `/video/` and `/models/` filenames are not
+content-hashed, so **replacing one of those files in place is invisible to a returning
+visitor for a year.** Rename on replace and update the reference in `data/`.
 
 The site keeps its `noindex, nofollow` robots meta: reachable by link, absent from search
 results — a deliberate choice given the content ownership noted in §6.
 
-Run a deploy with the `deploy-pages` skill, which also verifies the live result.
+Run a deploy with the `deploy-cloudflare` skill, which also verifies the live result —
+including the cache headers, which cannot be checked locally.

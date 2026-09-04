@@ -1,0 +1,36 @@
+# Cloudflare Pages reads this from the ROOT of the build output. Vite copies
+# public/ verbatim into dist/, so this file lands at dist/_headers for free —
+# there is no build step to keep in step with it. Cloudflare strips it from what
+# it actually serves.
+#
+# It exists because Cloudflare Pages caches NOTHING by default: every path comes
+# back `public, max-age=0, must-revalidate`, the hashed bundle included. The
+# previous host granted `immutable` to /assets/ and /models/ through vercel.json,
+# and that file is inert here — so the move silently turned repeat visits into a
+# full revalidation of the whole site.
+#
+# HTML is deliberately NOT listed, and that is the load-bearing omission. It
+# stays on Cloudflare's default, because it is the entry point and it is what
+# carries the hashed asset names below. Cache the HTML and a deploy never reaches
+# anyone: they hold an old document pointing at old hashes, which are immutable,
+# so nothing in the chain ever expires.
+
+# Content-hashed by Vite — the name changes whenever the bytes do, so `immutable`
+# here is unconditionally safe and needs no discipline to stay that way.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The three below are NOT hashed: they are authored filenames under public/.
+# `immutable` on them buys the largest single saving on the site and costs one
+# rule, which has to be written down because nothing enforces it — REPLACING ONE
+# OF THESE FILES IN PLACE IS INVISIBLE TO A RETURNING VISITOR FOR A YEAR. Rename
+# on replace (slide-4-video-v2.mp4, keeping the frame number the events
+# convention requires) and update the reference in data/. See CLAUDE.md.
+/models/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/video/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/img/*
+  Cache-Control: public, max-age=31536000, immutable
