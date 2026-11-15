@@ -1,4 +1,5 @@
 import type { Album } from '@/types'
+import { BASE_URL } from '@/base'
 
 /**
  * NMIXX discography, oldest first.
@@ -169,7 +170,7 @@ export const ALBUMS: Album[] = [
  * covers went to WebP; the NFD trap did not, and it applies to the STEM.)
  */
 export const albumCoverUrl = (album: Album) =>
-  `${import.meta.env.BASE_URL}img/albums/${album.cover}`
+  `${BASE_URL}img/albums/${album.cover}`
 
 /*
  * Template — copy, fill, drop into the array above.

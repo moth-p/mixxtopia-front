@@ -56,7 +56,7 @@ Adding a layout is a new `kind`, a component under `components/events/slides/`, 
 **The `video` frame is the cover slide with footage in it**, and `VideoPlate` is `PhotoPlate`'s
 sibling — same `bg-media` plate, same blueprint underlay, same `NO SIGNAL` fallback, which is
 what lets the frame exist before its file does. The file goes in **`public/video/`** (resolved
-through `eventsVideoUrl`, `BASE_URL` like every other asset) and must be **`.mp4`/H.264**:
+through `eventsVideoUrl`, `BASE_URL` (`@/base`) like every other asset) and must be **`.mp4`/H.264**:
 Firefox will not play a `.mov` at all and Chrome is inconsistent, so a QuickTime file here is
 a video that works only on the machine it was tested on. Watch the size too — `public/` is
 copied verbatim into `dist`, and **GitHub rejects any file over 100 MB**, so an unconverted

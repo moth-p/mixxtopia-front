@@ -4,7 +4,7 @@ import { Nav } from '@/components/layout/Nav'
 import { SubmarineCanvas } from '@/components/three/SubmarineCanvas'
 import { LangProvider } from '@/i18n/LangProvider'
 import { LoadingProvider, useLoadingStatus } from '@/loading/LoadingProvider'
-import { HomePage } from '@/pages/HomePage'
+import { HomePage } from '@/views/HomePage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import type { ReactNode } from 'react'
 

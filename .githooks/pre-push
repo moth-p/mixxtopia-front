@@ -1,0 +1,5 @@
+#!/bin/sh
+# Every push carries a version bump. The bump itself is done by `npm run push`;
+# this hook only refuses a push that skipped it. scripts/version.mjs says why the
+# hook cannot do the bump itself. Escape hatch: git push --no-verify.
+exec node "$(git rev-parse --show-toplevel)/scripts/version.mjs" check

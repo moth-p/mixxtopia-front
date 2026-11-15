@@ -12,13 +12,13 @@ You own **Playwright only**. Vitest specs under `src/**/*.test.ts` belong to `un
 
 Runner: `npm run test:e2e`. Config is `playwright.config.ts`. Specs live in `e2e/*.spec.ts`, inside `tsconfig.json`'s `include`, so keep them type-clean.
 
-**The server.** `webServer` runs `npm run preview` with `reuseExistingServer: !process.env.CI`. Note that `vite.config.ts` sets `strictPort` on the *dev* server at `$PORT` (default 8443) — preview runs on its own port so a dev server you left running cannot collide with the suite. Check whether one is already up before starting another.
+**The server.** `webServer` runs `npm run preview` with `reuseExistingServer: !process.env.CI`. Note that the *dev* server (`next dev`) runs at `$PORT` (default 8443) while preview is `vite preview`, with its host/port set in `vite.config.ts` (Vite is kept only for this and Vitest) — preview runs on its own port so a dev server you left running cannot collide with the suite. Check whether one is already up before starting another.
 
 **Two viewports, and they are not decoration.** Desktop at 1440×900 and mobile at 390×844 — the widths every measurement in `CLAUDE.md` was taken at. The code genuinely branches at the `48rem` breakpoint: above it the events reel is a pinned horizontal filmstrip, below it `useReel` does not run at all and the frames stack vertically and eat each other with `position: sticky`. A spec that only runs wide tests half the section.
 
 ## What is worth testing here
 
-- **The boot gate.** With `localStorage` cleared: no flash of the wrong theme or language — both are applied by pre-paint inline scripts in `index.html` — the gate completes, `<main inert>` lifts, and `Nav` stays out of the tab order while the gate is up.
+- **The boot gate.** With `localStorage` cleared: no flash of the wrong theme or language — both are applied by pre-paint inline scripts in `src/app/layout.tsx` — the gate completes (the App chunk mounts after `load` under `ssr: false`, so a one-shot DOM read right after `goto` must first wait for its element), `<main inert>` lifts, and `Nav` stays out of the tab order while the gate is up.
 - **Theme and language.** Toggling writes `data-theme` / `data-lang` on `<html>` and survives a reload. A theme switch re-renders nothing but `SubmarineCanvas`; a language switch genuinely re-renders its consumers. A language switch is **allowed to jump the page** — the scroll anchor was removed on request, so a spec asserting the reader keeps their place would be pinning the bug.
 - **The flight.** Scrolling moves the submarine layer; it docks on CONCEPT's diagram; the layer is never `position: fixed` (that would make the docked sub swim against the diagram on every scroll); scrubbing back up retraces.
 - **The reel's dwell.** Inside the plateau a nudge moves the strip **not at all** — that is the whole reason this is not a scroll-snap container. Scrub down then back up and `--reel-offset` returns to the same value.

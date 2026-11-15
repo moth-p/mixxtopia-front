@@ -6,10 +6,11 @@
 | --- | --- | --- | --- |
 | UI | React | 19 | Function components + hooks only |
 | Language | TypeScript | 5.7 | `strict: true`, `noEmit` |
-| Styling | Tailwind CSS | v4 | Via `@tailwindcss/vite` — **no config file, no PostCSS** |
-| Build | Vite | 8 | `@` → `src/` alias |
+| Styling | Tailwind CSS | v4 | Via `@tailwindcss/postcss` (`postcss.config.mjs`) — **no Tailwind config file** |
+| Framework | Next.js | 16 | App Router, `output: 'export'`, `distDir: 'dist'`; static export. Replaced Vite. |
+| Build | Vite | 8 | Dev dependency only: Vitest and `vite preview`; `@` → `src/` alias in `vite.config.ts` |
 | Formatting | oxfmt | 0.2 | `npm run format` |
-| Runtime | Node >= 22.12 / npm | | Floor set by Vite 8; recorded in `package.json` `engines` |
+| Runtime | Node >= 22.12 / npm | | Floor set by Vite 8 / Next 16; recorded in `package.json` `engines` |
 
 **Zero runtime dependencies beyond React.** No router, no state library, no UI kit, no
 CSS-in-JS, no icon package (icons are inline SVG). Keep it that way unless there is a
@@ -18,9 +19,9 @@ concrete reason not to.
 ### Scripts
 
 ```bash
-npm run dev        # Vite dev server on port 8443
-npm run typecheck  # tsc --noEmit
-npm run build      # typecheck, then production build
+npm run dev        # next dev on port 8443
+npm run typecheck  # next typegen && tsc --noEmit
+npm run build      # typecheck, then next build
 npm run preview    # serve dist/
 npm run format     # oxfmt
 ```
@@ -154,12 +155,14 @@ panels, so this removes ~100 DOM nodes. Tune per instance with `--wire-color`,
 ## 3. Project structure
 
 ```
-index.html                    Vite HTML shell — #root, pre-paint theme script, font preconnects
+next.config.ts                Next.js config — static export, distDir 'dist', basePath
+postcss.config.mjs            Tailwind v4 via @tailwindcss/postcss
 package.json                  Dependencies + the dev / build / typecheck / preview / format scripts
-vite.config.ts                React + Tailwind v4 plugins, the `@` -> src/ alias, dev server port
+vite.config.ts                only the `@` -> src/ alias and preview host/port (Vitest, `vite preview`)
 
 src/
-  main.tsx                    React entry; mounts App, imports index.css
+  app/                        layout.tsx (<head>, pre-paint scripts), page.tsx, ClientApp.tsx (ssr:false loader)
+  base.ts                     BASE_URL ('/'), equal to next.config basePath
   App.tsx                     ThemeProvider + LoadingProvider + Shell (nav, main, footer)
   index.css                   ★ The entire design system
   types.ts                    Theme, SectionKey, Accent, Member, SectionTab
@@ -192,11 +195,11 @@ src/
     AlbumsSection.tsx         04 ALBUMS  — 3D album ring
     GallerySection.tsx        05 GALLERY — scroll-pinned full-bleed slide reel
 
-  pages/
+  views/
     HomePage.tsx              SectionBar + the five sections — the only page
 ```
 
-**Layering rule:** `pages → sections → components → {data, theme, hooks, types}`.
+**Layering rule:** `views → sections → components → {data, theme, hooks, types}`.
 Nothing lower imports from something higher. `data/` and `types.ts` import nothing from the
 app.
 
@@ -204,7 +207,7 @@ app.
 
 ## 4. Conventions
 
-- **Named exports everywhere except `App.tsx`**, which stays a default export (`main.tsx`
+- **Named exports everywhere except `App.tsx`**, which stays a default export (`ClientApp.tsx`
   imports it as one).
 - **Imports use the `@/` alias**, not relative `../../` paths.
 - **Content goes in `data/`**, not in JSX. Sections read from `site.ts` / `members.ts`.
@@ -224,7 +227,7 @@ app.
 | Theme via CSS attribute, not React state | Theme switch = zero component re-renders |
 | `wire-corners` as one pseudo-element | ~100 fewer DOM nodes |
 | Hover via `group-hover:` | No re-render on pointer move |
-| Fonts via `<link rel="preconnect">` in `index.html` | CSS `@import` is render-blocking and serialises the font fetch behind the stylesheet fetch |
+| Fonts via `<link rel="preconnect">` in `app/layout.tsx` | CSS `@import` is render-blocking and serialises the font fetch behind the stylesheet fetch |
 | Inline pre-paint theme script | No flash of wrong theme |
 | Single shared `IntersectionObserver`, collapsed to a probe line | One observer instead of five, and immune to an occluded sticky section |
 | `loading="lazy"` on the gallery and roster images | Both sit below the fold |

@@ -1,4 +1,5 @@
 import type { Localized, Member, Nationality } from "@/types";
+import { BASE_URL } from '@/base'
 
 /**
  * What a `Nationality` slot resolves to: the flag artwork and the word for it.
@@ -229,7 +230,7 @@ export const MEMBERS: Member[] = [
  * Keep new ones square, small, and plain ASCII.
  */
 export const memberAvatarUrl = (member: Member) =>
-  `${import.meta.env.BASE_URL}img/avatars/${member.avatar}`;
+  `${BASE_URL}img/avatars/${member.avatar}`;
 
 /**
  * Public URL for a flag in `public/img/flags/`.
@@ -239,7 +240,7 @@ export const memberAvatarUrl = (member: Member) =>
  * resolves against the domain root and 404s under the production sub-path.
  */
 export const memberFlagUrl = (file: string) =>
-  `${import.meta.env.BASE_URL}img/flags/${file}`;
+  `${BASE_URL}img/flags/${file}`;
 
 /**
  * How many pop-out photographs every member has, and so also how many can be on
@@ -306,7 +307,7 @@ export const POP_PHOTO_COUNT = 7;
  * the whole asset, the second is pixel art that must stay lossless.
  */
 export const memberPopUrl = (member: Member, index: number) =>
-  `${import.meta.env.BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.webp`;
+  `${BASE_URL}img/members-detail-btn/${member.popsDir}/${index + 1}.webp`;
 
 /**
  * Public URL for a member's catch-game sprite.
@@ -327,4 +328,4 @@ export const memberPopUrl = (member: Member, index: number) =>
  * blit time.
  */
 export const gameCharacterUrl = (member: Member) =>
-  `${import.meta.env.BASE_URL}img/game-charaters/${member.game.character}`;
+  `${BASE_URL}img/game-charaters/${member.game.character}`;

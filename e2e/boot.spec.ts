@@ -40,6 +40,10 @@ test.describe('the boot gate', () => {
      */
     // Nav is a <header>, not a <nav> — SectionBar owns the only <nav>, and it
     // renders inside <main inert>, which is why IT needs no `invisible`.
+    // The App is a client-only chunk that can mount after `load`, so wait for
+    // the header to exist before reading it once. `attached`, not `visible`: the
+    // point of this test is that it is still hidden.
+    await page.locator('header').first().waitFor({ state: 'attached' })
     const visibility = await page.evaluate(
       () => getComputedStyle(document.querySelector('header')!).visibility,
     )

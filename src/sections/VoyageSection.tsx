@@ -246,7 +246,7 @@ export function VoyageSection() {
         while this is centred and about 45px wide.
       */}
       <div className="absolute inset-x-0 bottom-6 flex justify-center">
-        <GridLabel text={SITE.version} />
+        <GridLabel text={`V ${SITE.version}`} />
       </div>
     </section>
   )

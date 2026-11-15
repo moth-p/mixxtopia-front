@@ -1,3 +1,5 @@
+import { BASE_URL } from '@/base'
+
 /**
  * Section 06's art: a pixel dolphin, cloned down the page.
  *
@@ -13,7 +15,7 @@
  * file in `public/img/pixel-img/` and every dolphin on the page turns into a
  * broken image.
  */
-export const VOYAGE_IMAGE = `${import.meta.env.BASE_URL}img/pixel-img/dophin.png`
+export const VOYAGE_IMAGE = `${BASE_URL}img/pixel-img/dophin.png`
 
 /**
  * The source PNG's intrinsic size, stamped on the tag so each row reserves its

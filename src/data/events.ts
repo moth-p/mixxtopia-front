@@ -1,4 +1,5 @@
 import type { EventsPhoto, EventsSlide, EventsVideo } from "@/types";
+import { BASE_URL } from '@/base'
 
 /**
  * The EVENTS reel, as authored slides.
@@ -344,7 +345,7 @@ export const eventsPhotoUrl = (photo: EventsPhoto) =>
  * that knows where these files live.
  */
 export const eventsPosterUrl = (file: string) =>
-  `${import.meta.env.BASE_URL}img/events/${file}`;
+  `${BASE_URL}img/events/${file}`;
 
 /**
  * The phone-sized copy of the same photograph, in `img/events/narrow/`.
@@ -387,7 +388,7 @@ export const eventsPhotoNarrowUrl = (photo: EventsPhoto) =>
  * Same `BASE_URL` rule and the same trap it avoids.
  */
 export const eventsVideoUrl = (video: EventsVideo) =>
-  `${import.meta.env.BASE_URL}video/${video.file}`;
+  `${BASE_URL}video/${video.file}`;
 
 /**
  * The phone's copy of the clip, in `public/video/narrow/`.
@@ -407,4 +408,4 @@ export const eventsVideoUrl = (video: EventsVideo) =>
  * download.
  */
 export const eventsVideoNarrowUrl = (video: EventsVideo) =>
-  `${import.meta.env.BASE_URL}video/narrow/${video.file}`;
+  `${BASE_URL}video/narrow/${video.file}`;

@@ -174,10 +174,19 @@ function MemberRail({ label }: { label: string }) {
       />
       <div className="rail-ticks absolute inset-y-0 left-1/2 -ml-2 w-4" />
 
-      {/* Legend, breaking the rule at its centre — `bg-page` is what masks it. */}
+      {/*
+        Legend, breaking the rule at its centre — `bg-page` is what masks it.
+
+        `whitespace-nowrap` keeps the label one column. In vertical-rl, the
+        line length is the box's HEIGHT, and this box has no definite height,
+        so the engine picks a fallback, and it is free to break at the spaces
+        around ✦. Some engines and windows did, stacking the label into two
+        side-by-side columns. GridLabel sets no white-space of its own, so this
+        cannot collide with a default.
+      */}
       <div className="relative flex flex-col items-center gap-3 bg-page py-4">
         <Dot glow />
-        <GridLabel text={label} className="[writing-mode:vertical-rl]" />
+        <GridLabel text={label} className="whitespace-nowrap [writing-mode:vertical-rl]" />
         <Dot glow />
       </div>
     </div>

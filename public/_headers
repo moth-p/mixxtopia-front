@@ -1,5 +1,5 @@
-# Cloudflare Pages reads this from the ROOT of the build output. Vite copies
-# public/ verbatim into dist/, so this file lands at dist/_headers for free —
+# Cloudflare Pages reads this from the ROOT of the build output. Next copies
+# public/ verbatim into dist/ (distDir), so this file lands at dist/_headers for free —
 # there is no build step to keep in step with it. Cloudflare strips it from what
 # it actually serves.
 #
@@ -15,9 +15,9 @@
 # anyone: they hold an old document pointing at old hashes, which are immutable,
 # so nothing in the chain ever expires.
 
-# Content-hashed by Vite — the name changes whenever the bytes do, so `immutable`
+# Content-hashed by Next — the name changes whenever the bytes do, so `immutable`
 # here is unconditionally safe and needs no discipline to stay that way.
-/assets/*
+/_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 
 # The three below are NOT hashed: they are authored filenames under public/.

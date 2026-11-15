@@ -16,12 +16,13 @@ import {
 import type { FlightAnchors } from '@/flight/path'
 import { useLoadingReport } from '@/loading/LoadingProvider'
 import { useTheme } from '@/theme/ThemeProvider'
+import { BASE_URL } from '@/base'
 
 /**
  * Built from `BASE_URL` rather than a hard-coded leading slash, so the model still
  * resolves if the app is ever served from a sub-path.
  */
-const MODEL_URL = `${import.meta.env.BASE_URL}models/mechanical-submarine.glb`
+const MODEL_URL = `${BASE_URL}models/mechanical-submarine.glb`
 
 /** Radians per second while parked in the hero; negative spins the other way. */
 const SPIN_RATE = -0.15

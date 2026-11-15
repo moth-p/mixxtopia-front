@@ -52,7 +52,7 @@ photograph this far down would alias badly, and `PhotoPlate` is right to leave t
 **The filename is `dophin.png`, missing the `l`, and that is what is on disk.** `VOYAGE_IMAGE`
 says so in a comment because it reads exactly like a typo waiting to be tidied — "fix" it in
 the string without renaming the file and all ten dolphins become broken images. Built from
-`BASE_URL` like every other asset, so the Pages subpath does not 404 it.
+`BASE_URL` (`@/base`) like every other asset, so the Pages subpath does not 404 it.
 
 **Ten `<img>`s, one URL.** The browser fetches the file once and paints it ten times, so the
 pod costs a single request however long it gets. `width`/`height` carry the intrinsic size so
@@ -256,8 +256,12 @@ finally makes that claim true.
 
 ### The version stamp
 
-`SITE.version` (`1.0.3`) sits centred at the very bottom of section 06, the last thing on the
-page before the footer's top rule. It is a HUD `GridLabel`, in the boot log's register beside
+`SITE.version` sits centred at the very bottom of section 06, rendered as `V x.x.x`, the last
+thing on the page before the footer's top rule. Nobody edits it by hand any more:
+`scripts/version.mjs` raises it together with `package.json` and `package-lock.json` (they had
+drifted, 1.0.2 against 1.0.3), and `npm run push` bumps, commits and pushes in one step. The
+pre-push hook only guards, because by the time pre-push runs git has fixed what it is pushing,
+so a commit made inside the hook would miss that push. It is a HUD `GridLabel`, in the boot log's register beside
 `TOTAL UNITS`, and it is **not localized** — a release number reads the same in three languages.
 
 **It is `absolute`, not in flow, and that is flight geometry rather than tidiness.**

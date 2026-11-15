@@ -1,7 +1,7 @@
 # Testing — what the suites pin, and what they learned the hard way
 
 Split out of `CLAUDE.md`, which keeps the command list, the two viewports, the five
-unit-tested modules and the four Playwright rules as one-liners. Read this before adding a
+unit-tested modules and the five Playwright rules as one-liners. Read this before adding a
 spec, changing a budget, or debugging an intermittent failure.
 
 ---
@@ -89,7 +89,7 @@ changes no pose, so nothing would set `needsRender` on the reader's behalf. Drop
 custom properties on purpose — `data-theme`, `data-lang`, `data-voyage-depart`, `data-eaten`,
 `--reel-offset` — and those are stable where a screenshot of a WebGL scene is not.
 
-Four things the suite learned the hard way, all of them worth keeping:
+Five things the suite learned the hard way, all of them worth keeping:
 
 - **`bootReady` waits for `<main>` to lose `inert`, not for `data-loading` to be absent.**
   That attribute is written by `LoadingProvider`'s *effect*, not by an inline script, so
@@ -108,6 +108,12 @@ Four things the suite learned the hard way, all of them worth keeping:
   and downloads the model. Every intermittent failure in this suite was
   `Test timeout of 30000ms exceeded` under contention — never an assertion — so the budget
   was the bug. More workers buy contention, not throughput.
+- **A one-shot DOM read right after `goto` must wait for its element first.** The site moved
+  from a Vite SPA to Next.js with `dynamic(..., { ssr: false })`, so the App chunk now mounts
+  *after* the `load` event: the HTML is only the shell. `boot.spec.ts` read `header`'s
+  visibility once, immediately after `goto`, and found nothing there yet. It now waits for
+  `header` to be attached before that single read. Polling assertions and `bootReady` were
+  never affected; it is the one-shot read that has no retry to fall back on.
 
 `grep`-able invariants live in `npm run lint:tokens` rather than in a spec, because a shell
 one-liner that names the offending file beats a test that says `expected [] to equal [...]`.

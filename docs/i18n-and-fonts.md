@@ -2,7 +2,7 @@
 
 Split out of `CLAUDE.md`, which keeps the rules that bind from outside — `Localized<T>` makes
 a missing locale a compile error, and `typecheck` is what proves every locale is complete.
-Read this before adding copy, adding a language, or touching a `<link>` in `index.html`.
+Read this before adding copy, adding a language, or touching a `<link>` in `app/layout.tsx`.
 
 ---
 
@@ -10,7 +10,7 @@ Read this before adding copy, adding a language, or touching a `<link>` in `inde
 
 Three languages: **English (the source), 繁體中文 (zh-TW) and 한국어 (ko)**. `LangProvider`
 mirrors `ThemeProvider` almost exactly — context, `localStorage['nmixx-lang']`, an attribute
-on `<html>`, and a pre-paint inline script in `index.html` so there is no flash of the wrong
+on `<html>`, and a pre-paint inline script in `app/layout.tsx` (it lived in `index.html` under Vite) so there is no flash of the wrong
 language.
 
 **Resolution is stored → `zh-TW`, and the missing step is deliberate.** There is no
@@ -28,7 +28,7 @@ is always complete. Fold them into one and a missing Korean string renders as Ch
 opening language **used to be English** on exactly the "authored copy" argument above; that was
 changed on request, and the argument survives intact on `DEFAULT_LANG` where it belongs.
 
-`index.html`'s bootstrap holds `'zh-TW'` as a literal because no module has run at that point —
+`app/layout.tsx`'s bootstrap holds `'zh-TW'` as a literal because no module has run at that point —
 the same unavoidable duplication `STATIC_REEL_QUERY` has against `styles/features/events.css`.
 Change one and change the other, or the pre-paint script paints one language and React swaps to
 another.
@@ -196,7 +196,7 @@ script instead of alongside it, on the one language most visitors arrive in.
 
 ## Webfonts
 
-Four families, from two hosts, all loaded in `index.html` with `display=swap`. Google Fonts
+Four families, from two hosts, all loaded in `app/layout.tsx` with `display=swap`. Google Fonts
 serves Pixelify Sans (`--font-title`) and Orbitron (`--font-body`); Fontshare serves Array
 (`--font-marquee`, the divider band) and **Neco** (`--font-display`, in two faces: Bold Italic
 for the ALBUMS wordmark and the EVENTS title, Medium Italic for the five EVENTS frame headings,

@@ -1,6 +1,6 @@
 # The dependency budget — and how each one got in
 
-Split out of `CLAUDE.md`, which keeps the budget itself (four runtime JS dependencies, three
+Split out of `CLAUDE.md`, which keeps the budget itself (five runtime JS dependencies, three
 dynamically imported, `@iconify/react/offline`, never `addCollection`). This file is the
 reasoning: why each was added, which ones came *off* the "deliberately absent" list, and the
 one that went the other way.
@@ -22,9 +22,13 @@ and `npm run test:e2e` add nothing a reader downloads.
 request. It is the one exception and it was made deliberately, so the reasoning is recorded
 below rather than left to be rediscovered.
 
-There are **four** runtime *JavaScript* dependencies beyond React. Three of them follow the
-same rule — **dynamically imported**, so each lands in its own Vite chunk rather than the
-initial bundle.
+There are **five** runtime *JavaScript* dependencies beyond React. `next` is the fifth and the
+framework itself: it replaced Vite as the build when the site moved to a static Next.js export
+(`output: 'export'`), so it is statically present by definition and is not dynamically
+imported. Vite 8 remains only as a dev dependency, for Vitest and `vite preview`;
+`@tailwindcss/vite` and `@vitejs/plugin-react` were removed and `@tailwindcss/postcss` added.
+Three of the other four follow the same rule — **dynamically imported**, so each lands in its
+own chunk rather than the initial bundle.
 
 - `three` — the VISUAL section's 3D hero (`await import('three')`). `@types/three` is a dev
   dependency because `three@0.185` ships no type declarations of its own. Nothing around it —
@@ -42,7 +46,7 @@ initial bundle.
   singleton in `components/ui/ScrambleText.tsx`, so all eight call sites share one fetch and one
   `registerPlugin`. Needs **≥ 3.13**, where the former Club plugins became free on public npm.
   GSAP ships its own types; there is no `@types/gsap`.
-- `p5` — the member modal's catch-game, and the **fourth** dependency. Loaded through the same
+- `p5` — the member modal's catch-game, and the **fourth** of the original four. Loaded through the same
   promise-singleton shape `ScrambleText` uses, in `components/members/MemberGame.tsx`, so
   opening the game a second time reuses the first fetch and nobody who never presses
   PLAY A GAME downloads it at all. It ships its own types (`p5/types/p5.d.ts`), so there is no
@@ -98,7 +102,7 @@ initial bundle.
   so the path already in the file is the artefact rather than the package. That file says so
   at the top; keep it there.
 
-Keep it at four without a concrete reason. The last one to be added was p5, and the concrete
+Keep it at five without a concrete reason. The last library to be added was p5 (then `next`, as the framework), and the concrete
 reason was that the member modal's catch-game was asked for in p5 by name.
 
 The remaining dependency is **CSS only**: `animate.css` (4.x), imported at the top of the `index.css`

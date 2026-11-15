@@ -2,7 +2,7 @@
 
 Split out of `CLAUDE.md`, which keeps the two-layer token model, the `@theme inline` warning,
 how theming switches, and the rules a change can violate. Read this before adding a token,
-changing a dialog's entrance, or touching `vite.config.ts`'s `base` or `public/_headers`.
+changing a dialog's entrance, or touching `src/base.ts`'s `BASE_URL` (and `next.config.ts`'s `basePath`) or `public/_headers`.
 
 ---
 
@@ -201,8 +201,10 @@ is gone. Deleting it also fixed something it was quietly doing wrong: `ci.yml` r
 `npm run build` inside Actions, so CI was building a `/mixxtopia-front/` artifact that
 production would never serve.
 
-Asset URLs still go through `import.meta.env.BASE_URL` (see `MODEL_URL` in
-`SubmarineCanvas.tsx`, `%BASE_URL%` in `index.html`). At `base: '/'` that resolves to
+Asset URLs still go through `BASE_URL` from `src/base.ts` (see `MODEL_URL` in
+`SubmarineCanvas.tsx`, the favicon in `app/layout.tsx`); under Vite it was
+`import.meta.env.BASE_URL` and `%BASE_URL%` in `index.html`. `BASE_URL` is `'/'`, and must stay
+equal to `next.config.ts`'s `basePath`. At `/` that resolves to
 exactly what a leading slash would, so it is no longer load-bearing — it stays because it
 costs nothing and it is the one thing that would let a subpath host work again without
 rewriting every asset URL on the site.

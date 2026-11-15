@@ -2,7 +2,7 @@
 
 ## 1. What this is
 
-A single-page brand experience for the K-pop group **NMIXX**, built with React + Vite.
+A single-page brand experience for the K-pop group **NMIXX**, built with React + Next.js (a static export; it was a Vite SPA before).
 The visual language is a **blueprint / terminal HUD**: blueprint grid backgrounds, corner
 brackets on every panel, monospace display type, scanlines, and a boot-sequence intro.
 
@@ -51,7 +51,7 @@ state.
 - Light and dark themes, toggled from the nav.
 - First visit follows the OS `prefers-color-scheme`; any manual toggle is persisted to
   `localStorage` under `nmixx-theme` and thereafter wins.
-- An inline script in `index.html` resolves and applies the theme **before first paint**, so
+- An inline script in `src/app/layout.tsx` resolves and applies the theme **before first paint**, so
   there is no flash of the wrong theme.
 - While no explicit choice is stored, the app keeps following live OS theme changes.
 
@@ -118,7 +118,7 @@ Also out of scope today:
 - A second page of any kind, a router, real URLs, deep-linking
 - Any backend, API, or auth
 - Real photography — member portraits are typographic placeholders
-- SEO metadata beyond the static tags in `index.html`
+- SEO metadata beyond the static tags in `src/app/layout.tsx`
 
 Two entries left this list rather than being annotated. **i18n** is built: the site runs in
 English, 繁體中文 and 한국어, with the deliberate exclusions recorded in `data/site.ts` and
@@ -133,8 +133,8 @@ single source of truth for all copy — see §7 of `tech-stack.md`.
 
 ## 7. Constraints
 
-- **A standalone Vite app.** `npm install`, then `npm run dev` to run it on `$PORT`
-  (default 8443). The port is `strictPort`, so check for a running server first.
+- **A standalone Next.js app.** `npm install`, then `npm run dev` to run it on `$PORT`
+  (default 8443). Check for a running server first.
 - npm is the package manager; `package-lock.json` is the only lockfile.
 - Requires Node >= 22.12, recorded in `package.json` under `engines`.
 
@@ -143,16 +143,16 @@ single source of truth for all copy — see §7 of `tech-stack.md`.
 Published to **Cloudflare Pages** at <https://mixxtopia.pages.dev>, built from the
 git connection on every push to `main`. Every other branch gets a preview URL.
 
-**One host, serving from the domain root.** `vite.config.ts` hard-codes `base: '/'`.
+**One host, serving from the domain root.** `src/base.ts` hard-codes `BASE_URL = '/'`, which must equal `next.config.ts`'s `basePath`.
 It used to derive that from `GITHUB_REPOSITORY`, because the site was also a GitHub
 Pages project site on the `/mixxtopia-front/` subpath, with a `process.env.VERCEL`
 guard beside it for a third host. Both are retired. Asset URLs still go through
-`import.meta.env.BASE_URL` — it costs nothing at `/` and is what would let a subpath
+`BASE_URL` from `@/base` — it costs nothing at `/` and is what would let a subpath
 host work again without rewriting them all.
 
 **Caching lives in `public/_headers`.** Cloudflare Pages caches *nothing* by default —
 every path comes back `max-age=0, must-revalidate`, the content-hashed bundle
-included. That file grants `immutable` to `/assets/`, `/img/`, `/video/` and
+included. That file grants `immutable` to `/_next/static/`, `/img/`, `/video/` and
 `/models/`, and deliberately leaves the HTML alone, since the document carries the
 hashed asset names and a cached one would pin a visitor to a stale deploy forever.
 

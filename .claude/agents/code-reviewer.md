@@ -32,13 +32,13 @@ Must print nothing. The one sanctioned exception is `components/three/SubmarineC
 
 **`overflow-*-clip`, never `-hidden`, on one axis.** Hiding one axis silently forces the other to `auto`. Documented at `html, body`, at the events rail, and at the voyage pod.
 
-**Asset paths through `import.meta.env.BASE_URL`.** Cloudflare Pages serves from the domain root and `vite.config.ts` hard-codes `base: '/'`, so a leading slash would happen to work today — the convention stays because it costs nothing and is what would let a subpath host work again without rewriting every asset URL. See `MODEL_URL` in `SubmarineCanvas.tsx` and `%BASE_URL%` in `index.html`. A **new** hard-coded leading slash is still worth flagging, as inconsistency rather than as a live 404.
+**Asset paths through `BASE_URL` from `@/base`.** Cloudflare Pages serves from the domain root and `src/base.ts` hard-codes `BASE_URL = '/'` (which must equal `next.config.ts`'s `basePath`), so a leading slash would happen to work today — the convention stays because it costs nothing and is what would let a subpath host work again without rewriting every asset URL. See `MODEL_URL` in `SubmarineCanvas.tsx` and the favicon in `app/layout.tsx`. A **new** hard-coded leading slash is still worth flagging, as inconsistency rather than as a live 404.
 
-**Dependency budget: three runtime JS deps** — `three` and `gsap` dynamically imported so each lands in its own chunk, `@iconify/react` statically imported but from `@iconify/react/offline` and never via `addCollection`. `@iconify-json/*` sets stay `devDependencies` with single icon bodies extracted into `data/`. A fourth runtime dep needs a stated reason.
+**Dependency budget: five runtime JS deps** — `next` (the framework itself), `three`, `gsap` and `p5` dynamically imported so each lands in its own chunk, `@iconify/react` statically imported but from `@iconify/react/offline` and never via `addCollection`. `@iconify-json/*` sets stay `devDependencies` with single icon bodies extracted into `data/`. A sixth runtime dep needs a stated reason.
 
 **`Localized<T>` completeness.** `Record<Lang, T>` has no optional members, so `npm run typecheck` proves presence. What it cannot prove is that a locale is not a stub left equal to the English. Check the deliberate exclusion lists at the top of `data/site.ts` and `data/ui.ts` before flagging anything as untranslated — `UI_FIXED`, `Member.role`, `ALBUMS_HINT`, album/track titles and all proper nouns are English on purpose.
 
-**Layering.** `pages → sections → components → {data, theme, i18n, hooks, types}`, never upward. Copy lives in `data/`, not JSX. Named exports everywhere except `App.tsx`. Imports via `@/`, never `../../`.
+**Layering.** `views → sections → components → {data, theme, i18n, hooks, types}`, never upward. Copy lives in `data/`, not JSX. Named exports everywhere except `App.tsx`. `'use client'` appears only in `app/ClientApp.tsx`; `src/pages/` must never exist (Next reads it as the Pages Router). Imports via `@/`, never `../../`.
 
 **Effects clean up and dependency arrays are honest** — hoist constant arrays to module scope rather than passing `[]` and hoping.
 

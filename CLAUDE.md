@@ -16,7 +16,7 @@ file before changing the thing it describes.
 | `docs/bon-voyage.md` | `VoyageSection`, `VoyageDock`, `SocialRail` |
 | `docs/ui-chrome.md` | `Nav`, `SectionBar`, go-to-top, `useReveal`, `useCarousel`, `useScrollToCentre` |
 | `docs/design-system.md` | tokens, dialog entrances, the cascade, the host history |
-| `docs/i18n-and-fonts.md` | copy, a new language, a `<link>` in `index.html` |
+| `docs/i18n-and-fonts.md` | copy, a new language, a `<link>` in `app/layout.tsx` |
 | `docs/asset-budget.md` | anything under `public/` |
 | `docs/testing.md` | adding a spec, changing a budget, an intermittent failure |
 | `docs/dependencies.md` | adding or removing a dependency |
@@ -28,7 +28,9 @@ Companion docs: **`project-scope.md`** (what exists / what doesn't) and **`tech-
 
 ## What this is
 
-A single-page NMIXX brand site: React 19 + TypeScript + Tailwind CSS v4 + Vite 8.
+A single-page NMIXX brand site: React 19 + TypeScript + Tailwind CSS v4 + Next.js 16 (App Router, static export). It was a Vite SPA until the
+`refactor/nextjs` branch; Vite 8 survives only as a dev dependency, for Vitest and `vite preview`
+(Playwright's `webServer`).
 Blueprint / terminal-HUD aesthetic. Light and dark themes.
 
 One page, six scroll-linked sections (VISUAL, CONCEPT, MEMBERS, ALBUMS, EVENTS, BON VOYAGE),
@@ -115,7 +117,7 @@ anything that must follow the theme.
 switch re-renders nothing**. No component reads a colour in JS.
 
 Resolution order: `localStorage['nmixx-theme']` → OS `prefers-color-scheme` → light. An inline
-script in `index.html` applies it **before first paint** (no flash). While no explicit choice is
+script in `src/app/layout.tsx` applies it **before first paint** (no flash). While no explicit choice is
 stored, the app keeps following live OS changes.
 
 ### Brand accents are slots, not strings
@@ -153,6 +155,9 @@ The signature corner brackets. Eight background gradients on **one** `::before` 
 
 ```
 src/
+  app/             the Next.js App Router entry — layout.tsx (server component: the <head>, the
+                   two pre-paint scripts), page.tsx, ClientApp.tsx (the ONLY 'use client')
+  base.ts          BASE_URL ('/') — must equal next.config's basePath
   App.tsx          ThemeProvider + Shell (page state, nav, main, footer)
   index.css        the barrel — @import lines and comments only. THE ORDER IS
                    LOAD-BEARING; the header comment says which three pairs and why
@@ -199,11 +204,11 @@ src/
   components/layout/  Nav, SectionBar, Footer, ThemeToggle
   sections/        AnimationSection, ConceptSection, MembersSection, AlbumsSection,
                    EventsSection, VoyageSection
-  pages/           HomePage
+  views/           HomePage (not `pages/` — Next treats src/pages as the Pages Router)
 public/
   img/             albums/ · avatars/ · events/ · members-detail-btn/ ·
                    game-charaters/ (sic — the folder really is missing the `c`)
-                   — all resolved through BASE_URL, never a leading slash
+                   — all resolved through `BASE_URL` (`@/base`), never a leading slash
     events/narrow/   the SAME eight photographs, sized for a phone. Same
                      filenames, so one URL helper reaches both; see
                      eventsPhotoNarrowUrl and NARROW_MEDIA in PhotoPlate
@@ -215,13 +220,13 @@ public/
                      markup: `media` on a <source> is ignored inside <video>
 ```
 
-Layering: `pages → sections → components → {data, theme, i18n, hooks, types}`. Never upward.
+Layering: `views → sections → components → {data, theme, i18n, hooks, types}`. Never upward.
 
 ---
 
 ## Conventions
 
-- Named exports everywhere **except `App.tsx`** (default export — `main.tsx` imports it as one).
+- Named exports everywhere **except `App.tsx`** (default export — `ClientApp.tsx` imports it as one).
 - Import via the **`@/` alias**, never `../../`.
 - **Copy lives in `data/`**, not JSX. (Exception: `ConceptSection`'s panels contain markup.)
 - **Pure-visual state belongs in CSS**, not React. Use `group` / `group-hover:`.
@@ -241,19 +246,30 @@ Layering: `pages → sections → components → {data, theme, i18n, hooks, type
   that stretched the legend's chips). The lesson generalises past Tailwind: a descendant selector
   on a container is a claim about everything that will ever be put inside it.
   → `docs/design-system.md`.
-- **The dev server.** `npm run dev` starts Vite on `$PORT` (default 8443). Check whether one is
-  already running before starting another — the port is `strictPort`.
+- **The dev server.** `npm run dev` runs `next dev` on `$PORT` (default 8443). Check whether one
+  is already running before starting another.
+- **Next.js is a static export, and nothing under `App` is server-rendered.** `next.config.ts`
+  sets `output: 'export'` and `distDir: 'dist'`, so the host and output directory are unchanged
+  from the Vite days. `app/layout.tsx` (a server component) holds the `<head>` — title, favicon,
+  meta, font links and the two pre-paint scripts, inline. `app/page.tsx` renders
+  `app/ClientApp.tsx`, the **only `'use client'` in the repo**, which loads `@/App` with
+  `dynamic(..., { ssr: false })`. So there is no hydration surface and components may touch
+  `window` / `document` freely; **do not add `'use client'` elsewhere**. `<html
+  suppressHydrationWarning>` exists because the pre-paint scripts mutate `<html>`. **Never
+  recreate `src/pages/`** — Next would read it as the Pages Router. Tailwind runs through
+  `@tailwindcss/postcss` (`postcss.config.mjs`); still CSS-configured, still no
+  `tailwind.config.js`. `next-env.d.ts` and `.next/` are gitignored.
 - **One host, serving from the domain root.** Cloudflare Pages, at <https://mixxtopia.pages.dev>,
-  built from the git connection on every push to `main`. `vite.config.ts` hard-codes `base: '/'`.
+  built from the git connection on every push to `main`. `src/base.ts` hard-codes `BASE_URL = '/'`, which must stay equal to `next.config.ts`'s `basePath`.
   Deploy with the `deploy-cloudflare` skill, which verifies the served HTML rather than trusting
-  a green build. Asset URLs still go through `import.meta.env.BASE_URL`; at `base: '/'` that is
+  a green build. Asset URLs still go through `BASE_URL` from `@/base` (it was `import.meta.env.BASE_URL` under Vite); at `/` that is
   equivalent to a leading slash, kept because it is the one thing that would let a subpath host
   work again. → `docs/design-system.md` for the three-host history.
 - **Caching lives in `public/_headers`.** Cloudflare Pages caches **nothing** by default.
-  `public/_headers` grants `immutable` to `/assets/`, `/img/`, `/video/` and `/models/`; Vite
-  copies `public/` verbatim into `dist/`. **The HTML is deliberately NOT in that file** — it
+  `public/_headers` grants `immutable` to `/_next/static/` (it was `/assets/` under Vite), `/img/`, `/video/` and
+  `/models/`; Next copies `public/` verbatim into `dist/`. **The HTML is deliberately NOT in that file** — it
   carries the hashed asset names, so caching the document would pin a visitor to a stale deploy
-  forever. `/assets/` is content-hashed and safe unconditionally; the other three are authored
+  forever. `/_next/static/` is content-hashed and safe unconditionally; the other three are authored
   filenames, so **replacing one of those files in place is invisible to a returning visitor for a
   year — rename on replace** and update the reference in `data/`. Nothing enforces this.
 - **There are no routes, but there is navigation.** One page, no router, no URLs, no deep links —
@@ -302,7 +318,10 @@ no declaration resolves to invisible ink, which is why `lint:palette` exists.
 **BON VOYAGE** (`docs/bon-voyage.md`). Section 06 and the sign-off. It renders **outside** the
 ALBUMS/EVENTS wrapper — folding it in would keep ALBUMS pinned behind the pod. `--voyage-tail` is
 flight geometry wearing padding's clothes: it frames how high the pad sits when you arrive.
-`SITE.version` is a literal kept in step with `package.json` by hand — bump both together.
+`SITE.version` (shown as `V x.x.x`) is bumped together with `package.json` and
+`package-lock.json` by `scripts/version.mjs` — **push with `npm run push`**, which bumps, commits
+and pushes. `.githooks/pre-push` (wired by `npm install` via `prepare`) refuses a push whose HEAD
+is not a bump commit; `git push --no-verify` skips it.
 
 **Chrome and scroll mechanics** (`docs/ui-chrome.md`). The section bar, the go-to-top chip, the
 scroll reveals, the album ring, click-to-centre, and ALBUMS-eaten-by-EVENTS. Two rules recur:
@@ -321,7 +340,7 @@ rather than nudge** a budget. The GLB is packed with `gltfpack -cc`, so loading 
 **Multilingual** (`docs/i18n-and-fonts.md`). Three languages; the site opens in **`zh-TW`** and
 there is deliberately no `navigator.languages` sniffing. Locale lives on the **field**
 (`Localized<T> = Record<Lang, T>`) in `data/`, never in a parallel file per language — which is
-what makes **`npm run typecheck` the proof that every locale is complete**. `index.html`'s
+what makes **`npm run typecheck` the proof that every locale is complete**. `app/layout.tsx`'s
 pre-paint script holds `'zh-TW'` as a literal; change one and change the other. Section headings,
 the boot log, the marquee and proper nouns are **not** translated — the exclusions are recorded
 at the top of `data/site.ts` and `data/ui.ts` so nobody "completes" them by mistake.
@@ -334,9 +353,10 @@ at the top of `data/site.ts` and `data/ui.ts` so nobody "completes" them by mist
 npm run lint:tokens # no hex outside src/styles/tokens/ — must exit 0
 npm run lint:palette # game/palette.ts's TOKENS all declared in tokens/game.css
 npm run lint:inline-style # every `style` prop stamps a custom property, nothing else
-npm run typecheck   # tsc --noEmit, covering src/, e2e/ and the configs — must be clean
+npm run typecheck   # next typegen && tsc --noEmit (typegen makes route types, so a clean
+                    # checkout typechecks before any build) — must be clean
 npm test            # Vitest over the pure modules — must be green
-npm run build       # typechecks, then builds — must succeed
+npm run build       # typecheck, then next build — must succeed
 npm run test:e2e    # Playwright, two viewports — must be green
 ```
 
@@ -378,7 +398,7 @@ genuinely branches at `48rem`. Nine files: `boot`, `theme-lang`, `flight`, `reel
 `data-voyage-depart`, `data-eaten`, `--reel-offset`. Those are stable where a screenshot of a
 WebGL scene is not.
 
-Four rules the suite learned the hard way, all with reasoning in `docs/testing.md`:
+Five rules the suite learned the hard way, all with reasoning in `docs/testing.md`:
 
 - **`bootReady` waits for `<main>` to lose `inert`**, not for `data-loading` to be absent — that
   attribute is missing before React's first commit, so waiting for its absence passes vacuously.
@@ -388,6 +408,9 @@ Four rules the suite learned the hard way, all with reasoning in `docs/testing.m
   `0.01ms` as `1e-05s`, so parse it rather than string-comparing.
 - **The per-test timeout is 60s and workers are capped at 2.** Every intermittent failure was a
   timeout under contention, never an assertion. More workers buy contention, not throughput.
+- **A one-shot DOM read right after `goto` must wait for its element first.** Under
+  `ssr: false` the App chunk mounts after `load`, so `boot.spec.ts` waits for `header` to be
+  attached before its single visibility read.
 
 `grep`-able invariants live in `npm run lint:tokens` rather than in a spec, because a shell
 one-liner that names the offending file beats a test that says `expected [] to equal [...]`.
@@ -420,8 +443,9 @@ for. Density is never a finding.
 Router · backend/API/auth · state library · UI kit · commerce of any kind ·
 real member photography.
 
-**Keep runtime JavaScript dependencies at four.** Three of them are **dynamically imported**, so
-each lands in its own Vite chunk rather than the initial bundle:
+**Keep runtime JavaScript dependencies at five.** `next` is the fifth and the framework itself
+(static, not dynamically imported; it replaced Vite as the build). Three of the others are
+**dynamically imported**, so each lands in its own chunk rather than the initial bundle:
 
 - **`three`** — the VISUAL section's 3D hero. Nothing around it: no `@react-three/fiber`, no
   `drei`. `@types/three` is a dev dependency because `three@0.185` ships no declarations.

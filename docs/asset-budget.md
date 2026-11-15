@@ -274,7 +274,7 @@ the clip is picked with `matchMedia` — **read once**, because changing a playi
 breakpoint mid-playback would restart the clip.
 
 **There WAS a crash tell here, and it has been removed.** `src/diagnostics/crashTell.ts`, its
-call in `main.tsx`, the `LAST VIEW ::` readout above `SITE.version` in `VoyageSection` and
+call in the old `main.tsx`, the `LAST VIEW ::` readout above `SITE.version` in `VoyageSection` and
 `e2e/crash-tell.spec.ts` are all gone, along with the now-empty `src/diagnostics/`. It was
 always marked temporary; it existed to turn the diagnosis above from an inference into an
 observation, and the work it was watching is done.
