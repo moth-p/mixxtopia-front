@@ -110,8 +110,8 @@
  *
  * The radius drops proportionally further than the card (220/400 against
  * 120/180) to pull the ring in tighter on a narrow stage. The floor on that is
- * rim overlap: neighbours sit 2 * r * sin(step/2) apart, which at nine cards
- * and r = 220 is ~150px against a 120px card — still a clear gap.
+ * rim overlap: neighbours sit 2 * r * sin(step/2) apart, which at ten cards
+ * and r = 220 is ~136px against a 120px card — still a clear gap.
  *
  * --album-lift and --album-stage-h are DERIVED from the four above, by the
  * formula in the block above this one:

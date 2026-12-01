@@ -91,3 +91,13 @@
   - Different Girl
   - Superior
   - LOUD
+
+### Strange Muse
+- lauch: 2026.10.19
+- track list:
+  - Birthday Wish（긴 소원）
+  - Kerosene
+  - RudE TaLK
+  - Sing to the Moon（너는 달；Lily, Haewon）
+  - Hot 'n Unbothered（Sullyoon, Bae）
+  - WHIP（휙；Jiwoo, Kyujin）

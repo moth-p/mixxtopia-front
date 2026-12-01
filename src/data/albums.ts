@@ -152,6 +152,21 @@ export const ALBUMS: Album[] = [
       { no: 6, title: 'LOUD' },
     ],
   },
+  {
+    id: 'strange-muse',
+    title: 'Strange Muse',
+    released: '2026.10.19',
+    accent: 'brand',
+    cover: 'strange-muse.webp',
+    tracks: [
+      { no: 1, title: 'Birthday Wish（긴 소원）', isTitle: true },
+      { no: 2, title: 'Kerosene' },
+      { no: 3, title: 'RudE TaLK' },
+      { no: 4, title: 'Sing to the Moon（너는 달；Lily, Haewon）' },
+      { no: 5, title: "Hot 'n Unbothered（Sullyoon, Bae）" },
+      { no: 6, title: 'WHIP（휙；Jiwoo, Kyujin）' },
+    ],
+  },
 ]
 
 /**
@@ -189,7 +204,7 @@ export const albumCoverUrl = (album: Album) =>
  * },
  *
  * The ring spaces itself evenly however many albums are in the array. The
- * geometry in `styles/features/albums.css` is tuned for 9 — past ~12
+ * geometry in `styles/features/albums.css` is tuned for 10 — past ~12
  * widen `--album-radius` and shrink `--album-card-w/h`, or cards start to
  * crowd.
  */

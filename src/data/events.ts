@@ -312,9 +312,9 @@ export const SLIDES: EventsSlide[] = [
       eyebrow: "FRAME 05",
       heading: "Fifth Anniversary Vision",
       body: {
-        en: "Stepping into their fifth year with more love than ever, still pushing at the edges of music and performance. Their first album, N=MIXX, arrives on 9 December 2026, marking their official debut in Japan.",
-        "zh-TW": "邁向五週年，獲得越來越多人的喜愛，依然持續尋求音樂和表演上的突破。將於 2026 年 12 月 9 日發行首張日專《N=MIXX》，正式宣佈在日本出道。",
-        ko: "5주년을 향해 나아가며 점점 더 많은 사랑을 받고, 음악과 퍼포먼스의 돌파구를 계속 찾아간다. 2026년 12월 9일 첫 앨범 《N=MIXX》를 발매하며 일본 데뷔를 공식 발표했다.",
+        en: "Stepping into their fifth year with more love than ever, still pushing at the edges of music and performance. Their first Japanese album, N=MIXX, released on 9 December 2026, marked their official debut in Japan.",
+        "zh-TW": "邁向五週年，獲得越來越多人的喜愛，依然持續尋求音樂和表演上的突破。於 2026 年 12 月 9 日發行首張日專《N=MIXX》，正式在日本出道。",
+        ko: "5주년을 향해 나아가며 점점 더 많은 사랑을 받고, 음악과 퍼포먼스의 돌파구를 계속 찾아간다. 2026년 12월 9일 첫 일본 앨범 《N=MIXX》를 발매하며 일본에 정식 데뷔했다.",
       },
       label: "BRAND-NEW :: STEPS",
     },
